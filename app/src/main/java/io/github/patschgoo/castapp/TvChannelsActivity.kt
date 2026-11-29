@@ -332,10 +332,10 @@ internal fun ChannelsScreen(repo: IptvRepository, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            // On a narrow phone (or with a large font) four icons leave the title too little room
+            // On a phone (or with a large font) five icons leave the title too little room
             // ("TV chan…"): the parental lock and the recordings then move into the ⋮ menu.
             BoxWithConstraints {
-                val compactBar = maxWidth / LocalDensity.current.fontScale.coerceAtLeast(1f) < 400.dp
+                val compactBar = maxWidth / LocalDensity.current.fontScale.coerceAtLeast(1f) < 480.dp
                 TopAppBar(
                     title = { Text(stringResource(R.string.tvc_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
