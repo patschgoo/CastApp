@@ -37,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -63,8 +62,8 @@ private fun helpText(text: String): AnnotatedString = buildAnnotatedString {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun HelpScreen(onBack: () -> Unit, start: String? = null) {
-    val context = LocalContext.current
-    val topics = remember { HelpTopics.TOPICS.map { (id, res) -> HelpTopic.parse(id, context.getString(res)) } }
+    val texts = HelpTopics.TOPICS.map { (id, res) -> id to stringResource(res) }
+    val topics = remember(texts) { texts.map { (id, text) -> HelpTopic.parse(id, text) } }
     val groups = HelpTopics.GROUPS.map { (id, res) -> id to stringResource(res) }
     var open by rememberSaveable { mutableStateOf(start) }
     var query by rememberSaveable { mutableStateOf("") }
