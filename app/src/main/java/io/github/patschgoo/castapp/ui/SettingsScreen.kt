@@ -97,6 +97,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onRequestOverlayPermission: () -> Unit = {},
     onShowTour: () -> Unit = {},
+    onOpenHelp: () -> Unit = {},
 ) {
     val s by settings.state.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<SettingDialog?>(null) }
@@ -324,7 +325,7 @@ fun SettingsScreen(
                     )
                 }
 
-                SupportSettingsSection(anchor = anchor, onShowTour = onShowTour)
+                SupportSettingsSection(anchor = anchor, onShowTour = onShowTour, onOpenHelp = onOpenHelp)
 
                 SectionTitle(stringResource(R.string.set_sec_about))
                 ListItem(

@@ -1,0 +1,4 @@
+Hilfe in der App:
+- Das ? oben auf dem Hauptbildschirm öffnet die Hilfe: 17 kurze Themen, vom Streamen eines Videos bis „Der Fernseher wird nicht gefunden“, mit Suche und Gruppen.
+- Auch unter Einstellungen → Hilfe & Support → Hilfethemen.
+- Auf Deutsch und Englisch, nach der Sprache des Handys. Ein Thema erklärt CastApp mit AniBox.

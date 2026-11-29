@@ -33,6 +33,7 @@ import io.github.patschgoo.castapp.ui.DevicesScreen
 import io.github.patschgoo.castapp.ui.FirstRunTour
 import io.github.patschgoo.castapp.ui.HomeLogic
 import io.github.patschgoo.castapp.ui.SettingsScreen
+import io.github.patschgoo.castapp.ui.HelpScreen
 import io.github.patschgoo.castapp.ui.theme.CastAppTheme
 import io.github.patschgoo.castapp.ui.theme.isAppInDarkTheme
 
@@ -101,13 +102,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Route { DEVICES, SETTINGS, APP_PICKER }
+private enum class Route { DEVICES, SETTINGS, APP_PICKER, HELP }
 
 @Composable
 private fun AppRoot(app: CastApp, activity: MainActivity, tourAtStart: Boolean) {
     val context = LocalContext.current
     var route by rememberSaveable { mutableStateOf(Route.DEVICES) }
     var showTour by rememberSaveable { mutableStateOf(tourAtStart) }
+    var helpFrom by rememberSaveable { mutableStateOf(Route.DEVICES) }
     var pickerDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     var fileDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -166,13 +168,14 @@ private fun AppRoot(app: CastApp, activity: MainActivity, tourAtStart: Boolean) 
         return
     }
 
-    BackHandler(enabled = route != Route.DEVICES) { route = Route.DEVICES }
+    BackHandler(enabled = route != Route.DEVICES) { route = if (route == Route.HELP) helpFrom else Route.DEVICES }
     io.github.patschgoo.castapp.support.SupportHost()
 
     when (route) {
         Route.DEVICES -> DevicesScreen(
             app = app,
             onOpenSettings = { route = Route.SETTINGS },
+            onOpenHelp = { helpFrom = Route.DEVICES; route = Route.HELP },
             onMirror = { cast(it, ProjectionActivity.MODE_SCREEN) },
             onCastApp = { device ->
                 if (Build.VERSION.SDK_INT >= 34) {
@@ -209,7 +212,9 @@ private fun AppRoot(app: CastApp, activity: MainActivity, tourAtStart: Boolean) 
                 route = Route.DEVICES
                 showTour = true
             },
+            onOpenHelp = { helpFrom = Route.SETTINGS; route = Route.HELP },
         )
+        Route.HELP -> HelpScreen(onBack = { route = helpFrom })
         Route.APP_PICKER -> AppPickerScreen(
             onBack = { route = Route.DEVICES },
             onPick = { pkg ->

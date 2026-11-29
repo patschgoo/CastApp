@@ -1,0 +1,4 @@
+Help inside the app:
+- The ? at the top of the main screen opens Help: 17 short topics, from casting a video to "the TV isn't found", with a search and groups.
+- Also in Settings → Help & support → Help topics.
+- In English and German, following the phone's language. One topic explains using CastApp with AniBox.

@@ -122,6 +122,8 @@ class DevicesActions(
     val onRefresh: () -> Unit,
     val onScan: () -> Unit,
     val onOpenSettings: () -> Unit,
+    /** Opens the Help screen. */
+    val onOpenHelp: () -> Unit = {},
     val onMirror: (CastDevice) -> Unit,
     val onCastApp: (CastDevice) -> Unit,
     val onCastFiles: (CastDevice, FilePick) -> Unit,
@@ -166,6 +168,7 @@ class DevicesActions(
 fun DevicesScreen(
     app: CastApp,
     onOpenSettings: () -> Unit,
+    onOpenHelp: () -> Unit = {},
     onMirror: (CastDevice) -> Unit,
     onCastApp: (CastDevice) -> Unit,
     onCastFiles: (CastDevice, FilePick) -> Unit,
@@ -197,6 +200,7 @@ fun DevicesScreen(
             onRefresh = { app.devices.refresh() },
             onScan = { app.devices.scanNetwork() },
             onOpenSettings = onOpenSettings,
+            onOpenHelp = onOpenHelp,
             onMirror = onMirror,
             onCastApp = onCastApp,
             onCastFiles = onCastFiles,

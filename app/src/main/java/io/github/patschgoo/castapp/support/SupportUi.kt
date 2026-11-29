@@ -82,9 +82,16 @@ import kotlinx.coroutines.launch
 fun SupportSettingsSection(
     anchor: @Composable (String, @Composable () -> Unit) -> Unit,
     onShowTour: () -> Unit,
+    onOpenHelp: () -> Unit = {},
 ) {
     SupportTitle(stringResource(R.string.support_section))
-    anchor(SettingsSearch.TOUR) { TourItem(onShowTour) }
+    anchor(SettingsSearch.TOUR) {
+        ListItem(
+            onClick = onOpenHelp,
+            supportingContent = { Text(stringResource(R.string.hlp_topics_summary)) },
+        ) { Text(stringResource(R.string.hlp_topics)) }
+        TourItem(onShowTour)
+    }
     anchor(SettingsSearch.SEND_LOG) { SendLogItem() }
     anchor(SettingsSearch.NETWORK_CHECK) { NetworkCheckItem() }
     anchor(SettingsSearch.SELF_TEST) { SelfTestItem() }

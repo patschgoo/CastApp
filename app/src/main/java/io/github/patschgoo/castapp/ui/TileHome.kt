@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.ScreenShare
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
@@ -332,6 +333,8 @@ private fun HomeHeader(actions: DevicesActions) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
+        RoundButton(Icons.AutoMirrored.Rounded.HelpOutline, stringResource(R.string.hlp_open), actions.onOpenHelp)
+        Spacer(Modifier.width(4.dp))
         RoundButton(Icons.Rounded.SettingsRemote, stringResource(R.string.remote_open)) { actions.onOpenRemote(null) }
         Spacer(Modifier.width(4.dp))
         RoundButton(Icons.Rounded.Settings, stringResource(R.string.settings), actions.onOpenSettings)
