@@ -82,6 +82,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -207,6 +208,9 @@ internal fun ChannelsScreen(repo: IptvRepository, onBack: () -> Unit) {
 
     var group by rememberSaveable(selectedId) { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
+    // The search box hides behind the top bar's magnifier until it is wanted (or holds text).
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var reload by remember { mutableIntStateOf(0) }
     var refreshNext by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
@@ -338,6 +342,10 @@ internal fun ChannelsScreen(repo: IptvRepository, onBack: () -> Unit) {
                         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back)) }
                     },
                     actions = {
+                        IconButton(onClick = {
+                            searching = !(searching || query.isNotEmpty())
+                            if (!searching) query = ""
+                        }) { Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.iptvg_search)) }
                         IconButton(onClick = { showAdd = true }) { Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.tvc_add_cd)) }
                         if (!compactBar) {
                             IconButton(onClick = { extras.showParental = true }) {
@@ -467,7 +475,8 @@ internal fun ChannelsScreen(repo: IptvRepository, onBack: () -> Unit) {
                     }
                 }
             }
-            OutlinedTextField(
+            if (searching) LaunchedEffect(Unit) { runCatching { searchFocus.requestFocus() } }
+            if (searching || query.isNotEmpty()) OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
                 placeholder = {
@@ -484,7 +493,7 @@ internal fun ChannelsScreen(repo: IptvRepository, onBack: () -> Unit) {
                     if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.tvc_clear)) }
                 },
                 singleLine = true,
-                modifier = Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(searchFocus),
             )
             if (currentTab != 0 && xtream != null) {
                 VodPane(
@@ -532,14 +541,8 @@ internal fun ChannelsScreen(repo: IptvRepository, onBack: () -> Unit) {
                 )
                 else -> {
                     val playingTitle = (castState as? CastState.Active)?.takeIf { it.kind == CastKind.FILE && it.live }?.title
-                    Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.iptvg_channel_count, shown.size),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (guideBusy) {
-                            Spacer(Modifier.width(10.dp))
+                    if (guideBusy) Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        run {
                             CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(6.dp))
                             Text(

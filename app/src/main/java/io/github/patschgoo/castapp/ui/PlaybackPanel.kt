@@ -93,7 +93,7 @@ import kotlinx.coroutines.delay
  * running cast directly ([PlaybackHub]); the sleep timer works for mirroring too.
  */
 @Composable
-fun PlaybackExtras(state: CastState.Active) {
+fun PlaybackExtras(state: CastState.Active, more: @Composable () -> Unit = {}) {
     val file = state.kind == CastKind.FILE
     val queue by PlaybackHub.queue.collectAsStateWithLifecycle()
     val tracks by PlaybackHub.tracks.collectAsStateWithLifecycle()
@@ -153,6 +153,7 @@ fun PlaybackExtras(state: CastState.Active) {
                 )
             }
             SleepChip(sleep, onClick = { sheet = Sheet.SLEEP })
+            more()
         }
     }
 

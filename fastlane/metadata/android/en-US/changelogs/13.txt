@@ -1,0 +1,4 @@
+Small design fixes from a look through every screen:
+- While casting, the sleep timer and "Add a screen" share one row.
+- TV channels: the search hides behind a magnifier in the top bar, and the "Channels: 8" line is gone, so the list starts higher.
+- The source tiles on the main screen are the same height ("Shares, NAS, cloud").

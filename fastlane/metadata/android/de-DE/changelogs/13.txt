@@ -1,0 +1,4 @@
+Kleine Design-Korrekturen nach einem Blick auf jeden Bildschirm:
+- Beim Casten stehen der Einschlaftimer und „Bildschirm hinzufügen“ in einer Zeile.
+- TV-Sender: Die Suche steckt hinter der Lupe in der oberen Leiste, und die Zeile „Sender: 8“ ist weg, die Liste beginnt also weiter oben.
+- Die Quellen-Kacheln auf dem Hauptbildschirm sind gleich hoch.

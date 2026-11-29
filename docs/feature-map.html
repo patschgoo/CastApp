@@ -198,16 +198,16 @@ body.glance-only section.block:not(#glance) { display: none; }
     <p class="lead">CastApp is the Android app that sends your phone's screen, its videos, music and photos, network folders, Plex and Jellyfin, TV channels and web videos to the TVs and speakers in your home, and works as their remote. The same app on a Fire TV, Shield or Android TV box becomes <b>CastApp TV</b>, a receiver with lower delay and extras. No ads, no tracking, no account.</p>
     <div class="castbar" role="group" aria-label="Versions">
       <span class="cb-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="cb-stroke" d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6M2 12a8 8 0 0 1 8 8M2 16a4 4 0 0 1 4 4M2 20h.01"/></svg></span>
-      <span class="cb-item"><span class="cb-label">Released</span><span class="cb-value">4.4.2 <span>GitHub release v4.4.2, 28 Nov 2026 (CastApp TV events need pairing, at most 16 subscriptions; 4.4.1: eventing, connection limits)</span></span></span>
+      <span class="cb-item"><span class="cb-label">Released</span><span class="cb-value">4.4.3 <span>GitHub release v4.4.3, 29 Nov 2026 (design check: one row of extras while casting, channel search behind the magnifier, same-height tiles; 4.4.2: CastApp TV events need pairing, at most 16 subscriptions)</span></span></span>
       <span class="cb-item"><span class="cb-label">Next</span><span class="cb-value">4.5.0 <span>nothing merged yet</span></span></span>
     </div>
     <div class="facts">
-      <span>Last updated: <b>2026-11-28</b>, matching CastApp main at <b>release v4.4.2</b></span>
+      <span>Last updated: <b>2026-11-29</b>, matching CastApp main at <b>release v4.4.3</b></span>
       <span>Feature IDs like <b>H9</b> are stable: use them when you add to or check this page.</span>
       <span>Kept current: source <code>docs/feature-map.html</code> in the CastApp repository.</span>
     </div>
     <div class="legend">
-      <span class="item"><span class="pill s-ok">Released</span><span>in 4.4.2 or earlier (the card says which version)</span></span>
+      <span class="item"><span class="pill s-ok">Released</span><span>in 4.4.3 or earlier (the card says which version)</span></span>
       <span class="item"><span class="pill s-new">Ready for 4.5.0</span><span>merged on main, not released yet</span></span>
       <span class="item"><span class="pill s-later">Later</span><span>planned, not started</span></span>
       <span class="item"><span class="pill s-no">Not in CastApp</span><span>on purpose; another app does it</span></span>
@@ -839,7 +839,7 @@ body.glance-only section.block:not(#glance) { display: none; }
     <article class="f" id="N1" data-s="ok"><div class="top"><div><div class="id">N1</div><h3>Main screen</h3></div><span class="pill s-ok">Released</span></div>
       <p>Cast to at the top (the TV everything goes to), three big buttons (Mirror screen, One app, Phone sound), tiles for videos, photos, music, Plex, Jellyfin, network, TV channels and web videos, and a cast bar at the bottom that opens the casting card. While one button's mode runs, the buttons keep their places: that one is highlighted (● Whole screen, ● One app, ● Phone sound) and stops it, the other picture button switches (4.2.0); the casting card and the notification say whole screen or one app.</p>
       <div class="links"><a href="#C3">C3</a><a href="#K4">K4</a><a href="#N2">N2</a></div>
-      <div class="files">ui/TileHome.kt · ui/DevicesScreen.kt · ui/HomeLogic.kt · ui/PlaybackPanel.kt</div><div class="ver">4.0 · live mode 4.2.0</div></article>
+      <div class="files">ui/TileHome.kt · ui/DevicesScreen.kt · ui/HomeLogic.kt · ui/PlaybackPanel.kt · ui/MultiScreenUi.kt (MultiScreenChips)</div><div class="ver">4.0 · live mode 4.2.0 · one row of extras while casting (sleep timer next to Add a screen), same-height tiles 4.4.3</div></article>
     <article class="f" id="N2" data-s="ok"><div class="top"><div><div class="id">N2</div><h3>Violet look and its own font</h3></div><span class="pill s-ok">Released</span></div>
       <p>CastApp's own violet colours and the bundled Plus Jakarta Sans, the same on every phone. Light and dark follow the system, or force one in Settings.</p>
       <div class="links"><a href="#Y2">Y2</a><a href="#N1">N1</a></div>

@@ -16,7 +16,7 @@
     <string name="iptvg_found">Found: %1$s %2$s</string>
     <string name="iptvg_updating_guide">Updating the programme guide…</string>
     <string name="iptvg_guide_failed">Couldn\'t load the programme guide: %1$s</string>
-    <string name="iptvg_channel_count">Channels: %1$d</string>
+    <string name="iptvg_search">Search</string>
     <string name="iptvg_guide_empty">No programme information yet. The guide comes from the playlist, the provider or an address you set in the menu.</string>
     <string name="iptvg_no_schedule">No programme information for this channel</string>
     <string name="iptvg_schedule">Programme</string>

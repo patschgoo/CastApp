@@ -82,15 +82,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 @Composable
 fun MultiScreenSection(state: CastState.Active) {
-    val context = LocalContext.current
-    val peers by Peers.peers.collectAsStateWithLifecycle()
-    val policy by Peers.policyFlow.collectAsStateWithLifecycle()
-    val watchersFlow = remember(Peers.isReady) { if (Peers.isReady) Peers.hub.watchers else MutableStateFlow(0) }
-    val watchers by watchersFlow.collectAsStateWithLifecycle()
-    var adding by remember { mutableStateOf(false) }
-    var handing by remember { mutableStateOf(false) }
-    val handhelds = peers.filter { it.isHandheld }
-
+    // The chips ("Add a screen" ...) sit in the casting card's one row of extras: see MultiScreenChips.
+    if (!state.handingOver && state.screens.isEmpty()) return
     Column(Modifier.padding(top = 10.dp)) {
         if (state.handingOver) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -108,37 +101,44 @@ fun MultiScreenSection(state: CastState.Active) {
             } else if (state.kind == CastKind.FILE && state.screens.any { it.synced }) {
                 Text(stringResource(R.string.multi_synced_note), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
             }
-            Spacer(Modifier.height(6.dp))
-        }
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (!state.handingOver) {
-                AssistChip(
-                    onClick = { adding = true },
-                    label = { Text(stringResource(R.string.multi_add_screen)) },
-                    leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                )
-            }
-            if (handhelds.isNotEmpty() && !state.handingOver) {
-                AssistChip(
-                    onClick = { handing = true },
-                    label = { Text(stringResource(R.string.multi_hand_over_menu)) },
-                    leadingIcon = { Icon(Icons.Rounded.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                )
-            }
-            if (watchers > 0) {
-                AssistChip(
-                    onClick = {},
-                    label = { Text(pluralStringResource(R.plurals.multi_watching, watchers, watchers)) },
-                    leadingIcon = { Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                )
-            }
-            if (peers.isNotEmpty() || watchers > 0) JoinPolicyChip(policy) { Peers.setPolicy(context, it) }
         }
     }
+}
+
+/** "Add a screen", "Hand over", who is watching: chips for the casting card's row of extras (next to the sleep timer). */
+@Composable
+fun MultiScreenChips(state: CastState.Active) {
+    val context = LocalContext.current
+    val peers by Peers.peers.collectAsStateWithLifecycle()
+    val policy by Peers.policyFlow.collectAsStateWithLifecycle()
+    val watchersFlow = remember(Peers.isReady) { if (Peers.isReady) Peers.hub.watchers else MutableStateFlow(0) }
+    val watchers by watchersFlow.collectAsStateWithLifecycle()
+    var adding by remember { mutableStateOf(false) }
+    var handing by remember { mutableStateOf(false) }
+    val handhelds = peers.filter { it.isHandheld }
+
+    if (!state.handingOver) {
+        AssistChip(
+            onClick = { adding = true },
+            label = { Text(stringResource(R.string.multi_add_screen)) },
+            leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
+        )
+    }
+    if (handhelds.isNotEmpty() && !state.handingOver) {
+        AssistChip(
+            onClick = { handing = true },
+            label = { Text(stringResource(R.string.multi_hand_over_menu)) },
+            leadingIcon = { Icon(Icons.Rounded.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp)) },
+        )
+    }
+    if (watchers > 0) {
+        AssistChip(
+            onClick = {},
+            label = { Text(pluralStringResource(R.plurals.multi_watching, watchers, watchers)) },
+            leadingIcon = { Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(18.dp)) },
+        )
+    }
+    if (peers.isNotEmpty() || watchers > 0) JoinPolicyChip(policy) { Peers.setPolicy(context, it) }
 
     if (adding) {
         AddScreenDialog(state, onDismiss = { adding = false }) { device ->

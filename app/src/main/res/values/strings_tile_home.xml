@@ -26,7 +26,7 @@
     <string name="home_tile_plex_hint">Your Plex server</string>
     <string name="home_tile_jellyfin" translatable="false">Jellyfin</string>
     <string name="home_tile_jellyfin_hint">Jellyfin or Emby</string>
-    <string name="home_tile_network_hint">Shares, NAS, cloud files</string>
+    <string name="home_tile_network_hint">Shares, NAS, cloud</string>
     <string name="home_tile_channels_hint">IPTV, recordings</string>
     <string name="home_tile_web_hint">Built-in browser</string>
 

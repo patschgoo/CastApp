@@ -11,6 +11,14 @@ on:
         description: "Publish the GitHub release v<versionName> from this commit (instead of pushing a tag)"
         type: boolean
         default: false
+      print_screenshots:
+        description: "Render the screenshots and print the chosen ones into the log (for cloud sessions that can't download artifacts)"
+        type: boolean
+        default: false
+      screenshots:
+        description: "Which screenshots to print: screen/variant without .png, comma separated (e.g. home_file/phone_light_en,tv_home/tv_dark_en)"
+        type: string
+        default: "home_idle/phone_light_en,home_file/phone_light_en"
 
 permissions:
   contents: write # only used to publish a release (a pushed v* tag, or a manual run with "release")
@@ -73,6 +81,45 @@ jobs:
         with:
           name: lint-report
           path: app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
+
+      # Only on a manual run that asks for it (about 6 extra minutes): the screens as pictures, small, in the log.
+      - name: Screenshots
+        if: github.event_name == 'workflow_dispatch' && inputs.print_screenshots
+        run: ./gradlew :app:testDebugUnitTest -Pscreenshots -Dorg.gradle.jvmargs=-Xmx3g --console=plain
+
+      - name: Screenshots in the log
+        if: github.event_name == 'workflow_dispatch' && inputs.print_screenshots
+        env:
+          SHOTS: ${{ inputs.screenshots }}
+        run: |
+          pip install --quiet pillow
+          python3 - <<'PY'
+          import base64, io, glob, os
+          from PIL import Image
+          root = "app/build/outputs/roborazzi/"
+          files = sorted(glob.glob(root + "**/*.png", recursive=True))
+          print("Rendered:", ", ".join(f[len(root):-4] for f in files))
+          wanted = {n.strip() for n in os.environ.get("SHOTS", "").split(",") if n.strip()}
+          for f in files:
+              name = f[len(root):-4]
+              if name not in wanted:
+                  continue
+              im = Image.open(f).convert("RGB")
+              im.thumbnail((720, 720))
+              out = io.BytesIO()
+              im.save(out, "JPEG", quality=55)
+              print("=== " + name)
+              print(base64.b64encode(out.getvalue()).decode())
+              print("=== end")
+          PY
+
+      - name: Screenshot pictures
+        if: github.event_name == 'workflow_dispatch' && inputs.print_screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: app/build/outputs/roborazzi/**/*.png
           if-no-files-found: ignore
 
       # Signed with your own key when the CASTAPP_* secrets exist (see README),

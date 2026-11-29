@@ -16,7 +16,7 @@
     <string name="iptvg_found">Gefunden: %1$s %2$s</string>
     <string name="iptvg_updating_guide">Programmführer wird aktualisiert …</string>
     <string name="iptvg_guide_failed">Der Programmführer konnte nicht geladen werden: %1$s</string>
-    <string name="iptvg_channel_count">Sender: %1$d</string>
+    <string name="iptvg_search">Suchen</string>
     <string name="iptvg_guide_empty">Noch keine Programminformationen. Der Programmführer stammt aus der Wiedergabeliste, vom Anbieter oder von einer Adresse, die du im Menü festlegst.</string>
     <string name="iptvg_no_schedule">Keine Programminformationen für diesen Sender</string>
     <string name="iptvg_schedule">Programm</string>

@@ -78,7 +78,14 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.4.0)
+## State (version 4.4.3)
+
+4.4.3 (2026-11-29): the design check (C1 to C4 of https://claude.ai/artifact/3gaBW44ZSRasw6tGtDwP3f, user: "All"). The casting card
+has one row of extras: `PlaybackExtras(state) { MultiScreenChips(state) }` puts "Add a screen", Hand over and the join chips after the
+sleep timer; `MultiScreenSection` only lists the screens. TV channels: the search box shows after the top bar's magnifier (or while
+it holds text), the "Channels: N" line is gone. Tile hint "Shares, NAS, cloud". CI: a manual run of `build.yml` with
+`print_screenshots: true` and `screenshots` = `screen/variant` names (e.g. `home_file/phone_light_en`) renders the screenshots and
+prints the chosen ones into the log as base64 JPEG between "=== name" and "=== end" (get_job_logs with `return_content`).
 
 4.4.0 (2026-11-25): the debug report has a cast diary (`support/CastJournal.kt`, file `files/support/cast-journal.txt`,
 with `support/SoundState.kt`), because the user's phone (TCL T807D, Android 16) kept only a minute of logcat. Share… was

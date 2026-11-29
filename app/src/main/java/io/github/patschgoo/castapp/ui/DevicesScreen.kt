@@ -335,7 +335,8 @@ internal fun PlayerPanel(state: CastState.Active, actions: DevicesActions, modif
         else if (file) PlaybackControls(state, actions)
         ExtrasRow(state, actions)
         FasterMirroringHint(state, actions)
-        PlaybackExtras(state)
+        // One row of extras: the playback chips, the sleep timer, then "Add a screen" and its neighbours.
+        PlaybackExtras(state) { MultiScreenChips(state) }
         MultiScreenSection(state)
         Spacer(Modifier.height(12.dp))
         FlowRow(
