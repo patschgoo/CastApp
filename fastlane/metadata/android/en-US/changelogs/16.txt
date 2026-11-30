@@ -1,0 +1,5 @@
+Subtitles on Chromecasts:
+- Styled subtitles (ASS/SSA) keep their look: the phone burns them into the picture while it converts the video.
+- Picture subtitles (PGS, VobSub) from MKV files can now be shown on a Chromecast at all, burned in the same way.
+- Turning them on or off, or picking another track, carries on from the same spot.
+- Settings → Subtitles → "Chromecast: burn subtitles into the picture": styled and picture subtitles, only picture subtitles, or never.

@@ -1,0 +1,5 @@
+Untertitel auf Chromecasts:
+- Gestaltete Untertitel (ASS/SSA) behalten ihr Aussehen: Das Handy brennt sie beim Umwandeln ins Bild ein.
+- Bild-Untertitel (PGS, VobSub) aus MKV-Dateien können jetzt überhaupt auf einem Chromecast gezeigt werden, genauso eingebrannt.
+- Ein- oder Ausschalten oder eine andere Spur geht an derselben Stelle weiter.
+- Einstellungen → Untertitel → „Chromecast: Untertitel ins Bild einbrennen“: gestaltete und Bild-Untertitel, nur Bild-Untertitel oder nie.

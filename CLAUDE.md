@@ -78,7 +78,13 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.6.0)
+## State (version 4.7.0)
+
+4.7.0 (2026-11-30): styled (ASS/SSA) and picture (PGS/VobSub/DVB) subtitles are burned into the converted picture for
+Chromecasts (`subtitles/SubtitleBurner.kt`: a Media3 extractor reads the track ahead of the picture into `BurnTimeline`,
+an offscreen `SubtitleView` paints it, `GlScaler.Overlay` blends it; `MediaCastSession.burnFor`, `/tx/` URL carries the
+choice key and timing offset; setting `CastBurn` in `SubtitleStyleSettings`, same keys as AniBox's `cast_burn_subs`).
+Picture tracks are listed in the picker for Chromecasts. Not tried on a device: speed of painting while converting.
 
 4.6.0 (2026-11-30): Dolby sound (AC-3/E-AC-3) on Chromecasts is converted first (`PlaybackChecks.castSoundFirst`, local
 videos only, when `Transcoder.probe` says the phone converts it with its sound; `ConvertCheck.audioMime`); `PlaybackCaps.TV`
