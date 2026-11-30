@@ -63,6 +63,7 @@ see: castingcard, anibox
 3. **Untertitel erstellen**: Das Handy hört zu und schreibt sie offline. Vorher **Gesprochene Sprache** unter **Einstellungen → Untertitel** wählen.
 - Live-TV und Spiegeln: Androids **Live-Untertitel** untertitelt, was auf dem Handy läuft.
 - Ein CastApp TV zeigt gestylte ASS-Untertitel; Chromecasts bekommen schlichte.
+- **Einstellungen → Untertitel → Aussehen der Untertitel auf dem Fernseher**: Größe, Farbe, Hintergrund, Position und Schrift. Ein Chromecast zeigt sie immer unten.
 
 ## castapptv | CastApp TV auf der Shield oder dem Fire TV
 group: tv
@@ -160,6 +161,7 @@ see: castingcard, debug
 3. Ruckelndes Bild: eine niedrigere **Qualität**, oder näher an den Router.
 4. Lippen und Ton passen nicht: Einstellungen → **Tonsynchronisation**.
 - Bild kaputt mit HEVC: in den Einstellungen den Video-Codec auf **H.264** stellen.
+- Kein Ton auf einem Chromecast bei Dolby-Ton (AC-3): CastApp wandelt diesen Ton beim Abspielen von selbst in AAC um.
 
 ## debug | Handy testen und Fehlerprotokoll senden
 group: fix

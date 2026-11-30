@@ -62,4 +62,21 @@ class SubtitleStyleTest {
         assertFalse(Dlna.didl("Film", "http://phone/f.mp4", "video/mp4", false, null, subtitleStyle = style).contains(Dlna.SUBTITLE_STYLE_PREFIX))
         assertNull(UpnpRenderer.parseMedia("http://x/f.mp4", Dlna.didl("F", "http://x/f.mp4", "video/mp4", false, "http://x/s.srt")).subtitleStyle)
     }
+
+    @Test
+    fun positionAndFontFromAniBoxOrThePhone() {
+        val s = SubtitleStyle(SubtitleSize.LARGE, SubtitleColor.YELLOW, SubtitleBackground.BOX, SubtitlePosition.RAISED, SubtitleFont.SERIF)
+        assertEquals("size=1.35;fg=FFEB3B;bg=box;pos=raised;font=serif", s.encode())
+        assertEquals(s, SubtitleStyle.decode(s.encode()))
+        // AniBox's value, and one from before 4.6 (no pos/font): the defaults
+        assertEquals(SubtitlePosition.TOP, SubtitleStyle.decode("size=1.0;pos=top;font=mono")?.position)
+        assertEquals(SubtitleFont.MONO, SubtitleStyle.decode("size=1.0;pos=top;font=mono")?.font)
+        assertEquals(SubtitlePosition.BOTTOM, SubtitleStyle.decode("size=1.0;fg=FFFFFF;bg=box")?.position)
+        for (p in SubtitlePosition.entries) for (f in SubtitleFont.entries) {
+            val x = SubtitleStyle(position = p, font = f)
+            assertEquals(x, SubtitleStyle.decode(x.encode()))
+        }
+        assertEquals("SERIF", s.toCastJson().getString("fontGenericFamily"))
+        assertEquals("SANS_SERIF", SubtitleStyle().toCastJson().getString("fontGenericFamily"))
+    }
 }

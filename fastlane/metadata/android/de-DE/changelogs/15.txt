@@ -1,0 +1,3 @@
+Ton und Untertitel:
+- Dolby-Digital-Ton (AC-3, E-AC-3) auf einem Chromecast: CastApp wandelt ihn beim Abspielen in AAC um, damit ältere Chromecasts und Lautsprecher ohne Dolby ihn mit Ton abspielen. Plex und Jellyfin werden auch nach AAC gefragt.
+- Aussehen der Untertitel: neben Größe, Farbe und Hintergrund jetzt auch Position (etwas höher, höher, oben) und Schrift. CastApp TV übernimmt alles, auch von AniBox; Chromecasts zeigen Untertitel immer unten.

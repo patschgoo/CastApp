@@ -1,0 +1,3 @@
+Sound and subtitles:
+- Dolby Digital (AC-3, E-AC-3) sound on a Chromecast: CastApp turns it into AAC while it plays, so older Chromecasts and speakers without Dolby play it with sound. Plex and Jellyfin are asked for AAC too.
+- Subtitle look: besides size, colour and background, now also position (a bit higher, higher, top) and font. CastApp TV takes all of it, also from AniBox; Chromecasts always show subtitles at the bottom.

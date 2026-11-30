@@ -453,12 +453,13 @@ class TvPlayerActivity : ComponentActivity() {
         publishUi()
     }
 
-    /** The subtitle look chosen on the phone (size, colour, background); the TV's own when none came. */
+    /** The subtitle look chosen on the phone or in AniBox (size, colour, background, position, font); the TV's own when none came. */
     private fun applySubtitleStyle(style: io.github.patschgoo.castapp.subtitles.SubtitleStyle?) {
         val view = playerView.subtitleView ?: return
         if (style == null) {
             view.setUserDefaultStyle()
             view.setUserDefaultTextSize()
+            view.setBottomPaddingFraction(SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION)
             return
         }
         val edge = if (style.background == io.github.patschgoo.castapp.subtitles.SubtitleBackground.SHADOW) {
@@ -466,8 +467,16 @@ class TvPlayerActivity : ComponentActivity() {
         } else {
             CaptionStyleCompat.EDGE_TYPE_NONE
         }
-        view.setStyle(CaptionStyleCompat(style.foregroundArgb, style.backgroundArgb, Color.TRANSPARENT, edge, Color.BLACK, null))
+        val typeface = when (style.font) {
+            io.github.patschgoo.castapp.subtitles.SubtitleFont.SANS -> null
+            io.github.patschgoo.castapp.subtitles.SubtitleFont.SERIF -> android.graphics.Typeface.SERIF
+            io.github.patschgoo.castapp.subtitles.SubtitleFont.MONO -> android.graphics.Typeface.MONOSPACE
+            io.github.patschgoo.castapp.subtitles.SubtitleFont.CASUAL -> android.graphics.Typeface.create("casual", android.graphics.Typeface.NORMAL)
+        }
+        view.setStyle(CaptionStyleCompat(style.foregroundArgb, style.backgroundArgb, Color.TRANSPARENT, edge, Color.BLACK, typeface))
         view.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * style.size.scale)
+        // Only moves subtitles without a place of their own (styled ASS lines keep theirs).
+        view.setBottomPaddingFraction(style.position.lift)
     }
 
     fun resume() {

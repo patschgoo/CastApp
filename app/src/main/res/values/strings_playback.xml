@@ -70,7 +70,7 @@
 
     <!-- Subtitle look (Settings) -->
     <string name="style_title">Subtitle look on the TV</string>
-    <string name="style_hint">Chromecast and CastApp TV; most other TVs use their own look</string>
+    <string name="style_hint">CastApp TV, and Chromecast (always at the bottom there); most other TVs use their own look</string>
     <string name="style_size">Size</string>
     <string name="style_size_small">Small</string>
     <string name="style_size_normal">Normal</string>
@@ -85,4 +85,14 @@
     <string name="style_bg_none">No background</string>
     <string name="style_bg_shadow">Shadow</string>
     <string name="style_bg_box">Dark box</string>
+    <string name="style_position">Position</string>
+    <string name="style_pos_bottom">Bottom</string>
+    <string name="style_pos_raised">A bit higher</string>
+    <string name="style_pos_higher">Higher</string>
+    <string name="style_pos_top">Top (CastApp TV only)</string>
+    <string name="style_font">Font</string>
+    <string name="style_font_sans">Sans</string>
+    <string name="style_font_serif">Serif</string>
+    <string name="style_font_mono">Mono</string>
+    <string name="style_font_casual">Casual</string>
 </resources>

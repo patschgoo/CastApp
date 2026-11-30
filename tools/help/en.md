@@ -63,6 +63,7 @@ see: castingcard, anibox
 3. **Write subtitles**: the phone listens and writes them offline. Pick the **Spoken language** in **Settings → Subtitles** first.
 - Live TV and mirroring: Android's **Live Caption** captions what plays on the phone.
 - A CastApp TV shows styled ASS subtitles; Chromecasts get plain ones.
+- **Settings → Subtitles → Subtitle look on the TV**: size, colour, background, position and font. A Chromecast always shows them at the bottom.
 
 ## castapptv | CastApp TV on the Shield or Fire TV
 group: tv
@@ -160,6 +161,7 @@ see: castingcard, debug
 3. Choppy picture: a lower **Quality**, or the router closer.
 4. Lips and sound don't match: Settings → **Sound sync**.
 - Picture broken with HEVC: set the video codec to **H.264** in Settings.
+- No sound on a Chromecast with Dolby (AC-3) sound: CastApp turns that sound into AAC by itself while it plays.
 
 ## debug | Test this phone and send a debug log
 group: fix

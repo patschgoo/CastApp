@@ -28,9 +28,11 @@ import io.github.patschgoo.castapp.R
 import io.github.patschgoo.castapp.settings.SubtitleStyleSettings
 import io.github.patschgoo.castapp.subtitles.SubtitleBackground
 import io.github.patschgoo.castapp.subtitles.SubtitleColor
+import io.github.patschgoo.castapp.subtitles.SubtitleFont
+import io.github.patschgoo.castapp.subtitles.SubtitlePosition
 import io.github.patschgoo.castapp.subtitles.SubtitleSize
 
-/** Settings → Subtitles: how they look on the TV (size, colour, background). */
+/** Settings → Subtitles: how they look on the TV (size, colour, background, position, font). */
 @Composable
 fun SubtitleStyleItems() {
     val context = LocalContext.current
@@ -55,7 +57,22 @@ fun SubtitleStyleItems() {
         SubtitleBackground.SHADOW to stringResource(R.string.style_bg_shadow),
         SubtitleBackground.BOX to stringResource(R.string.style_bg_box),
     )
-    val summary = listOf(sizeLabels[style.size], colorLabels[style.color], backgroundLabels[style.background]).joinToString(" · ")
+    val positionLabels = mapOf(
+        SubtitlePosition.BOTTOM to stringResource(R.string.style_pos_bottom),
+        SubtitlePosition.RAISED to stringResource(R.string.style_pos_raised),
+        SubtitlePosition.HIGHER to stringResource(R.string.style_pos_higher),
+        SubtitlePosition.TOP to stringResource(R.string.style_pos_top),
+    )
+    val fontLabels = mapOf(
+        SubtitleFont.SANS to stringResource(R.string.style_font_sans),
+        SubtitleFont.SERIF to stringResource(R.string.style_font_serif),
+        SubtitleFont.MONO to stringResource(R.string.style_font_mono),
+        SubtitleFont.CASUAL to stringResource(R.string.style_font_casual),
+    )
+    val summary = listOf(
+        sizeLabels[style.size], colorLabels[style.color], backgroundLabels[style.background],
+        positionLabels[style.position], fontLabels[style.font],
+    ).joinToString(" · ")
 
     ListItem(
         onClick = { open = 0 },
@@ -73,6 +90,14 @@ fun SubtitleStyleItems() {
         }
         2 -> StylePicker(stringResource(R.string.style_background), backgroundLabels, style.background, onDismiss = { open = null }) { v ->
             store.update { it.copy(background = v) }
+            open = 3
+        }
+        3 -> StylePicker(stringResource(R.string.style_position), positionLabels, style.position, onDismiss = { open = null }) { v ->
+            store.update { it.copy(position = v) }
+            open = 4
+        }
+        4 -> StylePicker(stringResource(R.string.style_font), fontLabels, style.font, onDismiss = { open = null }) { v ->
+            store.update { it.copy(font = v) }
             open = null
         }
     }

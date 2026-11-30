@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.core.content.edit
 import io.github.patschgoo.castapp.subtitles.SubtitleBackground
 import io.github.patschgoo.castapp.subtitles.SubtitleColor
+import io.github.patschgoo.castapp.subtitles.SubtitleFont
+import io.github.patschgoo.castapp.subtitles.SubtitlePosition
 import io.github.patschgoo.castapp.subtitles.SubtitleSize
 import io.github.patschgoo.castapp.subtitles.SubtitleStyle
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +25,8 @@ class SubtitleStyleSettings private constructor(context: Context) {
             size = SubtitleSize.entries.firstOrNull { it.name == prefs.getString("size", null) } ?: d.size,
             color = SubtitleColor.entries.firstOrNull { it.name == prefs.getString("color", null) } ?: d.color,
             background = SubtitleBackground.entries.firstOrNull { it.name == prefs.getString("background", null) } ?: d.background,
+            position = SubtitlePosition.entries.firstOrNull { it.name == prefs.getString("position", null) } ?: d.position,
+            font = SubtitleFont.entries.firstOrNull { it.name == prefs.getString("font", null) } ?: d.font,
         )
     }
 
@@ -32,6 +36,8 @@ class SubtitleStyleSettings private constructor(context: Context) {
             putString("size", s.size.name)
             putString("color", s.color.name)
             putString("background", s.background.name)
+            putString("position", s.position.name)
+            putString("font", s.font.name)
         }
         _state.value = s
     }
