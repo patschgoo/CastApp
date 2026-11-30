@@ -202,13 +202,13 @@ body.glance-only section.block:not(#glance) { display: none; }
       <span class="cb-item"><span class="cb-label">Next</span><span class="cb-value">4.8.1 <span>nothing merged yet</span></span></span>
     </div>
     <div class="facts">
-      <span>Last updated: <b>2026-11-30</b>, matching CastApp main at <b>release v4.8.0</b> (party queue I7, skip intro E8, next on/off E9, even loudness E10, seek previews E11, two subtitle languages F10, slideshow music C9, heat guard G5; 4.7.0: subtitles burned in F9)</span>
+      <span>Last updated: <b>2026-11-30</b>, matching CastApp main at <b>release v4.8.0</b> (party queue with My turn I7, skip intro E8, next on/off E9, even loudness E10, seek previews E11, two subtitle languages F10, slideshow music C9, heat guard G5; 4.7.0: subtitles burned in F9)</span>
       <span>Feature IDs like <b>H9</b> are stable: use them when you add to or check this page.</span>
       <span>Kept current: source <code>docs/feature-map.html</code> in the CastApp repository.</span>
     </div>
     <div class="legend">
-      <span class="item"><span class="pill s-ok">Released</span><span>in 4.7.0 or earlier (the card says which version)</span></span>
-      <span class="item"><span class="pill s-new">Ready for 4.5.1</span><span>merged on main, not released yet</span></span>
+      <span class="item"><span class="pill s-ok">Released</span><span>in 4.8.0 or earlier (the card says which version)</span></span>
+      <span class="item"><span class="pill s-new">Ready for 4.8.1</span><span>merged on main, not released yet</span></span>
       <span class="item"><span class="pill s-later">Later</span><span>planned, not started</span></span>
       <span class="item"><span class="pill s-no">Not in CastApp</span><span>on purpose; another app does it</span></span>
       <span class="item"><span class="pill s-dec">Decided</span><span>your decisions</span></span>
@@ -344,7 +344,7 @@ body.glance-only section.block:not(#glance) { display: none; }
   <div class="filters" role="group" aria-label="Show features by status">
     <button type="button" data-f="all" aria-pressed="true">All</button>
     <button type="button" data-f="ok" aria-pressed="false">Released</button>
-    <button type="button" data-f="new" aria-pressed="false">Ready for 4.5.1</button>
+    <button type="button" data-f="new" aria-pressed="false">Ready for 4.8.1</button>
     <button type="button" data-f="later" aria-pressed="false">Later</button>
     <button type="button" data-f="no" aria-pressed="false">Not in CastApp</button>
     <span class="count" id="fcount" aria-live="polite"></span>
@@ -1205,7 +1205,7 @@ body.glance-only section.block:not(#glance) { display: none; }
 
 (function () {
   var box = document.getElementById("glanceList");
-  var label = { ok: "Released", "new": "Ready for 4.5.1", later: "Later", no: "Not in CastApp", dec: "Your decision" };
+  var label = { ok: "Released", "new": "Ready for 4.8.1", later: "Later", no: "Not in CastApp", dec: "Your decision" };
   function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
   var html = "";
   document.querySelectorAll("#features .area").forEach(function (area) {
