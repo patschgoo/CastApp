@@ -198,11 +198,11 @@ body.glance-only section.block:not(#glance) { display: none; }
     <p class="lead">CastApp is the Android app that sends your phone's screen, its videos, music and photos, network folders, Plex and Jellyfin, TV channels and web videos to the TVs and speakers in your home, and works as their remote. The same app on a Fire TV, Shield or Android TV box becomes <b>CastApp TV</b>, a receiver with lower delay and extras. No ads, no tracking, no account.</p>
     <div class="castbar" role="group" aria-label="Versions">
       <span class="cb-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="cb-stroke" d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6M2 12a8 8 0 0 1 8 8M2 16a4 4 0 0 1 4 4M2 20h.01"/></svg></span>
-      <span class="cb-item"><span class="cb-label">Released</span><span class="cb-value">4.7.0 <span>GitHub release v4.7.0, 30 Nov 2026 (styled and picture subtitles burned in for Chromecasts; 4.6.0: Dolby sound converted, subtitle position and font)</span></span></span>
-      <span class="cb-item"><span class="cb-label">Next</span><span class="cb-value">4.7.1 <span>nothing merged yet</span></span></span>
+      <span class="cb-item"><span class="cb-label">Released</span><span class="cb-value">4.8.0 <span>GitHub release v4.8.0, 30 Nov 2026 (party queue, skip intro, two subtitle languages, even loudness, seek previews, slideshow music, heat guard; 4.7.0: subtitles burned in for Chromecasts)</span></span></span>
+      <span class="cb-item"><span class="cb-label">Next</span><span class="cb-value">4.8.1 <span>nothing merged yet</span></span></span>
     </div>
     <div class="facts">
-      <span>Last updated: <b>2026-11-30</b>, matching CastApp main at <b>release v4.7.0</b> (subtitles burned in for Chromecasts F9; 4.6.0: Dolby sound on Chromecasts E5, subtitle position and font F3/H13)</span>
+      <span>Last updated: <b>2026-11-30</b>, matching CastApp main at <b>release v4.8.0</b> (party queue I7, skip intro E8, next on/off E9, even loudness E10, seek previews E11, two subtitle languages F10, slideshow music C9, heat guard G5; 4.7.0: subtitles burned in F9)</span>
       <span>Feature IDs like <b>H9</b> are stable: use them when you add to or check this page.</span>
       <span>Kept current: source <code>docs/feature-map.html</code> in the CastApp repository.</span>
     </div>
@@ -494,6 +494,10 @@ body.glance-only section.block:not(#glance) { display: none; }
       <p>Share a YouTube link to CastApp, or tap YouTube on the TV in the browser. Chromecasts and Google TVs play it in their YouTube app; a CastApp TV opens the TV's YouTube app.</p>
       <div class="links"><a href="#H12">H12</a><a href="#C7">C7</a></div>
       <div class="files">youtube/YouTubeLounge.kt · youtube/YouTubeCast.kt · youtube/YouTubeSheet.kt · youtube/YouTubeLink.kt</div><div class="ver">4.0</div></article>
+    <article class="f" id="C9" data-s="ok"><div class="top"><div><div class="id">C9</div><h3>Slideshow with music</h3></div><span class="pill s-ok">Released in 4.8.0</span></div>
+      <p>While photos play, Add music on the casting card picks songs from the phone. CastApp TV plays them itself while the photos change (castapp:music, served by the phone); on other TVs, which show one thing at a time, they play on the phone.</p>
+      <div class="links"><a href="#C1">C1</a><a href="#H3">H3</a></div>
+      <div class="files">service/SlideshowMusic.kt · tv/TvPlayerActivity.playMusic · ui/DevicesScreen.SlideshowMusicRow</div><div class="ver">4.8.0</div></article>
   </div></div>
 
   <!-- D: Plex and Jellyfin -->
@@ -566,6 +570,22 @@ body.glance-only section.block:not(#glance) { display: none; }
       <p>When the phone can't convert a file, or a TV can't play its sound (DTS or TrueHD on a Chromecast), the message names the reason and where it would play instead: CastApp TV, Plex or Jellyfin.</p>
       <div class="links"><a href="#H8">H8</a><a href="#G1">G1</a></div>
       <div class="files">service/PlaybackChecks.kt · capture/ConvertCheck.kt</div><div class="ver">4.0</div></article>
+    <article class="f" id="E8" data-s="ok"><div class="top"><div><div class="id">E8</div><h3>Skip intro</h3></div><span class="pill s-ok">Released in 4.8.0</span></div>
+      <p>A Skip intro button on the casting card while the opening plays. The opening comes from the MKV file's chapters (named Opening, OP, Intro or Vorspann, 10 s to 4 min, within the first 15 minutes) or from Plex and Jellyfin, which mark intros themselves.</p>
+      <div class="links"><a href="#D1">D1</a><a href="#E9">E9</a></div>
+      <div class="files">service/SkipIntro.kt · capture/MkvChapters.kt · mediaservers/PlexClient.intro · mediaservers/JellyfinClient.intro</div><div class="ver">4.8.0</div></article>
+    <article class="f" id="E9" data-s="ok"><div class="top"><div><div class="id">E9</div><h3>Next plays by itself (switch)</h3></div><span class="pill s-ok">Released in 4.8.0</span></div>
+      <p>Settings → Videos, music and photos: after a video ends, the next one of the play list starts. Only videos you put in the list yourself; nothing is added from a folder or server. Off: CastApp waits with a note.</p>
+      <div class="links"><a href="#E8">E8</a><a href="#I7">I7</a></div>
+      <div class="files">settings/AppSettings.autoNext · service/MediaCastSession (FINISHED)</div><div class="ver">4.8.0</div></article>
+    <article class="f" id="E10" data-s="ok"><div class="top"><div><div class="id">E10</div><h3>Even loudness</h3></div><span class="pill s-ok">Released in 4.8.0</span></div>
+      <p>Settings → Sound, off by default: a slow automatic volume (about −20 dBFS, at most 6 dB a second, silence is never lifted, a soft limiter against clipping). CastApp TV levels the sound itself (castapp:level, a Media3 audio processor); for other TVs the phone converts local videos and levels the sound while converting.</p>
+      <div class="links"><a href="#G1">G1</a><a href="#H3">H3</a></div>
+      <div class="files">capture/Leveler.kt · tv/LevelerProcessor.kt · capture/Transcoder (evenLoudness) · dlna/Dlna.LEVEL_MARKER</div><div class="ver">4.8.0</div></article>
+    <article class="f" id="E11" data-s="ok"><div class="top"><div><div class="id">E11</div><h3>Previews while seeking</h3></div><span class="pill s-ok">Released in 4.8.0</span></div>
+      <p>A small picture of the spot above the progress bar while you drag it (from the phone's copy of the file, also over SMB), in 2-second steps. Settings → Videos, music and photos.</p>
+      <div class="links"><a href="#E1">E1</a></div>
+      <div class="files">service/MediaCastSession.previewFrame · ui/DevicesScreen.kt</div><div class="ver">4.8.0</div></article>
   </div></div>
 
   <!-- F: subtitles -->
@@ -588,6 +608,10 @@ body.glance-only section.block:not(#glance) { display: none; }
       <p>A Chromecast shows plain text only. For styled subtitles (ASS/SSA, inside the MKV or next to it) and picture subtitles (PGS, VobSub, DVB, which it couldn't show at all) the phone converts the video and burns them into the picture, with Media3's subtitle painter, in your subtitle look; styled lines keep their colours and places. A reader runs ahead of the picture through the file. On, off, another track or the timing correction converts again from the same spot. Settings → Subtitles: styled and picture subtitles (default), only pictures, or never (same choices as AniBox's).</p>
       <div class="links"><a href="#F2">F2</a><a href="#F3">F3</a><a href="#G1">G1</a></div>
       <div class="files">subtitles/SubtitleBurner.kt · subtitles/BurnIn.kt · capture/GlScaler.kt (overlay) · service/MediaCastSession.burnFor</div><div class="ver">4.7.0</div></article>
+    <article class="f" id="F10" data-s="ok"><div class="top"><div><div class="id">F10</div><h3>Two subtitle languages</h3></div><span class="pill s-ok">Released in 4.8.0</span></div>
+      <p>Settings → Subtitles → Second subtitle language: next to the picked subtitles, the first other subtitle file or track in that language shows at the top of the picture (WebVTT line:0, SRT {\an8}); the normal ones stay at the bottom. The subtitle picker has a switch back to one language. Same setting in AniBox 1.52.</p>
+      <div class="links"><a href="#F2">F2</a><a href="#F3">F3</a></div>
+      <div class="files">subtitles/SecondSubtitles.kt · subtitles/CueBuilder.withSecond · ui/SecondLanguageItem.kt</div><div class="ver">4.8.0</div></article>
     <article class="f" id="F4" data-s="ok"><div class="top"><div><div class="id">F4</div><h3>Written by the phone (Vosk)</h3></div><span class="pill s-ok">Released</span></div>
       <p>For videos and music without subtitles, offline speech recognition writes them on the phone; nothing is uploaded. Pick the spoken language once (13 languages, 30 to 50 MB each). Finished subtitles are kept for next time.</p>
       <div class="links"><a href="#F5">F5</a><a href="#F7">F7</a></div>
@@ -630,6 +654,10 @@ body.glance-only section.block:not(#glance) { display: none; }
       <p>Apple TV and Roku get converted files as an HLS stream, the format they take.</p>
       <div class="links"><a href="#B6">B6</a><a href="#B7">B7</a></div>
       <div class="files">capture/HlsTranscode.kt · stream/HlsConversion.kt · stream/HlsSegmenter.kt</div><div class="ver">4.0</div></article>
+    <article class="f" id="G5" data-s="ok"><div class="top"><div><div class="id">G5</div><h3>Heat guard</h3></div><span class="pill s-ok">Released in 4.8.0</span></div>
+      <p>When Android says the phone is getting too hot while converting (thermal status severe or worse), the converted picture steps down 1080p → 720p → 480p, at most once a minute, with a note. A copied picture is left alone. Settings → Picture.</p>
+      <div class="links"><a href="#G1">G1</a></div>
+      <div class="files">capture/HeatGuard.kt · service/MediaCastSession.checkHeat</div><div class="ver">4.8.0</div></article>
   </div></div>
 
   <!-- H: CastApp TV -->
@@ -730,6 +758,10 @@ body.glance-only section.block:not(#glance) { display: none; }
       <p>While mirroring to a CastApp TV, Swap: TV → phone makes the TV mirror to the phone (confirm on the TV); Swap back returns. Protected apps, HDMI inputs and antenna TV stay black.</p>
       <div class="links"><a href="#I5">I5</a><a href="#H1">H1</a></div>
       <div class="files">service/SwapDirection.kt</div><div class="ver">4.0</div></article>
+    <article class="f" id="I7" data-s="ok"><div class="top"><div><div class="id">I7</div><h3>Party queue with a shared remote</h3></div><span class="pill s-ok">Released in 4.8.0</span></div>
+      <p>Party on the casting card shows a QR code. Friends on the same Wi-Fi open a page in their browser (no app): they add links to video files or send a video from their phone, see who added what, and with the host's OK pause, skip and play something from the list now. Works with every TV CastApp casts to. Its own server, home network only, behind a random token; YouTube links are refused; uploads up to 8 GB while 1 GB stays free, deleted when the cast ends.</p>
+      <div class="links"><a href="#E9">E9</a><a href="#I1">I1</a><a href="#C9">C9</a></div>
+      <div class="files">party/Party.kt · party/PartyRules.kt · party/PartyPage.kt · ui/PartyUi.kt</div><div class="ver">4.8.0</div></article>
   </div></div>
 
   <!-- J: internet TV -->
@@ -1099,6 +1131,7 @@ body.glance-only section.block:not(#glance) { display: none; }
   <p class="intro">Everything is built and unit-tested, and many streams were checked in a real browser or against fakes. Most features since 3.1 have not run on real phones and TVs yet. TESTING.md starts with 10 checks for a phone and a Shield that take about 30 minutes; run Test this phone (<a href="#N6">N6</a>) first.</p>
   <div class="two">
     <div class="box"><h3>The phone</h3><ul>
+      <li>The 4.8.0 extras: the party page on a friend's phone and an upload over Wi-Fi (<a href="#I7">I7</a>), Skip intro on an MKV with chapters (<a href="#E8">E8</a>), even loudness on CastApp TV and on a Chromecast (<a href="#E10">E10</a>), previews while seeking over SMB (<a href="#E11">E11</a>), slideshow music on both kinds of TV (<a href="#C9">C9</a>), the heat guard on a long conversion (<a href="#G5">G5</a>).</li>
       <li>Burned-in subtitles on a Chromecast (<a href="#F9">F9</a>): an anime MKV with ASS and one with PGS; whether the phone keeps up while it converts and paints, and on/off at the same spot.</li>
       <li>The redesigned main screen has never been seen on a real phone (<a href="#N1">N1</a>), nor Recent on this phone and its permission answers (<a href="#C3">C3</a>).</li>
       <li>Screen capture and Android's prompt on each Android version; hardware encoders and decoders (<a href="#A1">A1</a>, <a href="#G1">G1</a>).</li>

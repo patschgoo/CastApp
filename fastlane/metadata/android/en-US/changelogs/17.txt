@@ -1,0 +1,6 @@
+CastApp 4.8.0
+• Party queue: friends on your Wi-Fi scan a QR code, add videos from their browser and can use the remote. Works with every TV.
+• Skip intro (MKV chapters, Plex and Jellyfin markers).
+• Two subtitle languages at once, with a switch back to one.
+• Even loudness, previews while seeking, slideshow with music.
+• Next video plays by itself (switch), heat guard while converting.

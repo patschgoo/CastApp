@@ -45,6 +45,18 @@ see: subs, remote, several
 4. **Use this phone as the remote** shows the TV's keys; **All buttons** opens the full remote.
 - **Add a screen** plays on another TV too. **Hand over…** gives the cast to another phone.
 
+## extras | Skip intro, two subtitle languages and more
+group: watching
+see: castingcard, subs, party
+> Small helpers while a video plays. Most have a switch in Settings.
+1. **Skip intro**: a button on the casting card while the opening plays. It needs chapters in the MKV file named Opening or OP, or Plex or Jellyfin intro markers.
+2. **Next video plays by itself** (Settings → Videos, music and photos): only for videos you put in the play list yourself. Off: CastApp waits for you after each one.
+3. **Two subtitle languages**: choose a **Second subtitle language** in Settings → Subtitles. It shows at the top, your normal subtitles at the bottom. The switch in the subtitle picker goes back to one language.
+4. **Even loudness** (Settings → Sound): evens out quiet and loud parts. CastApp TV does it itself; for other TVs the phone converts the video.
+5. **Previews while seeking** (Settings → Videos, music and photos): a small picture of the spot while you drag the progress bar.
+- **Slideshow with music**: while photos play, tap **Add music** on the casting card. CastApp TV plays the songs itself; with other TVs they play on the phone.
+- **Heat guard** (Settings → Picture): when the phone gets hot while converting, the quality goes one step down instead of stuttering.
+
 ## remote | Use the phone as the TV remote
 group: watching
 see: castingcard
@@ -84,6 +96,18 @@ see: castingcard, castapptv
 2. Other phones with CastApp see "… is casting …" and can tap **Join**.
 3. **Hand over…** offers your cast to another phone; it moves only after their yes.
 - CastApp TVs stay within about 0.1 s of each other; other TVs within about a second.
+
+## party | Party queue: friends add videos
+group: tv
+see: several, extras
+> Friends on the same Wi-Fi add videos to your play list and can use the remote, no app needed.
+1. Start a video, then tap **Party** on the casting card and **Start party**.
+2. Friends scan the QR code with their phone's camera. A page opens in their browser.
+3. There they add a link to a video file, or send a video from their phone. Everyone sees who added what.
+4. With **Guests may use the remote** on, they can pause, skip and pick what plays next.
+- Works with every TV CastApp casts to, also without CastApp on the TV.
+- YouTube links can't go in the list; cast those from your phone.
+- Videos sent by guests are deleted from your phone when the cast ends.
 
 ## plex | Plex and Jellyfin
 group: sources

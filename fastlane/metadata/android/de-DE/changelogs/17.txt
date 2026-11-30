@@ -1,0 +1,6 @@
+CastApp 4.8.0
+• Party-Warteschlange: Freunde in deinem WLAN scannen einen QR-Code, fügen Videos im Browser hinzu und können die Fernbedienung nutzen. Klappt mit jedem Fernseher.
+• Intro überspringen (MKV-Kapitel, Plex- und Jellyfin-Markierungen).
+• Zwei Untertitelsprachen gleichzeitig, mit Schalter zurück zu einer.
+• Gleichmäßige Lautstärke, Vorschau beim Spulen, Diashow mit Musik.
+• Nächstes Video startet von selbst (Schalter), Hitzeschutz beim Umwandeln.

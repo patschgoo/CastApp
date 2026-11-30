@@ -45,6 +45,18 @@ see: subs, remote, several
 4. **Dieses Handy als Fernbedienung nutzen** zeigt die Tasten des Fernsehers; **Alle Tasten** öffnet die ganze Fernbedienung.
 - **Bildschirm hinzufügen** spielt auch auf einem weiteren Fernseher. **Übergeben…** gibt das Streamen an ein anderes Handy.
 
+## extras | Intro überspringen, zwei Untertitelsprachen und mehr
+group: watching
+see: castingcard, subs, party
+> Kleine Helfer, während ein Video läuft. Die meisten haben einen Schalter in den Einstellungen.
+1. **Intro überspringen**: ein Knopf auf der Wiedergabekarte, während das Opening läuft. Dafür braucht die MKV-Datei Kapitel namens Opening oder OP, oder Plex bzw. Jellyfin markieren das Intro.
+2. **Nächstes Video startet von selbst** (Einstellungen → Videos, Musik und Fotos): nur für Videos, die du selbst in die Wiedergabeliste gelegt hast. Aus: CastApp wartet nach jedem Video auf dich.
+3. **Zwei Untertitelsprachen**: Wähle unter Einstellungen → Untertitel eine **Zweite Untertitelsprache**. Sie steht oben, deine normalen Untertitel unten. Der Schalter in der Untertitelauswahl geht zurück zu einer Sprache.
+4. **Gleichmäßige Lautstärke** (Einstellungen → Ton): gleicht leise und laute Stellen an. CastApp TV macht das selbst; für andere Fernseher wandelt das Handy das Video um.
+5. **Vorschau beim Spulen** (Einstellungen → Videos, Musik und Fotos): ein kleines Bild der Stelle, während du den Fortschrittsbalken ziehst.
+- **Diashow mit Musik**: Während Fotos laufen, tipp auf der Wiedergabekarte auf **Musik hinzufügen**. CastApp TV spielt die Lieder selbst; bei anderen Fernsehern laufen sie auf dem Handy.
+- **Hitzeschutz** (Einstellungen → Bild): Wird das Handy beim Umwandeln heiß, geht die Qualität eine Stufe runter, statt zu ruckeln.
+
 ## remote | Das Handy als Fernbedienung
 group: watching
 see: castingcard
@@ -84,6 +96,18 @@ see: castingcard, castapptv
 2. Andere Handys mit CastApp sehen „… streamt …“ und können **Zuschauen** tippen.
 3. **Übergeben…** bietet dein Streamen einem anderen Handy an; es wechselt erst nach dessen Ja.
 - CastApp-TVs bleiben etwa 0,1 s beieinander, andere Fernseher etwa eine Sekunde.
+
+## party | Party-Warteschlange: Freunde fügen Videos hinzu
+group: tv
+see: several, extras
+> Freunde im selben WLAN fügen Videos zu deiner Wiedergabeliste hinzu und können die Fernbedienung nutzen, ohne App.
+1. Starte ein Video, tipp auf der Wiedergabekarte auf **Party** und dann auf **Party starten**.
+2. Freunde scannen den QR-Code mit der Kamera ihres Handys. Eine Seite öffnet sich im Browser.
+3. Dort fügen sie einen Link zu einer Videodatei hinzu oder schicken ein Video von ihrem Handy. Alle sehen, wer was hinzugefügt hat.
+4. Ist **Gäste dürfen die Fernbedienung nutzen** an, können sie pausieren, überspringen und wählen, was als Nächstes läuft.
+- Klappt mit jedem Fernseher, auf den CastApp streamt, auch ohne CastApp auf dem Fernseher.
+- YouTube-Links passen nicht in die Liste; streame sie von deinem Handy.
+- Von Gästen geschickte Videos werden vom Handy gelöscht, wenn das Streamen endet.
 
 ## plex | Plex und Jellyfin
 group: sources
