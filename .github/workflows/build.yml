@@ -140,26 +140,36 @@ jobs:
           fi
           ./gradlew assembleRelease --console=plain
 
+      # Each release carries the APKs with the version in the name (CastApp-4.8.1.apk, CastApp-wear-4.8.1.apk,
+      # user's wish 2026-11-30) and the same files under the fixed names CastApp.apk / CastApp-wear.apk: the
+      # Downloader link .../releases/latest/download/CastApp.apk and the update check of CastApp 4.8.0 and older
+      # look for those names, so they stay.
       - name: Rename APKs
         run: |
-          cp app/build/outputs/apk/release/app-release.apk CastApp.apk
-          cp wear/build/outputs/apk/release/wear-release.apk CastApp-wear.apk
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n1)
+          cp app/build/outputs/apk/release/app-release.apk "CastApp-${version}.apk"
+          cp wear/build/outputs/apk/release/wear-release.apk "CastApp-wear-${version}.apk"
+          cp "CastApp-${version}.apk" CastApp.apk
+          cp "CastApp-wear-${version}.apk" CastApp-wear.apk
+          echo "APK_VERSION=${version}" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: CastApp
-          path: CastApp.apk
+          name: CastApp-${{ env.APK_VERSION }}
+          path: CastApp-${{ env.APK_VERSION }}.apk
 
       - uses: actions/upload-artifact@v7
         with:
-          name: CastApp-wear
-          path: CastApp-wear.apk
+          name: CastApp-wear-${{ env.APK_VERSION }}
+          path: CastApp-wear-${{ env.APK_VERSION }}.apk
 
       - name: Attach APK to release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
           files: |
+            CastApp-${{ env.APK_VERSION }}.apk
+            CastApp-wear-${{ env.APK_VERSION }}.apk
             CastApp.apk
             CastApp-wear.apk
           generate_release_notes: true
@@ -176,6 +186,8 @@ jobs:
           name: CastApp ${{ env.RELEASE_TAG }}
           body_path: ${{ env.RELEASE_NOTES }}
           files: |
+            CastApp-${{ env.APK_VERSION }}.apk
+            CastApp-wear-${{ env.APK_VERSION }}.apk
             CastApp.apk
             CastApp-wear.apk
           generate_release_notes: true

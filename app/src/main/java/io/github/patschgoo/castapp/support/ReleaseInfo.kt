@@ -16,7 +16,21 @@ data class ReleaseInfo(
     val version: String get() = tag.removePrefix("v").removePrefix("V")
 
     companion object {
+        /** The fixed name every release also carries (Downloader link, CastApp 4.8.0 and older), and the cache file name. */
         const val APK_NAME = "CastApp.apk"
+
+        /** The phone APK with the version in its name, e.g. "CastApp-4.8.1.apk" (not the watch's "CastApp-wear-…"). */
+        private val VERSIONED = Regex("""CastApp-v?\d[^/]*\.apk""", RegexOption.IGNORE_CASE)
+
+        /**
+         * Which asset is the phone app: "CastApp-<tag's version>.apk" first, then any "CastApp-<version>.apk",
+         * then the fixed "CastApp.apk". Returns the index in [names], or -1.
+         */
+        fun pickApk(names: List<String>, version: String): Int {
+            names.indexOfFirst { it.equals("CastApp-$version.apk", ignoreCase = true) }.let { if (it >= 0) return it }
+            names.indexOfFirst { VERSIONED.matches(it) }.let { if (it >= 0) return it }
+            return names.indexOfFirst { it.equals(APK_NAME, ignoreCase = true) }
+        }
 
         /** Parses the answer of `GET /repos/{owner}/{repo}/releases/latest`; null if it is not a release. */
         fun parse(json: String): ReleaseInfo? = try {
@@ -26,13 +40,11 @@ data class ReleaseInfo(
             var size = 0L
             val assets = o.optJSONArray("assets")
             if (assets != null) {
-                for (i in 0 until assets.length()) {
-                    val a = assets.optJSONObject(i) ?: continue
-                    if (a.optString("name").equals(APK_NAME, ignoreCase = true)) {
-                        apk = a.optString("browser_download_url").ifEmpty { null }
-                        size = a.optLong("size", 0L)
-                        break
-                    }
+                val list = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
+                val i = pickApk(list.map { it.optString("name") }, tag.removePrefix("v").removePrefix("V"))
+                if (i >= 0) {
+                    apk = list[i].optString("browser_download_url").ifEmpty { null }
+                    size = list[i].optLong("size", 0L)
                 }
             }
             ReleaseInfo(

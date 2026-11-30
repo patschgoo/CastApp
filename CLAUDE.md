@@ -28,7 +28,7 @@ test checklist is [TESTING.md](TESTING.md); the intent API is [AUTOMATION.md](AU
   `mcp__github__actions_run_trigger`). When a version is finished: bump versionName/versionCode, write the
   fastlane changelogs (en-US, de-DE), run tests and lint, wait for green CI on `main`, then run the workflow
   `build.yml` on `main` with the input `release: true` (it creates the tag `v<versionName>` and the release).
-  Then check that `CastApp.apk` and `CastApp-wear.apk` are attached, mark the version released in the feature
+  Then check that `CastApp-<v>.apk`, `CastApp-wear-<v>.apk`, `CastApp.apk` and `CastApp-wear.apk` are attached, mark the version released in the feature
   map, and tell the user. Cloud sessions can't push tags (the proxy answers 403); the user may still tag a
   release by hand on GitHub.
   Signing: since 2026-11-23 CI signs with the user's own key from the repository secrets (certificate SHA-256
@@ -78,7 +78,11 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.8.0)
+## State (version 4.8.1)
+
+4.8.1 (2026-11-30): APK names carry the version (user's wish): releases hold `CastApp-<v>.apk` and `CastApp-wear-<v>.apk`
+and, for the Downloader link `releases/latest/download/CastApp.apk` and the update check of 4.8.0 and older, the same
+files as `CastApp.apk` / `CastApp-wear.apk` (keep those). `ReleaseInfo.pickApk` prefers the versioned name.
 
 4.8.0 (2026-11-30): the user's picks from the ideas round (1, 2, 4, 5, 7, 8, 11, 12). Skip intro (`service/SkipIntro.kt`,
 `capture/MkvChapters.kt`, Plex `includeMarkers`, Jellyfin `MediaSegments`), Next plays by itself as a switch (`autoNext`; only

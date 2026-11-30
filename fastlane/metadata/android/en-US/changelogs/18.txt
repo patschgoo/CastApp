@@ -1,0 +1,4 @@
+CastApp 4.8.1
+• The release files now have the version in their names: CastApp-4.8.1.apk and CastApp-wear-4.8.1.apk.
+• The same files are still there as CastApp.apk and CastApp-wear.apk, so the Downloader link and updates from older versions keep working.
+• Check for updates picks the file with the version in its name.

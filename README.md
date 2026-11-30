@@ -578,7 +578,7 @@ Environment variables with the same names work too. Never commit a real key.
 3. Tag and push: `git tag v<versionName> && git push origin v<versionName>`. For `versionName = "4.0.0"` the tag is `v4.0.0`.
    Without pushing a tag (for example from a session that can't push tags): **Actions → Build APK → Run workflow** on `main` with **release** ticked. It creates the tag `v<versionName>` on that commit and the release, with the notes from `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, and refuses a version that already exists.
 
-On a `v*` tag the workflow first checks that the tag matches `versionName` (and fails if it doesn't), runs the tests, builds the release APK and publishes a GitHub release with generated release notes and `CastApp.apk` attached. The app's **Check for updates** reads exactly these releases.
+On a `v*` tag the workflow first checks that the tag matches `versionName` (and fails if it doesn't), runs the tests, builds the release APK and publishes a GitHub release with generated release notes and the APKs attached: `CastApp-<version>.apk` and `CastApp-wear-<version>.apk`, plus the same files as `CastApp.apk` and `CastApp-wear.apk` (for the fixed `releases/latest/download/CastApp.apk` link and the update check of CastApp 4.8.0 and older). The app's **Check for updates** reads exactly these releases.
 
 ## Testing
 
@@ -588,7 +588,7 @@ Unit tests run with `./gradlew testDebugUnitTest`. Before a release, or when som
 
 `fastlane/metadata/android/` (English and German) holds title, descriptions, changelogs and screenshots in the layout that F-Droid, IzzyOnDroid and Fastlane read.
 
-- **GitHub Releases** (what you have now): the signed `CastApp.apk`, plus the in-app update check.
+- **GitHub Releases** (what you have now): the signed `CastApp-<version>.apk` (also as `CastApp.apk`), plus the in-app update check.
 - **IzzyOnDroid**: the easiest store. It accepts the APK from a GitHub release as it is, reads the Fastlane metadata, and needs an open-source license in the repository (it has GPL-3.0, see below). Request inclusion on its issue tracker once a release is out. Keep your own signing key stable: IzzyOnDroid serves your signed APK.
 - **F-Droid main repository**: F-Droid builds the app from source with its own build server and signs it with its own key, and it does not accept prebuilt native binaries. CastApp does not meet this yet because **Vosk ships prebuilt `.so` libraries** (`vosk-android` and the JNA AAR). To qualify, either drop Vosk and keep only the Whisper engine (whisper.cpp is vendored and built from source with CMake), or build Vosk's native libraries from source in the F-Droid recipe. The speech models are downloaded at run time, which is fine. An F-Droid build would also be signed with a different key than your GitHub releases, so users cannot switch between them without reinstalling. (Or use F-Droid's reproducible-build route, which needs deterministic builds and your own signature.)
 

@@ -55,6 +55,24 @@ class ReleaseParsingTest {
         assertEquals(12345L, r.apkSize)
     }
 
+    @Test fun prefersTheApkWithTheVersionInItsName() {
+        val r = ReleaseInfo.parse("""
+            {"tag_name":"v4.8.1","assets":[
+              {"name":"CastApp.apk","browser_download_url":"https://x/v4.8.1/CastApp.apk","size":1},
+              {"name":"CastApp-wear-4.8.1.apk","browser_download_url":"https://x/v4.8.1/CastApp-wear-4.8.1.apk","size":2},
+              {"name":"CastApp-4.8.1.apk","browser_download_url":"https://x/v4.8.1/CastApp-4.8.1.apk","size":3}]}
+        """.trimIndent())!!
+        assertEquals("https://x/v4.8.1/CastApp-4.8.1.apk", r.apkUrl)
+        assertEquals(3L, r.apkSize)
+    }
+
+    @Test fun pickApkOrder() {
+        assertEquals(1, ReleaseInfo.pickApk(listOf("CastApp.apk", "CastApp-5.0.0.apk"), "5.0.0"))
+        assertEquals(1, ReleaseInfo.pickApk(listOf("CastApp-wear-5.0.0.apk", "CastApp-5.0.0-beta.apk"), "5.0.0"))
+        assertEquals(1, ReleaseInfo.pickApk(listOf("CastApp-wear.apk", "CastApp.apk"), "5.0.0"))
+        assertEquals(-1, ReleaseInfo.pickApk(listOf("CastApp-wear-5.0.0.apk", "notes.txt"), "5.0.0"))
+    }
+
     @Test fun releaseWithoutApkAsset() {
         val r = ReleaseInfo.parse("""{"tag_name":"v1","assets":[]}""")!!
         assertNull(r.apkUrl)
