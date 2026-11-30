@@ -105,6 +105,7 @@ see: several, extras
 2. Freunde scannen den QR-Code mit der Kamera ihres Handys. Eine Seite öffnet sich im Browser.
 3. Dort fügen sie einen Link zu einer Videodatei hinzu oder schicken ein Video von ihrem Handy. Alle sehen, wer was hinzugefügt hat.
 4. Ist **Gäste dürfen die Fernbedienung nutzen** an, können sie pausieren, überspringen und wählen, was als Nächstes läuft.
+5. Wer CastApp auf dem Handy offen hat, tippt auf der Seite auf **My turn** und übernimmt den Fernseher. Ist die Fernbedienung erlaubt, sagt er nur in seiner CastApp ja; sonst wirst du zuerst gefragt.
 - Klappt mit jedem Fernseher, auf den CastApp streamt, auch ohne CastApp auf dem Fernseher.
 - YouTube-Links passen nicht in die Liste; streame sie von deinem Handy.
 - Von Gästen geschickte Videos werden vom Handy gelöscht, wenn das Streamen endet.

@@ -759,9 +759,9 @@ body.glance-only section.block:not(#glance) { display: none; }
       <div class="links"><a href="#I5">I5</a><a href="#H1">H1</a></div>
       <div class="files">service/SwapDirection.kt</div><div class="ver">4.0</div></article>
     <article class="f" id="I7" data-s="ok"><div class="top"><div><div class="id">I7</div><h3>Party queue with a shared remote</h3></div><span class="pill s-ok">Released in 4.8.0</span></div>
-      <p>Party on the casting card shows a QR code. Friends on the same Wi-Fi open a page in their browser (no app): they add links to video files or send a video from their phone, see who added what, and with the host's OK pause, skip and play something from the list now. Works with every TV CastApp casts to. Its own server, home network only, behind a random token; YouTube links are refused; uploads up to 8 GB while 1 GB stays free, deleted when the cast ends.</p>
+      <p>Party on the casting card shows a QR code. Friends on the same Wi-Fi open a page in their browser (no app): they add links to video files or send a video from their phone, see who added what, and with the host's OK pause, skip and play something from the list now. Works with every TV CastApp casts to. <b>My turn</b> on the page hands the TV to the guest's own phone when CastApp is open there (hand-over offer straight away when guests may use the remote, else the host is asked like with "Ask to cast"; found among the CastApp devices or at the usual peer port). Its own server, home network only, behind a random token; YouTube links are refused; uploads up to 8 GB while 1 GB stays free, deleted when the cast ends.</p>
       <div class="links"><a href="#E9">E9</a><a href="#I1">I1</a><a href="#C9">C9</a></div>
-      <div class="files">party/Party.kt · party/PartyRules.kt · party/PartyPage.kt · ui/PartyUi.kt</div><div class="ver">4.8.0</div></article>
+      <div class="files">party/Party.kt (turn) · multi/Peers.kt (turnFor) · party/PartyRules.kt · party/PartyPage.kt · ui/PartyUi.kt</div><div class="ver">4.8.0</div></article>
   </div></div>
 
   <!-- J: internet TV -->

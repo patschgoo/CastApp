@@ -62,4 +62,12 @@ class PartyRulesTest {
         assertTrue(SlideshowMusic.decode("not json").isEmpty())
         assertTrue(SlideshowMusic.decode(null).isEmpty())
     }
+
+    @Test fun pageHasMyTurn() {
+        val html = PartyPage.html()
+        assertTrue(html.contains("id=\"turn\""))
+        assertTrue(html.contains("post('turn'"))
+        // Every error the server can answer for "My turn" has words on the page.
+        for (code in listOf("no_castapp", "busy", "not_casting")) assertTrue(code, html.contains("$code:"))
+    }
 }

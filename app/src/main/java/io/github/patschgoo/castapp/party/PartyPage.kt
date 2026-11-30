@@ -33,7 +33,9 @@ li.now{font-weight:600}.by{color:var(--muted);font-size:13px}.bar{height:6px;bac
 <button class="flat" data-a="back" aria-label="Back 10 seconds">-10 s</button>
 <button data-a="toggle" id="toggle">Pause</button>
 <button class="flat" data-a="forward" aria-label="Forward 30 seconds">+30 s</button>
-<button class="flat" data-a="next" aria-label="Next">&#9197;</button></div></div>
+<button class="flat" data-a="next" aria-label="Next">&#9197;</button></div>
+<div class="row" id="turnrow" hidden style="margin-top:8px"><button class="flat" id="turn">My turn</button></div>
+<p class="muted" id="turnhint" hidden>My turn hands the TV to this phone. Open CastApp on it first; you then say yes there.</p></div>
 <div class="card"><h2>Up next</h2><ol id="queue"></ol></div>
 <div class="card"><h2>Add a video</h2>
 <label for="url">Link to a video file (mp4, mkv, m3u8 …)</label><input id="url" type="url" placeholder="https://">
@@ -46,11 +48,12 @@ li.now{font-weight:600}.by{color:var(--muted);font-size:13px}.bar{height:6px;bac
 const ${'$'}=id=>document.getElementById(id);let control=false;
 try{${'$'}('name').value=localStorage.getItem('name')||''}catch(e){}
 ${'$'}('name').onchange=()=>{try{localStorage.setItem('name',${'$'}('name').value)}catch(e){}};
-const errors={not_casting:'Nothing is being cast right now.',youtube:'YouTube links can\'t go in the list. Ask the host to cast them.',bad_link:'That doesn\'t look like a video link.',too_many:'You added a lot already. Wait a bit.',too_big:'That file is too big for the phone.',not_media:'That isn\'t a video, song or photo.',upload_failed:'Sending stopped. Try again.',not_allowed:'The host turned the remote off.'};
+const errors={not_casting:'Nothing is being cast right now.',youtube:'YouTube links can\'t go in the list. Ask the host to cast them.',bad_link:'That doesn\'t look like a video link.',too_many:'You added a lot already. Wait a bit.',too_big:'That file is too big for the phone.',not_media:'That isn\'t a video, song or photo.',upload_failed:'Sending stopped. Try again.',not_allowed:'The host turned the remote off.',no_castapp:'CastApp isn\'t open on this phone. Open it, then tap My turn again.',busy:'Someone else is asking already. Try again in a minute.'};
+const turnSaid={handing:'Look at CastApp on this phone and say yes.',asked:'The host was asked. If they say yes, CastApp on this phone asks you.'};
 function say(t){${'$'}('msg').textContent=t}
 function post(path,body){return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json())}
 function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-function render(s){control=s.control;${'$'}('remote').hidden=!(s.casting&&control);
+function render(s){control=s.control;${'$'}('remote').hidden=!(s.casting&&control);${'$'}('turnrow').hidden=${'$'}('turnhint').hidden=!s.casting;
  if(!s.casting){${'$'}('title').textContent='Nothing is playing yet.';${'$'}('queue').innerHTML='';${'$'}('pos').style.width='0';return}
  ${'$'}('title').textContent=s.title+' · on '+s.device+(s.duration>0?' · '+fmt(s.position)+' / '+fmt(s.duration):'')+(s.paused?' · paused':'');
  ${'$'}('pos').style.width=(s.duration>0?Math.min(100,100*s.position/s.duration):0)+'%';
@@ -62,6 +65,7 @@ function render(s){control=s.control;${'$'}('remote').hidden=!(s.casting&&contro
   q.appendChild(li)})}
 function poll(){fetch('state').then(r=>r.json()).then(render).catch(()=>say('The phone with the party can\'t be reached.'))}
 document.querySelectorAll('#remote button').forEach(b=>b.onclick=()=>post('control',{action:b.dataset.a}).then(r=>{if(!r.ok)say(errors[r.error]||'Didn\'t work.');poll()}));
+${'$'}('turn').onclick=()=>post('turn',{name:${'$'}('name').value}).then(r=>say(r.ok?turnSaid[r.result]:(errors[r.error]||'Didn\'t work.')));
 ${'$'}('addLink').onclick=()=>{const url=${'$'}('url').value.trim();if(!url)return;
  post('add',{url,name:${'$'}('name').value}).then(r=>{say(r.ok?'Added.':(errors[r.error]||'Didn\'t work.'));if(r.ok)${'$'}('url').value='';poll()})};
 ${'$'}('send').onclick=()=>{const f=${'$'}('file').files[0];if(!f)return;const x=new XMLHttpRequest();x.open('POST','upload');

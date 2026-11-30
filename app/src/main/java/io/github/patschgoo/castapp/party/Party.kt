@@ -117,6 +117,7 @@ object Party {
                 "add" -> json(out, add(request))
                 "upload" -> json(out, upload(request))
                 "control" -> json(out, control(request))
+                "turn" -> json(out, turn(request, socket.inetAddress))
                 else -> notFound(out)
             }
         }
@@ -229,6 +230,22 @@ object Party {
                 else -> return error("bad_request")
             }
             return ok
+        }
+
+        /**
+         * "My turn": hands the TV to the guest's own phone when CastApp runs there. With the remote allowed for
+         * guests, the host's phone offers the cast straight away (the guest says yes in CastApp); otherwise the
+         * host is asked first, like CastApp's own "Ask to cast".
+         */
+        private fun turn(request: TokenHttpServer.Request, remote: InetAddress?): JSONObject {
+            val body = smallBody(request) ?: return error("bad_request")
+            remote ?: return error("bad_request")
+            val name = PartyRules.cleanName(body.optString("name"))
+            return when (val r = io.github.patschgoo.castapp.multi.Peers.turnFor(context, remote, name, direct = allowControl)) {
+                io.github.patschgoo.castapp.multi.Peers.Turn.HANDING -> ok.put("result", "handing")
+                io.github.patschgoo.castapp.multi.Peers.Turn.ASKED -> ok.put("result", "asked")
+                else -> error(r.code)
+            }
         }
 
         private fun decode(s: String?): String? = s?.let { try { URLDecoder.decode(it, "UTF-8") } catch (_: Exception) { it } }

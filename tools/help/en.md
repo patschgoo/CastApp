@@ -105,6 +105,7 @@ see: several, extras
 2. Friends scan the QR code with their phone's camera. A page opens in their browser.
 3. There they add a link to a video file, or send a video from their phone. Everyone sees who added what.
 4. With **Guests may use the remote** on, they can pause, skip and pick what plays next.
+5. A friend with CastApp open on their phone taps **My turn** on the page to take the TV over. With the remote allowed they just say yes in their CastApp; otherwise you're asked first.
 - Works with every TV CastApp casts to, also without CastApp on the TV.
 - YouTube links can't go in the list; cast those from your phone.
 - Videos sent by guests are deleted from your phone when the cast ends.

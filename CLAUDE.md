@@ -87,7 +87,7 @@ the play list the user made, nothing added from folders), Even loudness (`captur
 `Cue.top`, switch in the picker), seek previews (`previewFrame`), slideshow with music (`service/SlideshowMusic.kt`, DIDL
 `castapp:music:` for CastApp TV, else the phone plays them), heat guard (`capture/HeatGuard.kt`), and the party queue with a
 shared remote (`party/`: its own `TokenHttpServer` with POST on port 49620, home network only; guests add links or upload
-videos to `cache/party`, deleted when the cast ends; QR via zxing core). Nothing of it tried on a device.
+videos to `cache/party`, deleted when the cast ends; QR via zxing core; "My turn" = `Peers.turnFor`: hand-over offer to the guest's CastApp, or the host is asked when guests may not use the remote). Nothing of it tried on a device.
 
 4.7.0 (2026-11-30): styled (ASS/SSA) and picture (PGS/VobSub/DVB) subtitles are burned into the converted picture for
 Chromecasts (`subtitles/SubtitleBurner.kt`: a Media3 extractor reads the track ahead of the picture into `BurnTimeline`,

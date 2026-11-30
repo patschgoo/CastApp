@@ -480,6 +480,41 @@ object Peers {
         }
     }
 
+    /** What "My turn" on the party page did. */
+    enum class Turn(val code: String) { HANDING("handing"), ASKED("asked"), NO_CASTAPP("no_castapp"), NOT_CASTING("not_casting"), BUSY("busy") }
+
+    /**
+     * A party guest at [address] tapped "My turn": find CastApp on that phone (found devices first, else its usual
+     * peer port), then offer it the cast ([direct]) or ask this phone's owner, like that phone's own "Ask to cast".
+     * Blocks for at most about two seconds (called from the party server's thread).
+     */
+    fun turnFor(context: Context, address: InetAddress, guest: String, direct: Boolean): Turn {
+        init(context)
+        if (CastController.activeCast == null || CastController.state.value !is CastState.Active) return Turn.NOT_CASTING
+        val peer = _peers.value.firstOrNull { samePlace(it.host, address) } ?: probe(address) ?: return Turn.NO_CASTAPP
+        if (direct) {
+            offerHandOver(context, peer, requested = true)
+            return Turn.HANDING
+        }
+        val shown = peer.name.ifBlank { guest }
+        val r = hub.requests.add(shown, peer.base, peer.host) ?: return Turn.BUSY
+        events.castRequested(r)
+        return Turn.ASKED
+    }
+
+    private fun samePlace(host: String, address: InetAddress): Boolean = try {
+        host.isNotEmpty() && InetAddress.getByName(host) == address
+    } catch (_: Exception) {
+        false
+    }
+
+    /** CastApp on [address] at its usual peer port, or null. */
+    private fun probe(address: InetAddress): PeerInfo? {
+        val base = "http://${hostLiteral(address)}:$DEFAULT_PORT"
+        val info = PeerClient.session(base, timeoutMs = 1500)?.let { PeerInfo.fromSession(base, it, SystemClock.elapsedRealtime()) }
+        return info?.takeIf { it.id != selfInfo().id }
+    }
+
     /** A: answer to "<B> wants to cast". */
     fun answerRequest(context: Context, request: CastRequests.Request, handOver: Boolean) {
         init(context)
