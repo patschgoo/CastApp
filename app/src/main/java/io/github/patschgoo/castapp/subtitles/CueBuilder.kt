@@ -6,7 +6,8 @@ import org.json.JSONObject
 data class Word(val text: String, val start: Double, val end: Double)
 
 /** One subtitle on screen. */
-data class Cue(val start: Double, val end: Double, val text: String)
+/** [top]: shown at the top of the picture (the second subtitle language). */
+data class Cue(val start: Double, val end: Double, val text: String, val top: Boolean = false)
 
 /**
  * Turns the words a speech recogniser heard into readable subtitles: a new
@@ -64,8 +65,9 @@ object CueBuilder {
     fun toWebVtt(cues: List<Cue>): String = buildString {
         append("WEBVTT\n\n")
         for (c in cues) {
-            append(time(c.start, '.')).append(" --> ").append(time(c.end, '.')).append('\n')
-            append(c.text).append("\n\n")
+            append(time(c.start, '.')).append(" --> ").append(time(c.end, '.'))
+            if (c.top) append(" line:0 position:50% align:center")
+            append('\n').append(c.text).append("\n\n")
         }
     }
 
@@ -73,6 +75,8 @@ object CueBuilder {
         cues.forEachIndexed { i, c ->
             append(i + 1).append('\n')
             append(time(c.start, ',')).append(" --> ").append(time(c.end, ',')).append('\n')
+            // {\an8}: "at the top", which most players of SRT files understand.
+            if (c.top) append("{\\an8}")
             append(c.text).append("\n\n")
         }
     }
@@ -85,7 +89,11 @@ object CueBuilder {
     /** The cues [offsetSeconds] earlier (converted video starting in the middle). */
     fun shift(cues: List<Cue>, offsetSeconds: Double): List<Cue> =
         if (offsetSeconds == 0.0) cues
-        else cues.filter { it.end > offsetSeconds }.map { Cue((it.start - offsetSeconds).coerceAtLeast(0.0), it.end - offsetSeconds, it.text) }
+        else cues.filter { it.end > offsetSeconds }.map { it.copy(start = (it.start - offsetSeconds).coerceAtLeast(0.0), end = it.end - offsetSeconds) }
+
+    /** Two languages at once: [second]'s cues go to the top, in time order with [first]'s. */
+    fun withSecond(first: List<Cue>, second: List<Cue>): List<Cue> =
+        if (second.isEmpty()) first else (first + second.map { it.copy(top = true) }).sortedBy { it.start }
 
     fun toJson(cues: List<Cue>): String = org.json.JSONArray().also { a ->
         cues.forEach { a.put(org.json.JSONArray().put(it.start).put(it.end).put(it.text)) }

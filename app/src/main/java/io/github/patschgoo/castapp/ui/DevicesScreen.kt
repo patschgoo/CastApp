@@ -14,6 +14,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -113,6 +115,14 @@ import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.SettingsRemote
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.AssistChip
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.provider.OpenableColumns
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.ui.res.pluralStringResource
+import io.github.patschgoo.castapp.service.SlideshowMusic
+import io.github.patschgoo.castapp.service.PlaybackHub
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
@@ -401,7 +411,29 @@ private fun PlaybackControls(state: CastState.Active, actions: DevicesActions) {
         formatTime(if (dragging) (sliderState.value * duration).toLong() else position),
         if (duration > 0) formatTime(duration) else "--:--",
     )
+    // Seek previews (Settings → Media): a picture of the place being dragged to, for files on the phone and shares.
+    var preview by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    val target = if (dragging) (sliderState.value * duration).toLong() / 2000 else -1L
+    LaunchedEffect(target) {
+        if (target < 0) {
+            preview = null
+            return@LaunchedEffect
+        }
+        delay(120)
+        val session = io.github.patschgoo.castapp.service.PlaybackHub.session ?: return@LaunchedEffect
+        session.previewFrame(target * 2000)?.let { preview = it.asImageBitmap() }
+    }
     Column(Modifier.padding(top = 8.dp)) {
+        preview?.let { picture ->
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                androidx.compose.foundation.Image(
+                    bitmap = picture,
+                    contentDescription = null,
+                    modifier = Modifier.width(200.dp).aspectRatio(picture.width.toFloat() / picture.height.coerceAtLeast(1))
+                        .clip(MaterialTheme.shapes.small),
+                )
+            }
+        }
         Slider(
             modifier = Modifier.semantics {
                 contentDescription = positionLabel
@@ -418,6 +450,14 @@ private fun PlaybackControls(state: CastState.Active, actions: DevicesActions) {
             },
             enabled = duration > 0,
         )
+        // Skip intro: while the opening plays (MKV chapters, Plex / Jellyfin intro marks).
+        val tracks by io.github.patschgoo.castapp.service.PlaybackHub.tracks.collectAsStateWithLifecycle()
+        val intro = tracks.intro
+        if (!dragging && intro != null && io.github.patschgoo.castapp.service.SkipIntro.showsAt(intro, position)) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                FilledTonalButton(onClick = { actions.onSeek(intro.endMs) }) { Text(stringResource(R.string.skip_intro)) }
+            }
+        }
         Row(Modifier.clearAndSetSemantics { }) {
             Text(formatTime(if (dragging) (sliderState.value * duration).toLong() else position), style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.weight(1f))
@@ -621,6 +661,47 @@ private fun PhotoControls(state: CastState.Active, actions: DevicesActions) {
         Spacer(Modifier.width(12.dp))
         IconButton(onClick = actions.onNext, enabled = state.queueIndex + 1 < state.queueSize) {
             Icon(Icons.Rounded.SkipNext, contentDescription = stringResource(R.string.action_next))
+        }
+    }
+    SlideshowMusicRow()
+}
+
+/** Slideshow with music: pick songs from the phone; they play while the photos show. */
+@Composable
+private fun SlideshowMusicRow() {
+    val context = LocalContext.current
+    val songs by SlideshowMusic.songs.collectAsStateWithLifecycle()
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        val resolver = context.contentResolver
+        SlideshowMusic.set(uris.map { uri ->
+            val name = runCatching {
+                resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst()) c.getString(0) else null
+                }
+            }.getOrNull() ?: uri.lastPathSegment.orEmpty()
+            SlideshowMusic.Song(uri.toString(), name.ifBlank { "song" }, resolver.getType(uri) ?: "audio/mpeg")
+        })
+        PlaybackHub.session?.musicChanged()
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        AssistChip(
+            onClick = { pick.launch(arrayOf("audio/*")) },
+            label = {
+                Text(
+                    if (songs.isEmpty()) stringResource(R.string.slideshow_music_add)
+                    else pluralStringResource(R.plurals.slideshow_music_songs, songs.size, songs.size),
+                )
+            },
+            leadingIcon = { Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(18.dp)) },
+        )
+        if (songs.isNotEmpty()) {
+            IconButton(onClick = {
+                SlideshowMusic.clear()
+                PlaybackHub.session?.musicChanged()
+            }) {
+                Icon(Icons.Rounded.MusicOff, contentDescription = stringResource(R.string.slideshow_music_clear))
+            }
         }
     }
 }

@@ -1,0 +1,240 @@
+package io.github.patschgoo.castapp.party
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.net.Uri
+import android.os.StatFs
+import android.os.SystemClock
+import android.util.Log
+import io.github.patschgoo.castapp.discovery.NetworkScanner
+import io.github.patschgoo.castapp.network.NetworkSources
+import io.github.patschgoo.castapp.service.CastController
+import io.github.patschgoo.castapp.service.CastKind
+import io.github.patschgoo.castapp.service.CastState
+import io.github.patschgoo.castapp.service.MediaItem
+import io.github.patschgoo.castapp.service.PlaybackHub
+import io.github.patschgoo.castapp.stream.TokenHttpServer
+import io.github.patschgoo.castapp.tv.UpnpRenderer
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.io.OutputStream
+import java.net.InetAddress
+import java.net.Socket
+import java.net.URLDecoder
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Party queue with a shared remote: guests on the same Wi-Fi scan a QR code and get a web page (no
+ * app needed) where they add video links or upload videos from their phone to the play list, and,
+ * when the host allows it, pause, skip and pick what plays next. Only while a file cast runs; the
+ * page answers the local network only, behind a random token like every address CastApp serves.
+ */
+object Party {
+    data class Info(
+        /** The page's address (in the QR code). */
+        val url: String,
+        val allowControl: Boolean,
+        /** Guests who sent anything. */
+        val guests: Int,
+        /** Videos guests added. */
+        val added: Int,
+    )
+
+    private val _info = MutableStateFlow<Info?>(null)
+    /** The running party, or null. */
+    val info: StateFlow<Info?> = _info
+
+    @SuppressLint("StaticFieldLeak")
+    private var server: PartyServer? = null
+    @Volatile private var allowControl = true
+    private val addedBy = ConcurrentHashMap<Long, String>()
+    private val perGuest = ConcurrentHashMap<String, Int>()
+
+    /** Starts the party page; false when the phone has no Wi-Fi address to offer. */
+    @Synchronized
+    fun start(context: Context): Boolean {
+        if (server != null) return true
+        val address = NetworkScanner.localNetworks().firstOrNull()?.address ?: return false
+        val app = context.applicationContext
+        val s = PartyServer(app)
+        try {
+            s.start()
+        } catch (e: IOException) {
+            Log.w(TAG, "Can't start the party page", e)
+            return false
+        }
+        server = s
+        _info.value = Info(s.urlFor(address, "/${s.token}/"), allowControl, 0, 0)
+        return true
+    }
+
+    @Synchronized
+    fun stop() {
+        server?.stop()
+        server = null
+        _info.value = null
+        addedBy.clear()
+        perGuest.clear()
+    }
+
+    /** The cast ended: the party ends and the uploaded videos go. */
+    fun castEnded(context: Context) {
+        stop()
+        uploadsDir(context).deleteRecursively()
+    }
+
+    fun setAllowControl(on: Boolean) {
+        allowControl = on
+        _info.value = _info.value?.copy(allowControl = on)
+    }
+
+    /** Who added queue entry [id], or null for the host's own. */
+    fun addedBy(id: Long): String? = addedBy[id]
+
+    internal fun uploadsDir(context: Context) = File(context.cacheDir, "party")
+
+    private fun noteAdded(ids: List<Long>, guest: String) {
+        ids.forEach { addedBy[it] = guest }
+        perGuest.merge(guest, ids.size, Int::plus)
+        _info.value = _info.value?.copy(guests = perGuest.size, added = addedBy.size)
+    }
+
+    private fun mayAdd(guest: String) = (perGuest[guest] ?: 0) < PartyRules.MAX_ITEMS_PER_GUEST
+
+    private class PartyServer(private val context: Context) : TokenHttpServer(PORT, "party") {
+        override val acceptsPost = true
+
+        override fun accepts(remote: InetAddress?) = UpnpRenderer.isLocal(remote)
+
+        override fun handle(request: TokenHttpServer.Request, subPath: String, socket: Socket, out: OutputStream) {
+            when (subPath.trimEnd('/')) {
+                "", "index.html" -> serveBytes(out, PartyPage.html().toByteArray(), "text/html; charset=utf-8", request.isHead)
+                "state" -> json(out, state())
+                "add" -> json(out, add(request))
+                "upload" -> json(out, upload(request))
+                "control" -> json(out, control(request))
+                else -> notFound(out)
+            }
+        }
+
+        private fun json(out: OutputStream, o: JSONObject) =
+            serveBytes(out, o.toString().toByteArray(), "application/json; charset=utf-8", false)
+
+        private fun error(code: String) = JSONObject().put("ok", false).put("error", code)
+        private val ok get() = JSONObject().put("ok", true)
+
+        private fun smallBody(request: TokenHttpServer.Request): JSONObject? {
+            val length = request.contentLength
+            val body = request.body ?: return null
+            if (length !in 1..PartyRules.MAX_SMALL_BODY.toLong()) return null
+            val bytes = ByteArray(length.toInt())
+            var read = 0
+            while (read < bytes.size) {
+                val n = body.read(bytes, read, bytes.size - read)
+                if (n < 0) return null
+                read += n
+            }
+            return PartyRules.json(String(bytes, Charsets.UTF_8))
+        }
+
+        private fun state(): JSONObject {
+            val o = JSONObject().put("control", allowControl)
+            val s = CastController.state.value as? CastState.Active
+            val session = PlaybackHub.session
+            if (s == null || session == null || s.kind != CastKind.FILE) return o.put("casting", false)
+            o.put("casting", true)
+                .put("device", s.device.name)
+                .put("title", s.title.orEmpty())
+                .put("paused", s.paused)
+                .put("photo", s.isPhoto)
+                .put("live", s.live)
+                .put("position", s.positionNow(SystemClock.elapsedRealtime()))
+                .put("duration", s.durationMs)
+            val queue = PlaybackHub.queue.value
+            if (queue != null) {
+                o.put("current", queue.currentId)
+                o.put("queue", JSONArray().apply {
+                    queue.entries.forEach { e ->
+                        put(JSONObject().put("id", e.id).put("title", e.title).put("by", addedBy[e.id] ?: ""))
+                    }
+                })
+            }
+            return o
+        }
+
+        private fun add(request: TokenHttpServer.Request): JSONObject {
+            val body = smallBody(request) ?: return error("bad_request")
+            val session = PlaybackHub.session ?: return error("not_casting")
+            val url = body.optString("url").trim()
+            when (PartyRules.linkProblem(url)) {
+                PartyRules.LinkProblem.YOUTUBE -> return error("youtube")
+                PartyRules.LinkProblem.NOT_HTTP, PartyRules.LinkProblem.TOO_LONG -> return error("bad_link")
+                null -> {}
+            }
+            val guest = PartyRules.cleanName(body.optString("name"))
+            if (!mayAdd(guest)) return error("too_many")
+            val mime = MediaItem.mimeForUrl(url).takeIf { it.startsWith("video/") || it.startsWith("audio/") || it.contains("mpegurl") }
+                ?: "video/mp4"
+            val item = MediaItem(PartyRules.cleanTitle(body.optString("title"), url), url, mime)
+            noteAdded(session.queueAdd(listOf(item)), guest)
+            return ok
+        }
+
+        private fun upload(request: TokenHttpServer.Request): JSONObject {
+            val session = PlaybackHub.session ?: return error("not_casting")
+            val body = request.body ?: return error("bad_request")
+            val name = PartyRules.safeFileName(decode(request.headers["x-file-name"]))
+            if (!NetworkSources.isMediaName(name)) return error("not_media")
+            val guest = PartyRules.cleanName(decode(request.headers["x-guest"]))
+            if (!mayAdd(guest)) return error("too_many")
+            val dir = uploadsDir(context).apply { mkdirs() }
+            val length = request.contentLength
+            if (!PartyRules.uploadFits(length, StatFs(dir.path).availableBytes)) return error("too_big")
+            val file = File(dir, "${System.currentTimeMillis()}-$name")
+            try {
+                file.outputStream().buffered().use { sink ->
+                    val buf = ByteArray(64 * 1024)
+                    var left = length
+                    while (left > 0) {
+                        val n = body.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
+                        if (n < 0) throw IOException("upload cut off")
+                        sink.write(buf, 0, n)
+                        left -= n
+                    }
+                }
+            } catch (e: IOException) {
+                file.delete()
+                return error("upload_failed")
+            }
+            val item = MediaItem(PartyRules.cleanTitle(decode(request.headers["x-title"]), name), Uri.fromFile(file).toString(), MediaItem.mimeForName(name))
+            noteAdded(session.queueAdd(listOf(item)), guest)
+            return ok
+        }
+
+        private fun control(request: TokenHttpServer.Request): JSONObject {
+            if (!allowControl) return error("not_allowed")
+            val body = smallBody(request) ?: return error("bad_request")
+            val session = PlaybackHub.session ?: return error("not_casting")
+            when (body.optString("action")) {
+                "toggle" -> session.togglePlay()
+                "next" -> session.next()
+                "previous" -> session.previous()
+                "back" -> session.seekBy(-10_000)
+                "forward" -> session.seekBy(30_000)
+                "jump" -> session.queueJump(body.optLong("id", -1))
+                else -> return error("bad_request")
+            }
+            return ok
+        }
+
+        private fun decode(s: String?): String? = s?.let { try { URLDecoder.decode(it, "UTF-8") } catch (_: Exception) { it } }
+    }
+
+    private const val TAG = "Party"
+    /** The page's preferred port (or the next free one), so the address stays the same between parties. */
+    private const val PORT = 49_620
+}

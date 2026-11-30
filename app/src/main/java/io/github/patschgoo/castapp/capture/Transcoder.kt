@@ -51,6 +51,8 @@ class Transcoder(
     private val allowCopy: Boolean = true,
     /** Subtitles burned into the picture (Chromecasts: styled and picture subtitles); the picture is converted then. */
     private val burner: io.github.patschgoo.castapp.subtitles.SubtitleBurner? = null,
+    /** Even loudness ([Leveler]): the sound is always converted then, never copied. */
+    private val evenLoudness: Boolean = false,
 ) {
     @Volatile private var running = false
     private val threads = ArrayList<Thread>()
@@ -106,7 +108,7 @@ class Transcoder(
         copying = route == Remux.VideoRoute.Copy
         Log.i(TAG, "Picture: " + if (copying) "copied as it is" else "converted (${(route as Remux.VideoRoute.Convert).why})")
         // The sound is copied too where it's AAC the TV plays, but only next to a copied picture.
-        val copyAudio = copying && audioFormat != null && Remux.canCopyAudio(
+        val copyAudio = copying && !evenLoudness && audioFormat != null && Remux.canCopyAudio(
             audioFormat.getString(MediaFormat.KEY_MIME), audioFormat.bytes("csd-0"),
             audioFormat.intOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: 0, audioFormat.intOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: 0,
         )
@@ -431,6 +433,7 @@ class Transcoder(
             val pending = ShortArrayBuilder()
             var firstPtsUs = -1L
             var framesQueued = 0L
+            var leveler: Leveler? = null
             val info = MediaCodec.BufferInfo()
             val encInfo = MediaCodec.BufferInfo()
             var inputDone = false
@@ -482,6 +485,10 @@ class Transcoder(
                     val inIdx = e.dequeueInputBuffer(10_000)
                     if (inIdx < 0) { drainEncoder(e); continue }
                     val n = minOf(chunk, pending.size)
+                    if (evenLoudness) {
+                        val l = leveler ?: Leveler(outRate, 2).also { leveler = it }
+                        l.process(pending.data, 0, n)
+                    }
                     val buf = e.getInputBuffer(inIdx)!!.order(ByteOrder.nativeOrder())
                     buf.clear()
                     buf.asShortBuffer().put(pending.data, 0, n)

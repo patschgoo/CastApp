@@ -205,6 +205,15 @@ class JellyfinClient(
         return getJson("/Shows/NextUp?$q").objects("Items").map { JellyfinParser.item(it, urls) }
     }
 
+    /** Jellyfin 10.10's media segments (an intro skipper plugin fills them); older servers have none. */
+    override fun intro(itemId: String): io.github.patschgoo.castapp.service.Intro? = try {
+        getJson("/MediaSegments/$itemId?includeSegmentTypes=Intro").objects("Items")
+            .firstOrNull { it.str("Type") == "Intro" }
+            ?.let { io.github.patschgoo.castapp.service.SkipIntro.valid(it.optLong("StartTicks", -1) / 10_000, it.optLong("EndTicks", -1) / 10_000) }
+    } catch (_: Exception) {
+        null
+    }
+
     override fun detail(item: ServerItem): ServerItem = JellyfinParser.item(getJson("/Users/$uid/Items/${item.id}"), urls)
 
     override fun plan(item: ServerItem, queueFollowing: Boolean): PlaybackPlan {

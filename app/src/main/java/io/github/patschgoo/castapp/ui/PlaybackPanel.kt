@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -153,6 +155,7 @@ fun PlaybackExtras(state: CastState.Active, more: @Composable () -> Unit = {}) {
                 )
             }
             SleepChip(sleep, onClick = { sheet = Sheet.SLEEP })
+            if (file && !state.live) PartyChip()
             more()
         }
     }
@@ -278,6 +281,18 @@ private fun SubtitleSheet(tracks: TracksView, onDismiss: () -> Unit) {
                 ChoiceRow(option.label, option.selected, option.detail) {
                     PlaybackHub.session?.chooseSubtitles(option.key)
                     onDismiss()
+                }
+            }
+            tracks.secondLanguage?.let { language ->
+                Row(
+                    Modifier.fillMaxWidth().toggleable(value = tracks.secondOn, role = Role.Switch) { PlaybackHub.session?.setSecondSubtitles(it) }.padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.subs_second_title), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.subs_second_detail, language), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = tracks.secondOn, onCheckedChange = null)
                 }
             }
             if (tracks.probing) {

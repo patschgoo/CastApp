@@ -1,0 +1,65 @@
+package io.github.patschgoo.castapp.party
+
+import io.github.patschgoo.castapp.dlna.Dlna
+import io.github.patschgoo.castapp.service.SlideshowMusic
+import io.github.patschgoo.castapp.tv.UpnpRenderer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Party queue: what guests may send; slideshow music and even loudness for CastApp TV. */
+class PartyRulesTest {
+    @Test
+    fun linksAreCheckedBeforeTheyReachTheQueue() {
+        assertNull(PartyRules.linkProblem("https://example.org/film.mp4"))
+        assertEquals(PartyRules.LinkProblem.NOT_HTTP, PartyRules.linkProblem("file:///sdcard/x.mp4"))
+        assertEquals(PartyRules.LinkProblem.NOT_HTTP, PartyRules.linkProblem("javascript:alert(1)"))
+        assertEquals(PartyRules.LinkProblem.YOUTUBE, PartyRules.linkProblem("https://www.youtube.com/watch?v=abc"))
+        assertEquals(PartyRules.LinkProblem.YOUTUBE, PartyRules.linkProblem("https://youtu.be/abc"))
+        assertEquals(PartyRules.LinkProblem.TOO_LONG, PartyRules.linkProblem("https://x/" + "a".repeat(3000)))
+    }
+
+    @Test
+    fun namesTitlesAndFileNamesAreCleaned() {
+        assertEquals("Guest", PartyRules.cleanName("  "))
+        assertEquals("Anna", PartyRules.cleanName(" Anna\u0007 "))
+        assertEquals(PartyRules.MAX_NAME, PartyRules.cleanName("x".repeat(100)).length)
+        assertEquals("My Film", PartyRules.cleanTitle(null, "https://host/videos/My%20Film.mp4?token=1"))
+        assertEquals("Mine", PartyRules.cleanTitle("Mine", "https://host/a.mp4"))
+        assertEquals("passwd", PartyRules.safeFileName("../../etc/passwd"))
+        assertEquals("evil_.mp4", PartyRules.safeFileName("..\\evil?.mp4"))
+        assertEquals("video", PartyRules.safeFileName(""))
+        assertFalse(PartyRules.safeFileName("..hidden.mkv").startsWith("."))
+    }
+
+    @Test
+    fun uploadsMustFitAndLeaveRoom() {
+        val gb = 1024L * 1024 * 1024
+        assertTrue(PartyRules.uploadFits(2 * gb, 10 * gb))
+        assertFalse("leaves less than 1 GB", PartyRules.uploadFits(2 * gb, 2 * gb + 100))
+        assertFalse(PartyRules.uploadFits(0, 10 * gb))
+        assertFalse(PartyRules.uploadFits(9 * gb, 100 * gb))
+    }
+
+    @Test
+    fun slideshowMusicAndEvenLoudnessReachCastAppTv() {
+        val songs = listOf("http://192.0.2.5:8080/t/music/0/a.mp3", "http://192.0.2.5:8080/t/music/1/b%20c.mp3")
+        val didl = Dlna.didl("Photo", "http://192.0.2.5:8080/t/photo/1.jpg", "image/jpeg", false, evenLoudness = true, music = SlideshowMusic.encode(songs))
+        val media = UpnpRenderer.parseMedia("http://192.0.2.5:8080/t/photo/1.jpg", didl)
+        assertEquals(songs, media.music)
+        assertTrue(media.evenLoudness)
+        val plain = UpnpRenderer.parseMedia("http://x/f.mp4", Dlna.didl("F", "http://x/f.mp4", "video/mp4", false))
+        assertFalse(plain.evenLoudness)
+        assertTrue(plain.music.isEmpty())
+        assertFalse("mirroring isn't levelled", UpnpRenderer.parseMedia("http://x/s", Dlna.didl("S", "http://x/s", "video/mp2t", true, lowLatency = true)).evenLoudness)
+    }
+
+    @Test
+    fun onlyWebAddressesAreTakenAsSongs() {
+        assertEquals(listOf("https://a/b.mp3"), SlideshowMusic.decode("""["https://a/b.mp3","file:///x.mp3","content://y"]"""))
+        assertTrue(SlideshowMusic.decode("not json").isEmpty())
+        assertTrue(SlideshowMusic.decode(null).isEmpty())
+    }
+}

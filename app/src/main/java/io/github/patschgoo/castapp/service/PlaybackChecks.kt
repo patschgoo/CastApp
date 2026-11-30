@@ -95,6 +95,11 @@ internal object PlaybackChecks {
 
     private const val MATROSKA = "video/x-matroska"
 
+    /** An MKV / WebM file (by its type or name): it may have chapters ([io.github.patschgoo.castapp.capture.MkvChapters]). */
+    fun isMatroska(item: MediaItem): Boolean =
+        item.mimeType.lowercase() in setOf("video/x-matroska", "video/mkv", "video/webm") ||
+            listOf(item.title, item.uri.substringBefore('?')).any { it.lowercase().endsWith(".mkv") || it.lowercase().endsWith(".webm") }
+
     /** The path part that marks a file address given out as [MATROSKA]: file/<id>/m/<name>. */
     private const val MATROSKA_PART = "m"
 

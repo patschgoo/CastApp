@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Heat guard -->
+    <string name="heat_lowered">Das Handy wird heiß: Es wandelt vorerst in %1$dp um.</string>
+    <string name="set_heat_title">Hitzeschutz</string>
+    <string name="set_heat_summary">Wird das Handy beim Umwandeln heiß, geht die Qualität eine Stufe runter, statt zu ruckeln</string>
+
+    <!-- Next plays by itself -->
+    <string name="auto_next_waiting">Fertig. Tipp auf Weiter für das nächste Video.</string>
+    <string name="set_auto_next_title">Nächstes Video startet von selbst</string>
+    <string name="set_auto_next_summary">Nach dem Ende eines Videos startet das nächste aus deiner Wiedergabeliste. Aus: Es wartet auf dich.</string>
+
+    <!-- Even loudness -->
+    <string name="set_loudness_title">Gleichmäßige Lautstärke</string>
+    <string name="set_loudness_summary">Gleicht leise und laute Stellen an. CastApp TV macht das selbst; für andere Fernseher wandelt das Handy das Video um.</string>
+
+    <!-- Seek previews -->
+    <string name="set_previews_title">Vorschau beim Spulen</string>
+    <string name="set_previews_summary">Zeigt ein kleines Bild der Stelle, während du den Fortschrittsbalken ziehst</string>
+
+    <!-- Second subtitle language -->
+    <string name="set_second_lang_title">Zweite Untertitelsprache</string>
+    <string name="set_second_lang_hint">Oben im Bild, zusätzlich zu deinen normalen Untertiteln unten</string>
+    <string name="set_second_lang_off">Aus</string>
+    <string name="subs_second_title">Zweite Sprache oben</string>
+    <string name="subs_second_detail">%1$s</string>
+
+    <!-- Skip intro -->
+    <string name="skip_intro">Intro überspringen</string>
+
+    <!-- Slideshow with music -->
+    <string name="slideshow_music_add">Musik hinzufügen</string>
+    <string name="slideshow_music_clear">Keine Musik</string>
+    <plurals name="slideshow_music_songs">
+        <item quantity="one">Musik: %1$d Lied</item>
+        <item quantity="other">Musik: %1$d Lieder</item>
+    </plurals>
+
+    <!-- Party queue -->
+    <string name="party_chip">Party</string>
+    <string name="party_chip_on">Party läuft</string>
+    <string name="party_title">Party-Warteschlange</string>
+    <string name="party_explain">Freunde im selben WLAN scannen einen QR-Code und bekommen eine Seite im Browser, ohne App. Dort fügen sie Video-Links oder Videos von ihrem Handy zu deiner Wiedergabeliste hinzu und können, wenn du es erlaubst, die Fernbedienung nutzen.</string>
+    <string name="party_scan">Scanne das mit einem Handy im selben WLAN:</string>
+    <string name="party_qr_description">QR-Code der Party-Seite</string>
+    <string name="party_control_title">Gäste dürfen die Fernbedienung nutzen</string>
+    <string name="party_control_summary">Pausieren, überspringen und wählen, was als Nächstes läuft</string>
+    <string name="party_counts">Gäste: %1$d · hinzugefügte Videos: %2$d</string>
+    <string name="party_no_wifi">Das Handy hat keine WLAN-Adresse. Verbinde es mit dem WLAN deiner Gäste.</string>
+    <string name="party_start">Party starten</string>
+    <string name="party_stop">Party beenden</string>
+</resources>

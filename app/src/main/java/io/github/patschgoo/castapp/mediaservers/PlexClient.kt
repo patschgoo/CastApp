@@ -172,6 +172,15 @@ class PlexClient(
 
     override fun nextUp(): List<ServerItem> = onDeck().filter { it.resumeMs == 0L }
 
+    /** Plex's intro marker (Plex Pass analyses episodes for it). */
+    override fun intro(itemId: String): io.github.patschgoo.castapp.service.Intro? = try {
+        getJson("/library/metadata/$itemId?includeMarkers=1").objects("Metadata").firstOrNull()?.objects("Marker")
+            ?.firstOrNull { it.str("type") == "intro" }
+            ?.let { io.github.patschgoo.castapp.service.SkipIntro.valid(it.optLong("startTimeOffset", -1), it.optLong("endTimeOffset", -1)) }
+    } catch (_: Exception) {
+        null
+    }
+
     override fun detail(item: ServerItem): ServerItem =
         metadata("/library/metadata/${item.id}").firstOrNull() ?: item
 

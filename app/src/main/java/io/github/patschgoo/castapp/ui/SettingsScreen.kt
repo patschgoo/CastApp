@@ -212,6 +212,14 @@ fun SettingsScreen(
                         onChange = { c -> settings.update { it.copy(adaptiveQuality = c) } },
                     )
                 }
+                anchor(SettingsSearch.HEAT) {
+                    SwitchItem(
+                        title = stringResource(R.string.set_heat_title),
+                        summary = stringResource(R.string.set_heat_summary),
+                        checked = s.heatGuard,
+                        onChange = { c -> settings.update { it.copy(heatGuard = c) } },
+                    )
+                }
                 anchor(SettingsSearch.PICTURE) {
                     SettingItem(stringResource(R.string.set_picture_shape), s.picture.label + " — " + s.picture.description) { dialog = SettingDialog.PICTURE }
                 }
@@ -244,6 +252,14 @@ fun SettingsScreen(
                 }
                 anchor(SettingsSearch.MICROPHONE) { MicrophoneSettingItems(s, settings) }
                 anchor(SettingsSearch.SYNC) { AudioDelayItem(s.audioDelayMs) { d -> settings.update { it.copy(audioDelayMs = d) } } }
+                anchor(SettingsSearch.LOUDNESS) {
+                    SwitchItem(
+                        title = stringResource(R.string.set_loudness_title),
+                        summary = stringResource(R.string.set_loudness_summary),
+                        checked = s.evenLoudness,
+                        onChange = { c -> settings.update { it.copy(evenLoudness = c) } },
+                    )
+                }
 
                 SectionTitle(stringResource(R.string.set_sec_media))
                 anchor(SettingsSearch.CONVERT) {
@@ -251,6 +267,23 @@ fun SettingsScreen(
                 }
                 anchor(SettingsSearch.SLIDESHOW) {
                     SettingItem(stringResource(R.string.set_slideshow), stringResource(R.string.set_slideshow_value, s.slideshowSeconds)) { dialog = SettingDialog.SLIDESHOW }
+                }
+
+                anchor(SettingsSearch.AUTO_NEXT) {
+                    SwitchItem(
+                        title = stringResource(R.string.set_auto_next_title),
+                        summary = stringResource(R.string.set_auto_next_summary),
+                        checked = s.autoNext,
+                        onChange = { c -> settings.update { it.copy(autoNext = c) } },
+                    )
+                }
+                anchor(SettingsSearch.PREVIEWS) {
+                    SwitchItem(
+                        title = stringResource(R.string.set_previews_title),
+                        summary = stringResource(R.string.set_previews_summary),
+                        checked = s.seekPreviews,
+                        onChange = { c -> settings.update { it.copy(seekPreviews = c) } },
+                    )
                 }
 
                 SectionTitle(stringResource(R.string.set_sec_subtitles))
@@ -275,6 +308,7 @@ fun SettingsScreen(
                     )
                 }
                 anchor(SettingsSearch.SUB_STYLE) { SubtitleStyleItems() }
+                anchor(SettingsSearch.SECOND_LANGUAGE) { SecondLanguageItem(s.secondSubtitleLanguage) { l -> settings.update { it.copy(secondSubtitleLanguage = l) } } }
                 anchor(SettingsSearch.LIVE_CAPTION) {
                     SettingItem(
                         stringResource(R.string.set_live_caption),

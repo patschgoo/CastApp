@@ -55,6 +55,11 @@ object SettingsSearch {
     const val DND = "dnd"
     const val TOUR = "tour"
     const val RESET = "reset"
+    const val HEAT = "heat_guard"
+    const val LOUDNESS = "even_loudness"
+    const val AUTO_NEXT = "auto_next"
+    const val PREVIEWS = "seek_previews"
+    const val SECOND_LANGUAGE = "second_language"
 
     val entries: List<SearchableSetting> = listOf(
         SearchableSetting(QUALITY, R.string.set_sec_picture, R.string.set_quality, R.string.polish_search_quality),
@@ -93,6 +98,11 @@ object SettingsSearch {
         SearchableSetting(DND, R.string.support_section, R.string.dnd_title, R.string.dnd_summary),
         SearchableSetting(TOUR, R.string.support_section, R.string.tour_show_again, R.string.tour_show_again_summary),
         SearchableSetting(RESET, R.string.set_sec_about, R.string.set_reset, R.string.set_reset_summary),
+        SearchableSetting(HEAT, R.string.set_sec_picture, R.string.set_heat_title, R.string.set_heat_summary),
+        SearchableSetting(LOUDNESS, R.string.set_sec_sound, R.string.set_loudness_title, R.string.set_loudness_summary),
+        SearchableSetting(AUTO_NEXT, R.string.set_sec_media, R.string.set_auto_next_title, R.string.set_auto_next_summary),
+        SearchableSetting(PREVIEWS, R.string.set_sec_media, R.string.set_previews_title, R.string.set_previews_summary),
+        SearchableSetting(SECOND_LANGUAGE, R.string.set_sec_subtitles, R.string.set_second_lang_title, R.string.set_second_lang_hint),
     )
 
     /** Lower case, without accents and diacritics ("Größe" → "grosse", "Café" → "cafe"). */

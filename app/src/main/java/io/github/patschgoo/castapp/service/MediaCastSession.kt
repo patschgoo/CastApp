@@ -13,6 +13,7 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.net.Uri
 import androidx.core.net.toUri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -68,6 +69,8 @@ import io.github.patschgoo.castapp.stream.HlsConversions
 import io.github.patschgoo.castapp.subtitles.CueParser
 import io.github.patschgoo.castapp.subtitles.EmbeddedSubtitles
 import io.github.patschgoo.castapp.subtitles.SubtitleBurner
+import io.github.patschgoo.castapp.subtitles.SecondSubtitles
+import io.github.patschgoo.castapp.capture.HeatGuard
 import io.github.patschgoo.castapp.subtitles.Sidecars
 import io.github.patschgoo.castapp.subtitles.SubtitleImport
 import io.github.patschgoo.castapp.tv.TextTrackHint
@@ -85,6 +88,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
@@ -200,6 +204,8 @@ class MediaCastSession(
     @Volatile private var volume: Double? = null
     @Volatile private var muted = false
     private var slideshow: Job? = null
+    /** Slideshow with music on a TV without CastApp: the songs play on the phone. */
+    private val phoneMusic by lazy { PhoneMusic(context) }
 
     /** Picked by hand: convert videos to this height (0 = play the original). */
     @Volatile private var convertHeight = 0
@@ -261,7 +267,7 @@ class MediaCastSession(
         val item = current
         publishTracks(item)
         return copy(
-            hasSubtitles = subtitlesReady(item),
+            hasSubtitles = subtitlesReady(item) || burnable(item, activeSubtitle(item)),
             canCreateSubtitles = canCreateSubtitles(item),
             subtitleProgress = if (subtitleFor == item.uri) subtitleProgress else -1,
             qualityOptions = qualityOptions(item),
@@ -297,6 +303,7 @@ class MediaCastSession(
                 if (!reconnecting) try { renderer?.refresh() } catch (_: Exception) {}
                 recordPosition()
                 hls.sweep()
+                checkHeat()
             }
         } catch (e: CancellationException) {
             throw e
@@ -365,6 +372,12 @@ class MediaCastSession(
             // The type this TV was told: a Chromecast and a DLNA TV may fetch the same MKV at once.
             server.ranged(source, PlaybackChecks.servedMime(request.path, item.mimeType)).handle(request, socket, out)
         }
+        // music/<n>/<name>: the slideshow's songs, for a CastApp TV.
+        server.addPrefixRoute("music/") { request, socket, out ->
+            val n = request.path.substringAfter("/music/").substringBefore('/').toIntOrNull() ?: return@addPrefixRoute notFound(out)
+            val song = SlideshowMusic.songs.value.getOrNull(n) ?: return@addPrefixRoute notFound(out)
+            server.ranged(ContentMediaSource(resolver, song.uri.toUri()), song.mime).handle(request, socket, out)
+        }
         server.addPrefixRoute("photo/") { request, socket, out ->
             val item = itemAt(request.path, "photo/") ?: return@addPrefixRoute notFound(out)
             server.bytes("image/jpeg") { photo(item) }.handle(request, socket, out)
@@ -379,7 +392,9 @@ class MediaCastSession(
             val srt = last.endsWith(".srt")
             server.bytes(if (srt) "application/x-subrip" else "text/vtt") {
                 val cues = cuesFor(item, choice) ?: return@bytes null
-                val timed = SubtitleTracks.timed(cues, streamStart, userOffset)
+                // Second language (Settings → Subtitles): its lines at the top.
+                val both = CueBuilder.withSecond(cues, secondCues(item, choice).orEmpty())
+                val timed = SubtitleTracks.timed(both, streamStart, userOffset)
                 (if (srt) CueBuilder.toSrt(timed) else CueBuilder.toWebVtt(timed)).toByteArray()
             }.handle(request, socket, out)
         }
@@ -416,7 +431,7 @@ class MediaCastSession(
             file == "index.m3u8" -> {
                 val conversion = try {
                     hls.obtain(key) { c ->
-                        startHlsTranscode(context, inputFor(item), startMs, height, audio, c, allowCopy = item.uri !in copyRefused) { copying ->
+                        startHlsTranscode(context, inputFor(item), startMs, height, audio, c, allowCopy = item.uri !in copyRefused, evenLoudness = settings.evenLoudness) { copying ->
                             conversionCopies = item.uri to { copying }
                         }
                     }
@@ -520,7 +535,7 @@ class MediaCastSession(
             // The picture is copied as it is where it can be, unless that didn't play on this TV before.
             Transcoder(
                 context, inputFor(item), startMs * 1000, queue, maxHeight = height, audioTrackOrdinal = audio,
-                allowCopy = item.uri !in copyRefused, burner = burner,
+                allowCopy = item.uri !in copyRefused, burner = burner, evenLoudness = settings.evenLoudness,
             )
         } catch (_: IOException) {
             server.writeResponseHead(out, 500, "Conversion failed", "text/plain", 0, emptyMap())
@@ -577,6 +592,25 @@ class MediaCastSession(
     }
 
     private fun convertHeightNow() = if (convertHeight > 0) convertHeight else 1080
+
+    @Volatile private var heatLoweredAt = 0L
+
+    /** Heat guard: a converting phone that got too hot goes down a quality level ([HeatGuard]). */
+    private fun checkHeat() {
+        if (Build.VERSION.SDK_INT < 29) return
+        if (!settings.heatGuard || delivery != Delivery.CONVERT || ended.get()) return
+        val item = current
+        if (item.type != MediaType.VIDEO || item.isHls) return
+        if (conversionCopies?.let { it.first == item.uri && it.second() } == true) return
+        val now = SystemClock.elapsedRealtime()
+        if (now - heatLoweredAt < HeatGuard.PAUSE_MS) return
+        val status = try { context.getSystemService(android.os.PowerManager::class.java)?.currentThermalStatus } catch (_: Exception) { null } ?: return
+        val lower = HeatGuard.lowerHeight(convertHeightNow(), status) ?: return
+        heatLoweredAt = now
+        Log.i(TAG, "The phone is hot (thermal status $status): converting at ${lower}p")
+        CastController.message(Txt.s(R.string.heat_lowered, lower))
+        setQuality("${lower}p")
+    }
 
     /** The HLS quality level to play: the one picked, or the closest one for a new stream. */
     private fun chosenVariant(): HlsVariant? {
@@ -867,7 +901,15 @@ class MediaCastSession(
         PlaybackChecks.plan(item, target, settings.convert, picked = convertPicked(item))
 
     /** A quality or sound track was picked by hand, which means converting [item]. */
-    private fun convertPicked(item: MediaItem): Boolean = convertHeight > 0 || (audioChoice[item.uri] ?: 0) > 0 || burnFor(item) != null
+    private fun convertPicked(item: MediaItem): Boolean =
+        convertHeight > 0 || (audioChoice[item.uri] ?: 0) > 0 || burnFor(item) != null || levelsOnPhone(item)
+
+    /**
+     * Even loudness on a TV without CastApp: the phone converts the sound of local videos and levels it.
+     * CastApp TV levels the sound itself (`castapp:level`), so nothing is converted for it.
+     */
+    private fun levelsOnPhone(item: MediaItem, target: CastDevice = device): Boolean =
+        settings.evenLoudness && !target.isCastAppTv && item.type == MediaType.VIDEO && !item.isWeb && !item.live && !item.isHls
 
     /**
      * Subtitles [choice] of [item] are burned into the picture on [target]: a Chromecast (its receiver shows
@@ -966,6 +1008,9 @@ class MediaCastSession(
             subtitleStyle = SubtitleStyleSettings.get(context).current,
             subtitleTrack = tvTrack?.encode(),
             audioTrack = PlaybackChecks.audioTrackFor(item, d, target),
+            // A converted stream is levelled on the phone already.
+            evenLoudness = settings.evenLoudness && target.isCastAppTv && d != Delivery.CONVERT,
+            music = if (item.type == MediaType.PHOTO && target.isCastAppTv) musicFor(local) else null,
         )
     }
 
@@ -981,6 +1026,7 @@ class MediaCastSession(
             recordPosition(force = true)
         }
         index = i
+        if (items[i].type != MediaType.PHOTO) updatePhoneMusic()
         var item = current
         var start = startMs
         if (resume && onlyFrom == null && startMs == 0L) {
@@ -1020,6 +1066,7 @@ class MediaCastSession(
             proxy.variantUrl = null
         }
         loadCachedSubtitles(item)
+        loadIntro(item)
         refreshExtras()
 
         var options = plan(item)
@@ -1227,7 +1274,36 @@ class MediaCastSession(
         CastController.message(Txt.s(text, tv.name, warning.codec))
     }
 
+    /** The slideshow's songs as addresses on this phone, as the marker's JSON; null without songs. */
+    private fun musicFor(local: InetAddress): String? {
+        val songs = SlideshowMusic.songs.value.takeIf { it.isNotEmpty() } ?: return null
+        val t = server.token
+        return SlideshowMusic.encode(songs.mapIndexed { n, song -> server.urlFor(local, "/$t/music/$n/" + Uri.encode(song.name)) })
+    }
+
+    /**
+     * Slideshow with music on a TV without CastApp: the phone plays the songs while photos show and the
+     * slideshow runs. A CastApp TV plays them itself.
+     */
+    private fun updatePhoneMusic() {
+        val songs = SlideshowMusic.songs.value
+        val photos = !ended.get() && items.getOrNull(index)?.type == MediaType.PHOTO
+        when {
+            !photos || songs.isEmpty() || device.isCastAppTv -> phoneMusic.play(emptyList())
+            slideshowPaused -> phoneMusic.pause()
+            else -> phoneMusic.play(songs.map { it.uri })
+        }
+    }
+
+    /** The songs were picked or cleared (casting card → Music). */
+    fun musicChanged() {
+        updatePhoneMusic()
+        // A CastApp TV hears of them with the photo: show the current one again.
+        if (device.isCastAppTv && current.type == MediaType.PHOTO) scope.launch { playIndex(index, 0) }
+    }
+
     private fun scheduleSlideshow() {
+        updatePhoneMusic()
         slideshow?.cancel()
         val following = queue.nextIndex(auto = false) ?: return
         if (slideshowPaused || following == index || items.getOrNull(following)?.type != MediaType.PHOTO) return
@@ -1244,7 +1320,12 @@ class MediaCastSession(
         if (s.isPhoto) {
             slideshowPaused = !slideshowPaused
             update { it.copy(paused = slideshowPaused) }
-            if (slideshowPaused) slideshow?.cancel() else scheduleSlideshow()
+            if (slideshowPaused) {
+                slideshow?.cancel()
+                updatePhoneMusic()
+            } else {
+                scheduleSlideshow()
+            }
             return
         }
         if (s.paused) play() else pause()
@@ -1353,11 +1434,60 @@ class MediaCastSession(
         }
     }
 
+    private val previewLock = Any()
+    private var previewRetriever: Pair<String, android.media.MediaMetadataRetriever>? = null
+    private val previewCache = android.util.LruCache<String, android.graphics.Bitmap>(24)
+
+    /**
+     * Seek previews (Settings → Media): a small picture of the playing video at [ms], for files on the
+     * phone and on shares (web videos and live TV have none). Null when there's none.
+     */
+    suspend fun previewFrame(ms: Long): android.graphics.Bitmap? {
+        if (!settings.seekPreviews) return null
+        val item = current
+        if (item.type != MediaType.VIDEO || item.live || item.isWeb || item.isHls) return null
+        val key = "${item.uri}|$ms"
+        previewCache.get(key)?.let { return it }
+        return withContext(Dispatchers.IO) {
+            synchronized(previewLock) {
+                try {
+                    val r = previewRetriever?.takeIf { it.first == item.uri }?.second ?: android.media.MediaMetadataRetriever().also { mmr ->
+                        previewRetriever?.second?.let { old -> try { old.release() } catch (_: Exception) {} }
+                        if (item.isSmb) mmr.setDataSource(io.github.patschgoo.castapp.capture.SourceDataSource(sourceFor(item)))
+                        else mmr.setDataSource(context, item.uri.toUri())
+                        previewRetriever = item.uri to mmr
+                    }
+                    val us = ms * 1000
+                    val frame = if (Build.VERSION.SDK_INT >= 27) {
+                        r.getScaledFrameAtTime(us, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, PREVIEW_WIDTH, PREVIEW_WIDTH)
+                    } else {
+                        r.getFrameAtTime(us, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { full ->
+                            val h = (full.height * PREVIEW_WIDTH / full.width.coerceAtLeast(1)).coerceAtLeast(1)
+                            android.graphics.Bitmap.createScaledBitmap(full, PREVIEW_WIDTH, h, true).also { if (it !== full) full.recycle() }
+                        }
+                    }
+                    frame?.also { previewCache.put(key, it) }
+                } catch (e: Exception) {
+                    Log.i(TAG, "No preview picture: ${e.message}")
+                    null
+                }
+            }
+        }
+    }
+
+    private fun releasePreviews() = synchronized(previewLock) {
+        previewRetriever?.second?.let { try { it.release() } catch (_: Exception) {} }
+        previewRetriever = null
+        previewCache.evictAll()
+    }
+
     /** Adds files (or web videos) at the end of the queue. */
-    fun queueAdd(newItems: List<MediaItem>) {
-        if (newItems.isEmpty()) return
-        queue.add(newItems)
+    /** Adds [newItems] to the end of the play list; their queue ids. */
+    fun queueAdd(newItems: List<MediaItem>): List<Long> {
+        if (newItems.isEmpty()) return emptyList()
+        val ids = queue.add(newItems)
         onQueueChanged()
+        return ids
     }
 
     fun setShuffle(on: Boolean) {
@@ -1516,6 +1646,97 @@ class MediaCastSession(
             probingFor = null
             refreshExtras()
             warnCastSound(item, tracks)
+        }
+    }
+
+    // ---- skip intro ------------------------------------------------------------------------------
+
+    private val intros = java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<Intro>>()
+
+    /** Finds the opening of [item] once: Plex / Jellyfin intro marks, else the MKV file's chapters ([SkipIntro]). */
+    private fun loadIntro(item: MediaItem) {
+        if (item.type != MediaType.VIDEO || item.live || intros.containsKey(item.uri)) return
+        intros[item.uri] = java.util.Optional.empty()
+        scope.launch(Dispatchers.IO) {
+            val found = try {
+                val ref = io.github.patschgoo.castapp.mediaservers.ItemRef.decode(item.serverRef)
+                when {
+                    ref != null -> io.github.patschgoo.castapp.mediaservers.MediaServers.get(context).clientFor(ref.accountId)?.intro(ref.itemId)
+                    item.isHls -> null
+                    PlaybackChecks.isMatroska(item) -> SkipIntro.fromChapters(io.github.patschgoo.castapp.capture.MkvChapters.read(sourceFor(item)))
+                    else -> null
+                }
+            } catch (e: Exception) {
+                Log.i(TAG, "No intro found for ${item.title}: ${e.message}")
+                null
+            }
+            if (found != null) {
+                Log.i(TAG, "${item.title}: opening ${found.startMs / 1000}–${found.endMs / 1000} s")
+                intros[item.uri] = java.util.Optional.of(found)
+                if (current.uri == item.uri) refreshExtras()
+            }
+        }
+    }
+
+    // ---- a second subtitle language at the top ---------------------------------------------------
+
+    /** The subtitles in the second language (Settings → Subtitles) next to [primary], if the file has them. */
+    private fun secondChoice(item: MediaItem, primary: SubtitleChoice, evenWhenOff: Boolean = false): SubtitleChoice? {
+        val language = settings.secondSubtitleLanguage
+        if (language.isBlank() || primary.kind == SubtitleKind.OFF || (!secondOn && !evenWhenOff)) return null
+        val files = item.subtitleFiles.mapIndexedNotNull { i, uri ->
+            if (ServerSubtitle.isInFile(uri)) return@mapIndexedNotNull null
+            SubtitleChoice.file(i) to (ServerSubtitle.parse(uri)?.language ?: Sidecars.languageOf(item.title, item.subtitleName(uri)))
+        }
+        val tracks = probedText(item).filter { it.supported }.map { SubtitleChoice.embedded(it.ordinal) to it.language }
+        return SecondSubtitles.pick(language, primary, files + tracks)
+    }
+
+    private fun secondCues(item: MediaItem, primary: SubtitleChoice): List<Cue>? {
+        val c = secondChoice(item, primary) ?: return null
+        if (c.kind == SubtitleKind.EMBEDDED) {
+            subtitleTracks.embeddedCues(item.uri, c.track)?.let { return it }
+            readSecondTrack(item, c.track)
+            return null
+        }
+        return cuesFor(item, c)
+    }
+
+    private val secondReading = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    /** One subtitle or two: the switch in the subtitle picker (the setting only names the language). */
+    @Volatile private var secondOn = true
+
+    fun setSecondSubtitles(on: Boolean) {
+        if (secondOn == on) return
+        secondOn = on
+        val item = current
+        refreshExtras()
+        scope.launch { reloadForSubtitles(item) }
+    }
+
+    /** The second language's name when this file has it next to the subtitles picked. */
+    private fun secondLanguageName(item: MediaItem): String? {
+        val language = settings.secondSubtitleLanguage.ifBlank { return null }
+        if (secondChoice(item, activeSubtitle(item), evenWhenOff = true) == null) return null
+        val display = context.resources.configuration.locales[0]
+        return java.util.Locale.forLanguageTag(language).getDisplayLanguage(display).replaceFirstChar { it.titlecase(display) }.ifBlank { language }
+    }
+
+    /** Reads the second language's track out of the file in the background, then shows both. */
+    private fun readSecondTrack(item: MediaItem, track: Int) {
+        if (!secondReading.add("${item.uri}|$track")) return
+        scope.launch(Dispatchers.IO) {
+            try {
+                val cues = EmbeddedSubtitles.extract(sourceFor(item), track, cancelled = { ended.get() })
+                if (cues.isEmpty() || ended.get()) return@launch
+                subtitleTracks.setEmbedded(item.uri, track, cues)
+                if (current.uri == item.uri) reloadForSubtitles(item)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.i(TAG, "Couldn't read the second subtitle language: ${e.message}")
+            }
         }
     }
 
@@ -1700,13 +1921,16 @@ class MediaCastSession(
         PlaybackHub.tracksFlow.value = TracksView(
             subtitleOptions = if (media) options else emptyList(),
             audioOptions = audio.map { AudioOptionView(it.ordinal, it.describe(), it.ordinal == audioPick) },
-            subtitlesActive = media && (subtitlesReady(item) || burnFor(item) != null),
+            subtitlesActive = media && (subtitlesReady(item) || burnable(item, activeSubtitle(item))),
             offsetMs = subtitleTracks.offsetMs(item.uri),
             extractProgress = extractProgress,
             probing = probingFor == item.uri,
             // Picture subtitles burned in for a Chromecast are listed: no note for them.
             pictureSubtitles = tracks?.text.orEmpty().count { !it.supported && !burnable(item, SubtitleChoice.embedded(it.ordinal)) },
             canPickSubtitles = media && options.size > 1,
+            secondLanguage = if (media) secondLanguageName(item) else null,
+            secondOn = secondOn,
+            intro = intros[item.uri]?.orElse(null),
         )
     }
 
@@ -1816,6 +2040,11 @@ class MediaCastSession(
                     // A TV channel doesn't end: it dropped out, so tune in again.
                     current.live -> scope.launch { restartLive() }
                     SleepTimer.takeItemEnd() -> finish(context.getString(R.string.sleep_stopped))
+                    // "Next plays by itself" off: the queue waits for a tap on Next.
+                    following != null && !settings.autoNext && current.type == MediaType.VIDEO -> {
+                        update { it.copy(paused = true) }
+                        CastController.message(Txt.s(R.string.auto_next_waiting))
+                    }
                     following != null -> {
                         direction = 1
                         scope.launch { playIndex(following, 0, resume = following != index) }
@@ -1998,6 +2227,7 @@ class MediaCastSession(
         slideshow?.cancel()
         recordPosition(force = true)
         AppReports.ended(this)
+        releasePreviews()
         history.flush()
         hls.stopAll()
         PlaybackHub.detach(this)
@@ -2007,6 +2237,9 @@ class MediaCastSession(
         }
         try { r?.close() } catch (_: Exception) {}
         extras.stopAll(stopReceiver)
+        phoneMusic.release()
+        // A hand-over keeps the play list going elsewhere, but the guests' page lived on this cast.
+        io.github.patschgoo.castapp.party.Party.castEnded(context)
         timeline.clear()
         scope.cancel()
         if (::server.isInitialized) try { server.stop() } catch (_: Exception) {}
@@ -2146,6 +2379,7 @@ class MediaCastSession(
 
     companion object {
         private const val TAG = "MediaCastSession"
+        private const val PREVIEW_WIDTH = 320
         private const val VOLUME_STEPS = 20
         private const val MAX_SKIPS = 10
         private const val MAX_LIVE_RETRIES = 4

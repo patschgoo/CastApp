@@ -44,6 +44,10 @@ data class TvMedia(
     val audioTrack: String? = null,
     /** Subtitle files to load next to the video (`castapp:subfiles:`, [SubtitleFiles.decode]). */
     val subtitleFiles: List<SubtitleFile> = emptyList(),
+    /** Even loudness: level the sound (`castapp:level`, [io.github.patschgoo.castapp.capture.Leveler]). */
+    val evenLoudness: Boolean = false,
+    /** Slideshow with music: songs to play while photos show (`castapp:music:`). */
+    val music: List<String> = emptyList(),
 )
 
 enum class TransportState(val upnp: String) {
@@ -994,6 +998,8 @@ class UpnpRenderer(
                 subtitleMime = subtitle?.second,
                 audioTrack = Dlna.audioTrackIn(metadata),
                 subtitleFiles = SubtitleFiles.decode(Dlna.subtitleFilesIn(metadata)),
+                evenLoudness = metadata.contains(Dlna.LEVEL_MARKER),
+                music = io.github.patschgoo.castapp.service.SlideshowMusic.decode(Dlna.musicIn(metadata)),
             )
         }
 

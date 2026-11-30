@@ -147,6 +147,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     // Windows / Samba network shares
     implementation(libs.smbj)
+    // QR code of the party page.
+    implementation(libs.zxing.core)
     // Crypto for AirPlay pairing (Ed25519, X25519, ChaCha20-Poly1305); also used by smbj
     implementation(libs.bouncycastle)
     // Offline speech recognition for generated subtitles

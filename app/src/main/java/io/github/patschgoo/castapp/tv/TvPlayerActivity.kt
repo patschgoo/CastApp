@@ -36,6 +36,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.CaptionStyleCompat
@@ -383,6 +386,7 @@ class TvPlayerActivity : ComponentActivity() {
         photoLoader?.interrupt()
         exo?.release()
         exo = null
+        playMusic(emptyList())
         if (TvReceiver.player === this) {
             TvReceiver.player = null
             if (!closing) TvReceiver.closedOnTv()
@@ -405,6 +409,8 @@ class TvPlayerActivity : ComponentActivity() {
         infoView.visibility = View.GONE
         handler.removeCallbacks(hideNotice)
         noticeView.visibility = View.GONE
+        // Slideshow with music: the songs carry on from photo to photo (Stop between them leaves them alone).
+        playMusic(if (media.kind == TvMediaKind.PHOTO) media.music else emptyList())
         if (media.kind == TvMediaKind.PHOTO) {
             exo?.stop()
             playerView.visibility = View.GONE
@@ -416,6 +422,7 @@ class TvPlayerActivity : ComponentActivity() {
         photoView.setImageDrawable(null)
         playerView.visibility = View.VISIBLE
         val player = playerFor(media.lowLatency)
+        leveler.enabled = media.evenLoudness
         val item = MediaItem.Builder().setUri(media.uri).setMediaId(media.uri)
         val path = media.uri.substringBefore('?').lowercase()
         when {
@@ -500,6 +507,30 @@ class TvPlayerActivity : ComponentActivity() {
     fun applyVolume() {
         val s = TvReceiver.snapshot
         exo?.volume = if (s.muted) 0f else s.volume / 100f
+        music?.volume = if (s.muted) 0f else s.volume / 100f
+    }
+
+    private var music: ExoPlayer? = null
+    private var musicUrls: List<String> = emptyList()
+
+    /** Plays [urls] one after the other and round again; an empty list stops the music. */
+    private fun playMusic(urls: List<String>) {
+        if (urls.isEmpty()) {
+            music?.release()
+            music = null
+            musicUrls = emptyList()
+            return
+        }
+        if (urls == musicUrls && music != null) return
+        val p = music ?: ExoPlayer.Builder(this).build().also {
+            it.repeatMode = Player.REPEAT_MODE_ALL
+            music = it
+        }
+        p.setMediaItems(urls.map { MediaItem.fromUri(it) })
+        p.prepare()
+        p.play()
+        musicUrls = urls
+        applyVolume()
     }
 
     /** Stops playing but keeps the screen: the phone usually sends the next address right after Stop. */
@@ -510,10 +541,14 @@ class TvPlayerActivity : ComponentActivity() {
     fun stopAndClose() {
         closing = true
         exo?.stop()
+        playMusic(emptyList())
         finish()
     }
 
     // ---- player ----------------------------------------------------------------------------------
+
+    /** Even loudness for what the phone sent with `castapp:level`. */
+    private val leveler = LevelerProcessor()
 
     private fun playerFor(lowLatency: Boolean): ExoPlayer {
         exo?.let { if (exoLowLatency == lowLatency) return it }
@@ -532,7 +567,15 @@ class TvPlayerActivity : ComponentActivity() {
         } else {
             DefaultLoadControl()
         }
-        val player = ExoPlayer.Builder(this)
+        val levels = leveler
+        val renderers = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(context: android.content.Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
+                DefaultAudioSink.Builder(context)
+                    .setAudioProcessors(arrayOf(levels))
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .build()
+        }
+        val player = ExoPlayer.Builder(this, renderers)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http)))
             .setLoadControl(loadControl)
             .setHandleAudioBecomingNoisy(true)

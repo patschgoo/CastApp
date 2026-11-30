@@ -95,6 +95,16 @@ data class CastSettings(
     val micLevel: Int = 100,
     /** Show "Recent on this phone" (the newest videos) on the main screen. */
     val recentVideos: Boolean = true,
+    /** The next video of the queue plays by itself when one ends (off: the TV stops after each). */
+    val autoNext: Boolean = true,
+    /** Even out loud and quiet videos and scenes (CastApp TV itself; other TVs get the phone's sound). */
+    val evenLoudness: Boolean = false,
+    /** A second subtitle language shown at the top ("" = none). */
+    val secondSubtitleLanguage: String = "",
+    /** Pictures of the video above the seek bar while dragging it (files on the phone and shares). */
+    val seekPreviews: Boolean = true,
+    /** Lower the quality of converted videos by itself when the phone gets hot. */
+    val heatGuard: Boolean = true,
 ) {
     /**
      * Bitrate for [hevc] streams: automatic bitrates are about a third lower for
@@ -148,6 +158,11 @@ class AppSettings(context: Context) {
             microphone = prefs.getBoolean("microphone", d.microphone),
             micLevel = prefs.getInt("mic_level", d.micLevel).coerceIn(0, 200),
             recentVideos = prefs.getBoolean("recent_videos", d.recentVideos),
+            autoNext = prefs.getBoolean("auto_next", d.autoNext),
+            evenLoudness = prefs.getBoolean("even_loudness", d.evenLoudness),
+            secondSubtitleLanguage = prefs.getString("second_subtitle_language", d.secondSubtitleLanguage) ?: "",
+            seekPreviews = prefs.getBoolean("seek_previews", d.seekPreviews),
+            heatGuard = prefs.getBoolean("heat_guard", d.heatGuard),
         )
     }
 
@@ -173,6 +188,11 @@ class AppSettings(context: Context) {
             putBoolean("microphone", s.microphone)
             putInt("mic_level", s.micLevel)
             putBoolean("recent_videos", s.recentVideos)
+            putBoolean("auto_next", s.autoNext)
+            putBoolean("even_loudness", s.evenLoudness)
+            putString("second_subtitle_language", s.secondSubtitleLanguage)
+            putBoolean("seek_previews", s.seekPreviews)
+            putBoolean("heat_guard", s.heatGuard)
         }
         _state.value = s
         applyTheme()
@@ -182,7 +202,7 @@ class AppSettings(context: Context) {
     fun reset() = update {
         CastSettings(
             theme = it.theme, receiverAppId = it.receiverAppId, subtitleLanguage = it.subtitleLanguage, autoSubtitles = it.autoSubtitles,
-            recentVideos = it.recentVideos,
+            recentVideos = it.recentVideos, secondSubtitleLanguage = it.secondSubtitleLanguage,
         )
     }
 

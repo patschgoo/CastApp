@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Heat guard -->
+    <string name="heat_lowered">The phone is getting hot: converting at %1$dp for now.</string>
+    <string name="set_heat_title">Heat guard</string>
+    <string name="set_heat_summary">When the phone gets hot while converting, lower the quality a step instead of stuttering</string>
+
+    <!-- Next plays by itself -->
+    <string name="auto_next_waiting">Finished. Tap Next to play the next video.</string>
+    <string name="set_auto_next_title">Next video plays by itself</string>
+    <string name="set_auto_next_summary">After a video ends, the next one in your play list starts. Off: it waits for you.</string>
+
+    <!-- Even loudness -->
+    <string name="set_loudness_title">Even loudness</string>
+    <string name="set_loudness_summary">Evens out quiet and loud parts. CastApp TV does it itself; for other TVs the phone converts the video.</string>
+
+    <!-- Seek previews -->
+    <string name="set_previews_title">Previews while seeking</string>
+    <string name="set_previews_summary">Show a small picture of the spot while you drag the progress bar</string>
+
+    <!-- Second subtitle language -->
+    <string name="set_second_lang_title">Second subtitle language</string>
+    <string name="set_second_lang_hint">Shown at the top of the picture, next to your normal subtitles at the bottom</string>
+    <string name="set_second_lang_off">Off</string>
+    <string name="subs_second_title">Second language at the top</string>
+    <string name="subs_second_detail">%1$s</string>
+
+    <!-- Skip intro -->
+    <string name="skip_intro">Skip intro</string>
+
+    <!-- Slideshow with music -->
+    <string name="slideshow_music_add">Add music</string>
+    <string name="slideshow_music_clear">No music</string>
+    <plurals name="slideshow_music_songs">
+        <item quantity="one">Music: %1$d song</item>
+        <item quantity="other">Music: %1$d songs</item>
+    </plurals>
+
+    <!-- Party queue -->
+    <string name="party_chip">Party</string>
+    <string name="party_chip_on">Party on</string>
+    <string name="party_title">Party queue</string>
+    <string name="party_explain">Friends on the same Wi-Fi scan a QR code and get a page in their browser, no app needed. There they add video links or videos from their phone to your play list, and can work the remote if you let them.</string>
+    <string name="party_scan">Scan this with a phone on the same Wi-Fi:</string>
+    <string name="party_qr_description">QR code of the party page</string>
+    <string name="party_control_title">Guests may use the remote</string>
+    <string name="party_control_summary">Pause, skip and pick what plays next</string>
+    <string name="party_counts">Guests: %1$d · videos added: %2$d</string>
+    <string name="party_no_wifi">The phone has no Wi-Fi address. Connect to the Wi-Fi your guests use.</string>
+    <string name="party_start">Start party</string>
+    <string name="party_stop">End party</string>
+</resources>

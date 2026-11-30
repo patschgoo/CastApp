@@ -27,6 +27,9 @@ interface MediaServerClient {
 
     fun setWatched(item: ServerItem, watched: Boolean)
 
+    /** Where the server marked the intro of item [itemId] (start to end, ms), or null. */
+    fun intro(itemId: String): io.github.patschgoo.castapp.service.Intro? = null
+
     fun reportStart(ref: ItemRef, positionMs: Long, durationMs: Long)
     fun reportProgress(ref: ItemRef, positionMs: Long, durationMs: Long, paused: Boolean)
     fun reportStop(ref: ItemRef, positionMs: Long, durationMs: Long, finished: Boolean)

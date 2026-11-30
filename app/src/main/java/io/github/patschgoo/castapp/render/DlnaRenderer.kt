@@ -130,6 +130,8 @@ class DlnaRenderer(
             syncUrl = media.syncUrl?.takeIf { device.isCastAppTv },
             subtitleTrack = media.subtitleTrack?.takeIf { device.isCastAppTv },
             audioTrack = media.audioTrack?.takeIf { device.isCastAppTv },
+            evenLoudness = media.evenLoudness && device.isCastAppTv,
+            music = media.music?.takeIf { device.isCastAppTv },
         )
         val setUri = {
             soapCall(

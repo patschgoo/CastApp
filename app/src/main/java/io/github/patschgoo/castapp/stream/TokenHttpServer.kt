@@ -27,7 +27,17 @@ abstract class TokenHttpServer(private val preferredPort: Int, threadName: Strin
 
     class Request(val method: String, val path: String, val headers: Map<String, String>) {
         val isHead: Boolean get() = method == "HEAD"
+        /** POST only, on servers that take it ([acceptsPost]): the body, [contentLength] bytes. */
+        var body: InputStream? = null
+            internal set
+        val contentLength: Long get() = headers["content-length"]?.toLongOrNull() ?: -1
     }
+
+    /** POST requests reach [handle] too (with [Request.body]); else they are refused. */
+    protected open val acceptsPost: Boolean = false
+
+    /** Whether [remote] may talk to this server at all (e.g. only the local network). */
+    protected open fun accepts(remote: InetAddress?): Boolean = true
 
     val token: String = ByteArray(12).also { SecureRandom().nextBytes(it) }
         .joinToString("") { "%02x".format(it) }
@@ -103,10 +113,13 @@ abstract class TokenHttpServer(private val preferredPort: Int, threadName: Strin
             socket.soTimeout = 15_000
             val input = socket.getInputStream()
             val out = BufferedOutputStream(socket.getOutputStream(), 64 * 1024)
+            if (!accepts(socket.inetAddress)) return
             val request = readRequest(input) ?: return
+            if (request.method == "POST" && acceptsPost) request.body = input
             when {
                 request.method == "OPTIONS" -> writeHead(out, 204, "No Content", null, 0)
-                request.method != "GET" && request.method != "HEAD" -> writeHead(out, 405, "Method Not Allowed", "text/plain", 0)
+                request.method != "GET" && request.method != "HEAD" && request.body == null ->
+                    writeHead(out, 405, "Method Not Allowed", "text/plain", 0)
                 !request.path.startsWith("/$token/") -> writeHead(out, 404, "Not Found", "text/plain", 0)
                 else -> handle(request, request.path.removePrefix("/$token/"), socket, out)
             }

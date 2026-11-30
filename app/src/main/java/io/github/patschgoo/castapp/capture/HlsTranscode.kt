@@ -21,10 +21,11 @@ fun startHlsTranscode(
     audioTrack: Int,
     conversion: HlsConversion,
     allowCopy: Boolean = true,
+    evenLoudness: Boolean = false,
     onStarted: (copying: Boolean) -> Unit = {},
 ): () -> Unit {
     val queue = InterleavingQueue(setOf(FragmentedMp4.VIDEO_TRACK_ID, FragmentedMp4.AUDIO_TRACK_ID))
-    val transcoder = Transcoder(context, input, startMs * 1000, queue, maxHeight = maxHeight, audioTrackOrdinal = audioTrack, allowCopy = allowCopy)
+    val transcoder = Transcoder(context, input, startMs * 1000, queue, maxHeight = maxHeight, audioTrackOrdinal = audioTrack, allowCopy = allowCopy, evenLoudness = evenLoudness)
     transcoder.hub.subscribe(queue)
     transcoder.start()
     onStarted(transcoder.copying)

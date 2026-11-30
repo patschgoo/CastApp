@@ -47,6 +47,14 @@ object Dlna {
 
     /** Marker of the subtitle files for a CastApp TV receiver: a JSON array ([io.github.patschgoo.castapp.tv.SubtitleFiles.encode]). */
     const val SUBTITLE_FILES_PREFIX = "castapp:subfiles:"
+    /** Marker of the slideshow's songs for a CastApp TV receiver: a JSON array of addresses. */
+    const val MUSIC_PREFIX = "castapp:music:"
+
+    /** The songs' JSON for a CastApp TV receiver, or null. */
+    fun musicIn(metadata: String): String? = markerIn(metadata, MUSIC_PREFIX)?.ifEmpty { null }
+
+    /** CastApp TV: level the sound (even loudness). */
+    const val LEVEL_MARKER = "castapp:level"
 
     /** The JSON of the subtitle files for a CastApp TV receiver, or null. */
     fun subtitleFilesIn(metadata: String): String? = markerIn(metadata, SUBTITLE_FILES_PREFIX)?.ifEmpty { null }
@@ -140,6 +148,10 @@ object Dlna {
         audioTrack: String? = null,
         /** CastApp TV receivers: subtitle files to load, as JSON ([io.github.patschgoo.castapp.tv.SubtitleFiles.encode]). */
         subtitleFiles: String? = null,
+        /** CastApp TV receivers: level the sound (even loudness). */
+        evenLoudness: Boolean = false,
+        /** CastApp TV receivers: songs to play with a photo ([io.github.patschgoo.castapp.service.SlideshowMusic.encode]). */
+        music: String? = null,
     ): String {
         val upnpClass = when {
             mimeType.startsWith("audio/") -> "object.item.audioItem.musicTrack"
@@ -165,6 +177,7 @@ object Dlna {
             }
             // CastApp TV receivers play the screen stream with minimal buffering when they see this.
             if (lowLatency) append("<desc id=\"castapp\" nameSpace=\"urn:castapp\">castapp:lowlatency</desc>")
+            if (evenLoudness) append("<desc id=\"castapp-level\" nameSpace=\"urn:castapp\">").append(LEVEL_MARKER).append("</desc>")
             // The look goes with subtitles the TV shows: a file next to the video, or a track inside it.
             if (subtitleStyle != null && (srtUrl != null || subtitleTrack != null || subtitleFiles != null)) {
                 append("<desc id=\"castapp-subtitles\" nameSpace=\"urn:castapp\">").append(SUBTITLE_STYLE_PREFIX).append(escape(subtitleStyle)).append("</desc>")
@@ -177,6 +190,9 @@ object Dlna {
             }
             if (audioTrack != null) {
                 append("<desc id=\"castapp-audiotrack\" nameSpace=\"urn:castapp\">").append(AUDIO_TRACK_PREFIX).append(escape(audioTrack)).append("</desc>")
+            }
+            if (music != null) {
+                append("<desc id=\"castapp-music\" nameSpace=\"urn:castapp\">").append(MUSIC_PREFIX).append(escape(music)).append("</desc>")
             }
             if (subtitleFiles != null) {
                 append("<desc id=\"castapp-subfiles\" nameSpace=\"urn:castapp\">").append(SUBTITLE_FILES_PREFIX).append(escape(subtitleFiles)).append("</desc>")

@@ -114,6 +114,12 @@ object Sidecars {
         map
     }
 
+    /** The language a subtitle file's name names ("Film.English.srt" → "en"), or null. */
+    fun languageOf(videoName: String?, subtitleName: String): String? = tagWords(videoName, subtitleName).firstNotNullOfOrNull { language(it) }
+
+    /** A track's language tag ("eng", "ger", "de-DE") as a code ("en", "de"). */
+    fun code(tag: String?): String? = tag?.trim()?.substringBefore('-')?.substringBefore('_')?.takeIf { it.isNotEmpty() && it != "und" }?.let { language(it) ?: it.lowercase(Locale.ROOT) }
+
     /** The language one word of a file name names ("English2", "Englisch", "eng", "Español"), as a code ("en", "es"). */
     fun language(word: String): String? = allAliases[fold(word)]
 

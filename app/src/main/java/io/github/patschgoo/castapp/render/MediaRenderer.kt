@@ -36,6 +36,10 @@ data class RendererMedia(
      * ([io.github.patschgoo.castapp.tv.TrackHint.encode]); only ever sent to CastApp TVs.
      */
     val audioTrack: String? = null,
+    /** Even loudness: a CastApp TV levels the sound itself (`castapp:level`); only ever sent to CastApp TVs. */
+    val evenLoudness: Boolean = false,
+    /** Slideshow with music: the songs' addresses as JSON ([io.github.patschgoo.castapp.service.SlideshowMusic.encode]); only ever sent to CastApp TVs. */
+    val music: String? = null,
 )
 
 enum class PlayState { PLAYING, PAUSED, BUFFERING, IDLE, FINISHED, ERROR, STOPPED }
