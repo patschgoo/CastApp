@@ -78,7 +78,14 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.4.3)
+## State (version 4.6.0)
+
+4.6.0 (2026-11-30): Dolby sound (AC-3/E-AC-3) on Chromecasts is converted first (`PlaybackChecks.castSoundFirst`, local
+videos only, when `Transcoder.probe` says the phone converts it with its sound; `ConvertCheck.audioMime`); `PlaybackCaps.TV`
+no longer lists ac3/eac3, so Plex/Jellyfin convert that sound to AAC. Subtitle look gained `SubtitlePosition` and
+`SubtitleFont` (`castapp:substyle` `pos=`/`font=`, also sent by AniBox 1.51; TV: `setBottomPaddingFraction`, typeface;
+Cast: fontGenericFamily, no position). TLS checked 2026-11-30: no pinned versions anywhere, LAN media is plain http.
+
 
 4.4.3 (2026-11-29): the design check (C1 to C4 of https://claude.ai/artifact/3gaBW44ZSRasw6tGtDwP3f, user: "All"). The casting card
 has one row of extras: `PlaybackExtras(state) { MultiScreenChips(state) }` puts "Add a screen", Hand over and the join chips after the

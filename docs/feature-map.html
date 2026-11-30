@@ -198,16 +198,16 @@ body.glance-only section.block:not(#glance) { display: none; }
     <p class="lead">CastApp is the Android app that sends your phone's screen, its videos, music and photos, network folders, Plex and Jellyfin, TV channels and web videos to the TVs and speakers in your home, and works as their remote. The same app on a Fire TV, Shield or Android TV box becomes <b>CastApp TV</b>, a receiver with lower delay and extras. No ads, no tracking, no account.</p>
     <div class="castbar" role="group" aria-label="Versions">
       <span class="cb-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="cb-stroke" d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6M2 12a8 8 0 0 1 8 8M2 16a4 4 0 0 1 4 4M2 20h.01"/></svg></span>
-      <span class="cb-item"><span class="cb-label">Released</span><span class="cb-value">4.5.0 <span>GitHub release v4.5.0, 29 Nov 2026 (help inside the app, 17 topics in English and German; 4.4.3: the design check)</span></span></span>
-      <span class="cb-item"><span class="cb-label">Next</span><span class="cb-value">4.5.1 <span>nothing merged yet</span></span></span>
+      <span class="cb-item"><span class="cb-label">Released</span><span class="cb-value">4.6.0 <span>GitHub release v4.6.0, 30 Nov 2026 (Dolby sound converted for Chromecasts, subtitle position and font; 4.5.0: help inside the app)</span></span></span>
+      <span class="cb-item"><span class="cb-label">Next</span><span class="cb-value">4.6.1 <span>nothing merged yet</span></span></span>
     </div>
     <div class="facts">
-      <span>Last updated: <b>2026-11-29</b>, matching CastApp main at <b>release v4.5.0</b> (help inside the app, N13)</span>
+      <span>Last updated: <b>2026-11-30</b>, matching CastApp main at <b>release v4.6.0</b> (Dolby sound on Chromecasts E5, subtitle position and font F3/H13; 4.5.0: help inside the app, N13)</span>
       <span>Feature IDs like <b>H9</b> are stable: use them when you add to or check this page.</span>
       <span>Kept current: source <code>docs/feature-map.html</code> in the CastApp repository.</span>
     </div>
     <div class="legend">
-      <span class="item"><span class="pill s-ok">Released</span><span>in 4.5.0 or earlier (the card says which version)</span></span>
+      <span class="item"><span class="pill s-ok">Released</span><span>in 4.6.0 or earlier (the card says which version)</span></span>
       <span class="item"><span class="pill s-new">Ready for 4.5.1</span><span>merged on main, not released yet</span></span>
       <span class="item"><span class="pill s-later">Later</span><span>planned, not started</span></span>
       <span class="item"><span class="pill s-no">Not in CastApp</span><span>on purpose; another app does it</span></span>
@@ -555,9 +555,9 @@ body.glance-only section.block:not(#glance) { display: none; }
       <div class="links"><a href="#E1">E1</a></div>
       <div class="files">service/SleepTimer.kt</div><div class="ver">4.0</div></article>
     <article class="f" id="E5" data-s="ok"><div class="top"><div><div class="id">E5</div><h3>Sound track choice</h3></div><span class="pill s-ok">Released</span></div>
-      <p>Pick the sound track of a file that has several ("English · AC-3 · 5.1"). Tracks the TV can't play are converted on the phone.</p>
+      <p>Pick the sound track of a file that has several ("English · AC-3 · 5.1"). Tracks the TV can't play are converted on the phone. Since 4.6.0 Dolby sound (AC-3, E-AC-3) on a Chromecast is converted to AAC by itself (most Chromecasts only pass it on over HDMI, so it was silent where the TV or sound bar can't take it), and Plex and Jellyfin are asked for AAC instead.</p>
       <div class="links"><a href="#G1">G1</a><a href="#D7">D7</a></div>
-      <div class="files">service/TrackInfo.kt · capture/TrackProbe.kt</div><div class="ver">4.0</div></article>
+      <div class="files">service/TrackInfo.kt · capture/TrackProbe.kt · service/PlaybackChecks.castSoundFirst · mediaservers/PlaybackPlanner.kt</div><div class="ver">4.0 · Dolby on Chromecast 4.6.0</div></article>
     <article class="f" id="E6" data-s="ok"><div class="top"><div><div class="id">E6</div><h3>Notification, lock screen, volume buttons</h3></div><span class="pill s-ok">Released</span></div>
       <p>TV volume and mute from the app, the notification and, when casting a file, the phone's volume buttons. Media controls on the lock screen.</p>
       <div class="links"><a href="#E1">E1</a><a href="#M1">M1</a></div>
@@ -581,9 +581,9 @@ body.glance-only section.block:not(#glance) { display: none; }
       <div class="links"><a href="#F1">F1</a><a href="#D6">D6</a></div>
       <div class="files">service/SubtitleTracks.kt · subtitles/EmbeddedSubtitles.kt</div><div class="ver">4.0</div></article>
     <article class="f" id="F3" data-s="ok"><div class="top"><div><div class="id">F3</div><h3>Subtitle look and timing</h3></div><span class="pill s-ok">Released</span></div>
-      <p>Size, colour and background on Google Cast and CastApp TV, and timing in steps of 0.5 s. Changes show at once.</p>
+      <p>Size, colour and background on Google Cast and CastApp TV, and timing in steps of 0.5 s. Since 4.6.0 also position (a bit higher, higher, top; CastApp TV only, a Chromecast always shows them at the bottom) and font (sans, serif, mono, casual). Changes show at once.</p>
       <div class="links"><a href="#H13">H13</a><a href="#F2">F2</a></div>
-      <div class="files">subtitles/SubtitleStyle.kt · settings/SubtitleStyleSettings.kt · ui/SubtitleStyleItems.kt</div><div class="ver">4.0</div></article>
+      <div class="files">subtitles/SubtitleStyle.kt · settings/SubtitleStyleSettings.kt · ui/SubtitleStyleItems.kt</div><div class="ver">4.0 · position and font 4.6.0</div></article>
     <article class="f" id="F4" data-s="ok"><div class="top"><div><div class="id">F4</div><h3>Written by the phone (Vosk)</h3></div><span class="pill s-ok">Released</span></div>
       <p>For videos and music without subtitles, offline speech recognition writes them on the phone; nothing is uploaded. Pick the spoken language once (13 languages, 30 to 50 MB each). Finished subtitles are kept for next time.</p>
       <div class="links"><a href="#F5">F5</a><a href="#F7">F7</a></div>
@@ -681,7 +681,7 @@ body.glance-only section.block:not(#glance) { display: none; }
       <div class="links"><a href="#C8">C8</a></div>
       <div class="files">service/CastAppTvClient.kt · tv/UpnpRenderer.kt</div><div class="ver">4.0</div></article>
     <article class="f" id="H13" data-s="ok"><div class="top"><div><div class="id">H13</div><h3>Your subtitle look on the TV</h3></div><span class="pill s-ok">Released</span></div>
-      <p>Size, colour and background chosen on the phone (<code>castapp:substyle</code>) apply on the TV; without it the TV's own caption settings apply. Since 4.1.0 also for tracks inside the file.</p>
+      <p>Size, colour and background chosen on the phone (<code>castapp:substyle</code>) apply on the TV; without it the TV's own caption settings apply. Since 4.1.0 also for tracks inside the file. Since 4.6.0 <code>pos=bottom|raised|higher|top</code> and <code>font=sans|serif|mono|casual</code> too (from the phone or AniBox 1.51); styled ASS lines with a place of their own keep it.</p>
       <div class="links"><a href="#F3">F3</a><a href="#D6">D6</a></div>
       <div class="files">tv/TvPlayerActivity.kt · tv/UpnpRenderer.kt · dlna/Dlna.kt</div><div class="ver">4.0 · tracks inside the file 4.1.0</div></article>
     <article class="f" id="H14" data-s="ok"><div class="top"><div><div class="id">H14</div><h3>A home screen made for the remote</h3></div><span class="pill s-ok">Released in 4.3.0</span></div>
