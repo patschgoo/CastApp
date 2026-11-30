@@ -17,11 +17,15 @@ data class PlaybackCaps(
     val transcodeAudioChannels: Int,
 ) {
     companion object {
-        /** A Chromecast-like TV: the least that every Cast device can do. */
+        /**
+         * A Chromecast-like TV: the least that every Cast device can do. No AC-3 / E-AC-3: most Chromecasts
+         * only pass it on to the TV or sound bar over HDMI (silent when that can't take it), so the server
+         * converts that sound to AAC.
+         */
         val TV = PlaybackCaps(
             containers = setOf("mp4", "m4v", "mov", "webm"),
             videoCodecs = setOf("h264", "avc", "vp8", "vp9"),
-            audioCodecs = setOf("aac", "mp3", "ac3", "eac3", "opus", "vorbis", "flac"),
+            audioCodecs = setOf("aac", "mp3", "opus", "vorbis", "flac"),
             audioOnlyCodecs = setOf("mp3", "aac", "flac", "opus", "vorbis", "wav", "pcm_s16le"),
             maxWidth = 1920,
             maxHeight = 1088,

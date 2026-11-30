@@ -1,5 +1,6 @@
 package io.github.patschgoo.castapp.service
 
+import io.github.patschgoo.castapp.capture.ConvertCheck
 import io.github.patschgoo.castapp.capture.ConvertProblem
 import io.github.patschgoo.castapp.discovery.CastDevice
 import io.github.patschgoo.castapp.discovery.DeviceKind
@@ -277,5 +278,22 @@ class PlaybackChecksTest {
         assertNull(PlaybackChecks.subtitleTrackFor(file, Delivery.CONVERT, castAppTv, sendsFile = false, picked = false))
         assertNull(PlaybackChecks.subtitleTrackFor(file, Delivery.SERVE, samsung, sendsFile = false, picked = false))
         assertNull(PlaybackChecks.subtitleTrackFor(smbMkv, Delivery.SERVE, castAppTv, sendsFile = false, picked = false))
+    }
+
+    @Test
+    fun dolbySoundIsConvertedFirstForChromecasts() {
+        val auto = listOf(Delivery.SERVE, Delivery.CONVERT)
+        val ac3 = ConvertCheck(problem = null, audioMime = "audio/ac3")
+        assertEquals(listOf(Delivery.CONVERT, Delivery.SERVE), PlaybackChecks.castSoundFirst(auto, DeviceKind.CAST, ac3))
+        assertEquals(listOf(Delivery.CONVERT, Delivery.SERVE), PlaybackChecks.castSoundFirst(auto, DeviceKind.CAST, ConvertCheck(null, audioMime = "audio/eac3")))
+        // Other TVs, other sound, converting off, or a phone that can't convert it (or would drop the sound): as it was.
+        assertEquals(auto, PlaybackChecks.castSoundFirst(auto, DeviceKind.DLNA, ac3))
+        assertEquals(auto, PlaybackChecks.castSoundFirst(auto, DeviceKind.CAST, ConvertCheck(null, audioMime = "audio/mp4a-latm")))
+        assertEquals(listOf(Delivery.SERVE), PlaybackChecks.castSoundFirst(listOf(Delivery.SERVE), DeviceKind.CAST, ac3))
+        assertEquals(auto, PlaybackChecks.castSoundFirst(auto, DeviceKind.CAST, ac3.copy(droppedAudioMime = "audio/ac3")))
+        assertEquals(auto, PlaybackChecks.castSoundFirst(auto, DeviceKind.CAST, ac3.copy(problem = ConvertProblem.ReadFailed)))
+        assertEquals(auto, PlaybackChecks.castSoundFirst(auto, DeviceKind.CAST, null))
+        assertTrue(PlaybackChecks.castPassesOnSound("audio/eac3-joc"))
+        assertFalse(PlaybackChecks.castPassesOnSound("audio/vnd.dts"))
     }
 }

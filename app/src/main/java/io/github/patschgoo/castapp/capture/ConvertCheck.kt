@@ -46,6 +46,8 @@ data class ConvertCheck(
     val durationMs: Long = 0,
     val droppedAudioMime: String? = null,
     val video: Remux.VideoFacts? = null,
+    /** The sound track's type as the file has it ("audio/ac3"), null if unknown or none. */
+    val audioMime: String? = null,
 ) {
     /** The converter copies the picture as it is at quality [maxHeight] ([Remux.videoRoute]); [allowed]: not refused by this TV. */
     fun copiesPicture(maxHeight: Int, allowed: Boolean = true): Boolean =

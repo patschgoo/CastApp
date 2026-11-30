@@ -22,6 +22,8 @@
     <!-- A Chromecast would play a DTS / TrueHD sound track (%1$s: TV name, %2$s: codec) -->
     <string name="cast_sound_pick_other">%1$s can\'t play %2$s sound: pick another sound track</string>
     <string name="cast_sound_elsewhere">%1$s can\'t play %2$s sound. Play it on CastApp TV or through Plex or Jellyfin.</string>
+    <!-- AC-3 / E-AC-3 sound converted to AAC for a Chromecast (%1$s: codec, %2$s: TV name) -->
+    <string name="cast_sound_converted">Converting the %1$s sound to AAC so %2$s plays it with sound</string>
 
     <!-- CastApp TV: a sound track without decoder on this box (%1$s: codec) -->
     <string name="tv_no_sound_codec">No sound: %1$s isn\'t supported here</string>

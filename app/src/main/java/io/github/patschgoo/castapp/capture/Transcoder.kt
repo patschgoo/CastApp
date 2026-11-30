@@ -604,8 +604,11 @@ class Transcoder(
             return try {
                 val formats = (0 until reader.trackCount).map { reader.trackFormat(it) }
                 val check = check(formats, audioOrdinal, declaredVideo = { input.declaredVideo(context) })
-                val video = ConvertChecks.pickTracks(formats.map { ConvertChecks.TrackFacts(it.getString(MediaFormat.KEY_MIME)) }, audioOrdinal).first
-                check.copy(video = formats.getOrNull(video)?.let { videoFacts(it, reader.decodeOrderTimes) })
+                val (video, audio) = ConvertChecks.pickTracks(formats.map { ConvertChecks.TrackFacts(it.getString(MediaFormat.KEY_MIME)) }, audioOrdinal)
+                check.copy(
+                    video = formats.getOrNull(video)?.let { videoFacts(it, reader.decodeOrderTimes) },
+                    audioMime = formats.getOrNull(audio)?.getString(MediaFormat.KEY_MIME),
+                )
             } catch (e: Exception) {
                 Log.i(TAG, "Can't read the file's tracks: ${e.message}")
                 ConvertCheck(ConvertProblem.ReadFailed)

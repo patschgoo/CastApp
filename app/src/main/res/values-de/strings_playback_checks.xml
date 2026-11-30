@@ -14,6 +14,7 @@
 
     <string name="cast_sound_pick_other">%1$s kann keinen %2$s-Ton abspielen: Wähle eine andere Tonspur</string>
     <string name="cast_sound_elsewhere">%1$s kann keinen %2$s-Ton abspielen. Spiel es auf CastApp TV ab oder über Plex oder Jellyfin.</string>
+    <string name="cast_sound_converted">Wandle den %1$s-Ton in AAC um, damit %2$s ihn mit Ton abspielt</string>
 
     <string name="tv_no_sound_codec">Kein Ton: %1$s wird hier nicht unterstützt</string>
 </resources>

@@ -1,5 +1,6 @@
 package io.github.patschgoo.castapp.service
 
+import io.github.patschgoo.castapp.capture.ConvertCheck
 import io.github.patschgoo.castapp.capture.ConvertProblem
 import io.github.patschgoo.castapp.discovery.CastDevice
 import io.github.patschgoo.castapp.discovery.DeviceKind
@@ -143,6 +144,27 @@ internal object PlaybackChecks {
     /** Sound Chromecasts (Default Media Receiver) can't play: DTS in all its forms and Dolby TrueHD. */
     fun castCantPlaySound(mime: String): Boolean = mime.lowercase().let {
         it.startsWith("audio/vnd.dts") || it == "audio/dts" || it == "audio/dts-hd" || it == "audio/true-hd" || it == "audio/truehd"
+    }
+
+    /**
+     * Sound most Chromecasts don't decode themselves: AC-3 and E-AC-3 (Dolby Digital, Dolby Digital Plus).
+     * They only pass it on over HDMI, so the video is silent when the TV or sound bar can't take it.
+     */
+    fun castPassesOnSound(mime: String?): Boolean = when (mime?.lowercase()) {
+        "audio/ac3", "audio/ac-3", "audio/eac3", "audio/e-ac-3", "audio/eac3-joc" -> true
+        else -> false
+    }
+
+    /**
+     * [options] for a [DeviceKind.CAST] TV with converting moved first when the sound to play ([check]'s
+     * track) is AC-3 / E-AC-3 and the phone can convert the file with its sound: the picture is copied
+     * where it can be, the sound becomes AAC, so it plays on every Chromecast. The ways as they were
+     * otherwise (no conversion allowed, the phone can't convert or would drop the sound, other sound).
+     */
+    fun castSoundFirst(options: List<Delivery>, kind: DeviceKind, check: ConvertCheck?): List<Delivery> {
+        if (kind != DeviceKind.CAST || Delivery.CONVERT !in options || options.firstOrNull() == Delivery.CONVERT) return options
+        if (check == null || check.problem != null || check.droppedAudioMime != null || !castPassesOnSound(check.audioMime)) return options
+        return listOf(Delivery.CONVERT) + options.filter { it != Delivery.CONVERT }
     }
 
     /**

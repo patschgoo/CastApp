@@ -187,6 +187,8 @@ class MediaCastSession(
     @Volatile private var outcome: CompletableDeferred<Boolean>? = null
     /** Why the TV couldn't play an item, when it said so (CastApp TV): the item's address to the text. */
     @Volatile private var tvReason: Pair<String, String>? = null
+    /** The item whose AC-3 / E-AC-3 sound is converted for a Chromecast ([PlaybackChecks.castSoundFirst]), and that codec. */
+    @Volatile private var castSoundConverted: Pair<String, String>? = null
     @Volatile private var started = false
     @Volatile private var subtitlesOn = true
     @Volatile private var slideshowPaused = false
@@ -948,6 +950,19 @@ class MediaCastSession(
 
         var options = plan(item)
         if (onlyFrom != null) options = options.dropWhile { it != onlyFrom }.ifEmpty { plan(item) }
+        // Dolby Digital sound on a Chromecast: most only pass it on over HDMI, so convert it to AAC first.
+        castSoundConverted = null
+        if (onlyFrom == null && device.kind == DeviceKind.CAST && item.type == MediaType.VIDEO && !item.isWeb && !item.live &&
+            Delivery.CONVERT in options && options.first() != Delivery.CONVERT
+        ) {
+            val check = try { convertCheck(item) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+            val moved = PlaybackChecks.castSoundFirst(options, device.kind, check)
+            if (moved != options) {
+                Log.i(TAG, "${item.title}: ${check?.audioMime} sound, converting it for the Chromecast")
+                castSoundConverted = item.uri to ConvertChecks.codecName(check?.audioMime)
+                options = moved
+            }
+        }
         // Why the phone can't convert it, said once the other ways were tried too (one of them may play it).
         var refused: ConvertProblem? = null
         val tries = ArrayDeque(options)
@@ -1006,8 +1021,11 @@ class MediaCastSession(
                         val copied = pictureCopied(item)
                         // Why it had to be converted, when the TV said so.
                         val why = reasonFor(item)
+                        val sound = castSoundConverted?.takeIf { it.first == item.uri }?.second
                         CastController.message(
-                            if (why != null) {
+                            if (sound != null && why == null) {
+                                Txt.s(R.string.cast_sound_converted, sound, device.name)
+                            } else if (why != null) {
                                 Txt.s(R.string.tv_reason_converting, why, item.title)
                             } else {
                                 Txt.s(if (copied) R.string.msg_converting_copied else R.string.msg_converting, item.title)
