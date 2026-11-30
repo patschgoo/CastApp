@@ -49,6 +49,8 @@ class Transcoder(
     private val audioTrackOrdinal: Int = 0,
     /** The picture may be copied where it can be ([Remux]); false after a copy didn't play on this TV. */
     private val allowCopy: Boolean = true,
+    /** Subtitles burned into the picture (Chromecasts: styled and picture subtitles); the picture is converted then. */
+    private val burner: io.github.patschgoo.castapp.subtitles.SubtitleBurner? = null,
 ) {
     @Volatile private var running = false
     private val threads = ArrayList<Thread>()
@@ -100,7 +102,7 @@ class Transcoder(
         check.problem?.let { throw ConvertException(it) }
         if (videoFormat == null) throw ConvertException(ConvertProblem.NoVideoTrack)
 
-        val route = Remux.videoRoute(videoFacts(videoFormat, decodeOrder), maxHeight, allowCopy)
+        val route = Remux.videoRoute(videoFacts(videoFormat, decodeOrder), maxHeight, allowCopy && burner == null)
         copying = route == Remux.VideoRoute.Copy
         Log.i(TAG, "Picture: " + if (copying) "copied as it is" else "converted (${(route as Remux.VideoRoute.Convert).why})")
         // The sound is copied too where it's AAC the TV plays, but only next to a copied picture.
@@ -115,6 +117,7 @@ class Transcoder(
         hub.expectAudio(audioPossible)
         if (!audioPossible) queue.endTrack(FragmentedMp4.AUDIO_TRACK_ID)
         running = true
+        burner?.start(startUs)
         threads += Thread({
             // A copy that can't start (no key frame, no SPS) leaves nothing behind: convert instead.
             if (!copying || !runVideoCopy(videoTrack, videoFormat)) {
@@ -129,6 +132,7 @@ class Transcoder(
 
     fun stop() {
         running = false
+        burner?.stop()
         queue.close()
         threads.forEach { it.interrupt() }
     }
@@ -182,7 +186,7 @@ class Transcoder(
             }
             drain = Thread({ drainVideoEncoder(enc, outW, outH) }, "transcode-venc").apply { start() }
 
-            val gl = GlScaler(encSurface, outW, outH, fill = false)
+            val gl = GlScaler(encSurface, outW, outH, fill = false, overlay = burner)
             val decSurface = gl.start(dispW, dispH)
             scaler = gl
 
@@ -225,6 +229,8 @@ class Transcoder(
                     val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                     val timeUs = if (shownAt != null && info.size > 0) shownAt.shown(info.presentationTimeUs) else info.presentationTimeUs
                     val render = info.size > 0 && timeUs >= startUs
+                    // Burned-in subtitles: the ones of this moment are read before the picture is drawn.
+                    if (render) burner?.awaitFor(timeUs)
                     val before = gl.framesDrawn
                     if (render && shownAt != null) dec.releaseOutputBuffer(outIdx, timeUs * 1000) else dec.releaseOutputBuffer(outIdx, render)
                     // Draw synchronously: one decoded frame in, one encoded frame out, nothing dropped.

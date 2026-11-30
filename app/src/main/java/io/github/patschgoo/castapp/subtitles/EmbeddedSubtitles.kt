@@ -167,8 +167,8 @@ object EmbeddedSubtitles {
         }
     }
 
-    private fun sniff(input: ExtractorInput): Extractor? {
-        for (e in extractors()) {
+    internal fun sniff(input: ExtractorInput, candidates: Array<Extractor> = extractors()): Extractor? {
+        for (e in candidates) {
             val ok = try { e.sniff(input) } catch (_: EOFException) { false } catch (_: IOException) { false } finally { input.resetPeekPosition() }
             if (ok) return e
             e.release()
@@ -181,7 +181,7 @@ object EmbeddedSubtitles {
     private const val LAST_CUE_US = 4_000_000L
 
     /** Collects the bytes of each sample of one track. */
-    private class Collector(private val onSample: (Long, ByteArray) -> Unit) : TrackOutput {
+    internal class Collector(private val onSample: (Long, ByteArray) -> Unit) : TrackOutput {
         private var buffer = ByteArray(16 * 1024)
         private var size = 0
 
@@ -219,7 +219,7 @@ object EmbeddedSubtitles {
         }
     }
 
-    private class StreamReader(private val stream: InputStream) : DataReader {
+    internal class StreamReader(private val stream: InputStream) : DataReader {
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
             if (length == 0) return 0
             val n = stream.read(buffer, offset, length)

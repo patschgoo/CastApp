@@ -95,4 +95,10 @@
     <string name="style_font_serif">Serif</string>
     <string name="style_font_mono">Mono</string>
     <string name="style_font_casual">Casual</string>
+    <string name="subs_in_file_burned">Inside the video file · burned into the picture</string>
+    <string name="burn_title">Chromecast: burn subtitles into the picture</string>
+    <string name="burn_styled">Styled and picture subtitles</string>
+    <string name="burn_pictures">Only picture subtitles</string>
+    <string name="burn_off">Never</string>
+    <string name="burn_hint">A Chromecast shows only plain text. Burned in, styled subtitles (ASS) keep their look and picture subtitles (PGS, VobSub) show at all; the phone converts the video for it</string>
 </resources>

@@ -62,7 +62,7 @@ see: castingcard, anibox
 2. **Untertitel suchen** auf der Wiedergabekarte sucht auf OpenSubtitles (mit deinem eigenen kostenlosen Schlüssel in den Einstellungen).
 3. **Untertitel erstellen**: Das Handy hört zu und schreibt sie offline. Vorher **Gesprochene Sprache** unter **Einstellungen → Untertitel** wählen.
 - Live-TV und Spiegeln: Androids **Live-Untertitel** untertitelt, was auf dem Handy läuft.
-- Ein CastApp TV zeigt gestylte ASS-Untertitel; Chromecasts bekommen schlichte.
+- Ein CastApp TV zeigt gestylte ASS-Untertitel. Für einen Chromecast brennt das Handy gestylte und Bild-Untertitel (PGS, VobSub) beim Umwandeln ins Bild ein (**Einstellungen → Untertitel → Chromecast: Untertitel ins Bild einbrennen**).
 - **Einstellungen → Untertitel → Aussehen der Untertitel auf dem Fernseher**: Größe, Farbe, Hintergrund, Position und Schrift. Ein Chromecast zeigt sie immer unten.
 
 ## castapptv | CastApp TV auf der Shield oder dem Fire TV

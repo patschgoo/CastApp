@@ -30,6 +30,7 @@ import io.github.patschgoo.castapp.subtitles.SubtitleBackground
 import io.github.patschgoo.castapp.subtitles.SubtitleColor
 import io.github.patschgoo.castapp.subtitles.SubtitleFont
 import io.github.patschgoo.castapp.subtitles.SubtitlePosition
+import io.github.patschgoo.castapp.subtitles.CastBurn
 import io.github.patschgoo.castapp.subtitles.SubtitleSize
 
 /** Settings → Subtitles: how they look on the TV (size, colour, background, position, font). */
@@ -38,6 +39,7 @@ fun SubtitleStyleItems() {
     val context = LocalContext.current
     val store = remember { SubtitleStyleSettings.get(context) }
     val style by store.state.collectAsStateWithLifecycle()
+    val burn by store.castBurn.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf<Int?>(null) }
 
     val sizeLabels = mapOf(
@@ -79,6 +81,16 @@ fun SubtitleStyleItems() {
         supportingContent = { Text(summary + "\n" + stringResource(R.string.style_hint)) },
     ) { Text(stringResource(R.string.style_title)) }
 
+    val burnLabels = mapOf(
+        CastBurn.STYLED to stringResource(R.string.burn_styled),
+        CastBurn.PICTURES to stringResource(R.string.burn_pictures),
+        CastBurn.OFF to stringResource(R.string.burn_off),
+    )
+    ListItem(
+        onClick = { open = 5 },
+        supportingContent = { Text(burnLabels[burn].orEmpty() + "\n" + stringResource(R.string.burn_hint)) },
+    ) { Text(stringResource(R.string.burn_title)) }
+
     when (open) {
         0 -> StylePicker(stringResource(R.string.style_size), sizeLabels, style.size, onDismiss = { open = null }) { v ->
             store.update { it.copy(size = v) }
@@ -98,6 +110,10 @@ fun SubtitleStyleItems() {
         }
         4 -> StylePicker(stringResource(R.string.style_font), fontLabels, style.font, onDismiss = { open = null }) { v ->
             store.update { it.copy(font = v) }
+            open = null
+        }
+        5 -> StylePicker(stringResource(R.string.burn_title), burnLabels, burn, onDismiss = { open = null }) { v ->
+            store.setCastBurn(v)
             open = null
         }
     }

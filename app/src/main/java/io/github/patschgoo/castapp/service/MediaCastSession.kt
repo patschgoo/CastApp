@@ -67,6 +67,7 @@ import io.github.patschgoo.castapp.settings.SubtitleStyleSettings
 import io.github.patschgoo.castapp.stream.HlsConversions
 import io.github.patschgoo.castapp.subtitles.CueParser
 import io.github.patschgoo.castapp.subtitles.EmbeddedSubtitles
+import io.github.patschgoo.castapp.subtitles.SubtitleBurner
 import io.github.patschgoo.castapp.subtitles.Sidecars
 import io.github.patschgoo.castapp.subtitles.SubtitleImport
 import io.github.patschgoo.castapp.tv.TextTrackHint
@@ -191,6 +192,9 @@ class MediaCastSession(
     @Volatile private var castSoundConverted: Pair<String, String>? = null
     @Volatile private var started = false
     @Volatile private var subtitlesOn = true
+    /** The item whose subtitles are burned into the converted picture now (Chromecasts), and the choice's key. */
+    @Volatile private var burning: Pair<String, String>? = null
+    private val styleSettings = SubtitleStyleSettings.get(context)
     @Volatile private var slideshowPaused = false
     @Volatile private var reconnecting = false
     @Volatile private var volume: Double? = null
@@ -386,7 +390,9 @@ class MediaCastSession(
             val startMs = parts.getOrNull(1)?.toLongOrNull() ?: 0
             val height = parts.getOrNull(2)?.toIntOrNull() ?: 1080
             val audio = parts.getOrNull(3)?.toIntOrNull() ?: 0
-            serveConverted(item, startMs, height, audio, request, socket, out)
+            val burn = SubtitleChoice.fromKey(parts.getOrNull(4))
+            val burnOffset = parts.getOrNull(5)?.toLongOrNull() ?: 0
+            serveConverted(item, startMs, height, audio, request, socket, out, burn, burnOffset)
         }
         // One conversion that lives across the TV's playlist and segment requests.
         server.addPrefixRoute("hx/") { request, socket, out -> serveHls(request, socket, out) }
@@ -448,16 +454,31 @@ class MediaCastSession(
         }
     }
 
+    /** What burns [choice] of [item] into the converted picture, [offsetMs] later (the timing correction). */
+    private fun burnerFor(item: MediaItem, choice: SubtitleChoice, offsetMs: Long): SubtitleBurner? {
+        val feed = when (choice.kind) {
+            SubtitleKind.EMBEDDED -> SubtitleBurner.track(sourceFor(item), choice.track)
+            SubtitleKind.FILE -> {
+                val uri = item.subtitleFiles.getOrNull(choice.track) ?: return null
+                SubtitleBurner.file(subtitleBytes(item, uri) ?: return null)
+            }
+            else -> return null
+        }
+        return SubtitleBurner(context, styleSettings.current, offsetMs * 1000, feed)
+    }
+
     /** The text of the subtitle file at [uri], one of [item]'s ([MediaItem.subtitleFiles]). */
-    private fun subtitleText(item: MediaItem, uri: String): String? {
-        val bytes = when {
+    private fun subtitleText(item: MediaItem, uri: String): String? = subtitleBytes(item, uri)?.let { Subtitles.decode(it) }
+
+    /** The bytes of the subtitle file at [uri]. */
+    private fun subtitleBytes(item: MediaItem, uri: String): ByteArray? {
+        return when {
             uri.startsWith("http") -> HttpMediaSource(uri, item.headers, item.trustAll).open(0).use { HttpMediaSource.readUpTo(it, MAX_SUBTITLE_BYTES) }
             uri.startsWith("smb://") -> smbLocation(uri).let { (source, path) ->
                 network.smb(source).open(path, 0).use { HttpMediaSource.readUpTo(it, MAX_SUBTITLE_BYTES) }
             }
             else -> resolver.openInputStream(uri.toUri())?.use { HttpMediaSource.readUpTo(it, MAX_SUBTITLE_BYTES) }
-        } ?: return null
-        return Subtitles.decode(bytes)
+        }
     }
 
     /** The cues of [choice] for [item], reading the subtitle file the first time (kept by its address). */
@@ -475,11 +496,32 @@ class MediaCastSession(
         return subtitleTracks.cuesFor(item.uri, choice, generated[item.uri], item.subtitleFiles)
     }
 
-    private fun serveConverted(item: MediaItem, startMs: Long, height: Int, audio: Int, request: TokenHttpServer.Request, socket: Socket, out: OutputStream) {
+    private fun serveConverted(
+        item: MediaItem,
+        startMs: Long,
+        height: Int,
+        audio: Int,
+        request: TokenHttpServer.Request,
+        socket: Socket,
+        out: OutputStream,
+        burn: SubtitleChoice? = null,
+        burnOffsetMs: Long = 0,
+    ) {
         val queue = InterleavingQueue(setOf(FragmentedMp4.VIDEO_TRACK_ID, FragmentedMp4.AUDIO_TRACK_ID))
+        val burner = burn?.let {
+            try {
+                burnerFor(item, it, burnOffsetMs)
+            } catch (e: Exception) {
+                Log.w(TAG, "Can't burn in the subtitles of ${item.title}", e)
+                null
+            }
+        }
         val transcoder = try {
             // The picture is copied as it is where it can be, unless that didn't play on this TV before.
-            Transcoder(context, inputFor(item), startMs * 1000, queue, maxHeight = height, audioTrackOrdinal = audio, allowCopy = item.uri !in copyRefused)
+            Transcoder(
+                context, inputFor(item), startMs * 1000, queue, maxHeight = height, audioTrackOrdinal = audio,
+                allowCopy = item.uri !in copyRefused, burner = burner,
+            )
         } catch (_: IOException) {
             server.writeResponseHead(out, 500, "Conversion failed", "text/plain", 0, emptyMap())
             return
@@ -771,7 +813,10 @@ class MediaCastSession(
         if (ended.get() || reconnecting || current.uri != item.uri || !started) return
         val s = CastController.state.value as? CastState.Active ?: return
         val position = s.positionNow(SystemClock.elapsedRealtime())
-        playIndex(index, position, onlyFrom = delivery)
+        // Into or out of burned-in subtitles: the ways to play it change (burning means converting).
+        val wasBurning = burning?.first == item.uri
+        val willBurn = burnFor(item) != null
+        playIndex(index, position, onlyFrom = if (wasBurning != willBurn) null else delivery)
         if (s.paused) pause()
     }
 
@@ -822,7 +867,30 @@ class MediaCastSession(
         PlaybackChecks.plan(item, target, settings.convert, picked = convertPicked(item))
 
     /** A quality or sound track was picked by hand, which means converting [item]. */
-    private fun convertPicked(item: MediaItem): Boolean = convertHeight > 0 || (audioChoice[item.uri] ?: 0) > 0
+    private fun convertPicked(item: MediaItem): Boolean = convertHeight > 0 || (audioChoice[item.uri] ?: 0) > 0 || burnFor(item) != null
+
+    /**
+     * Subtitles [choice] of [item] are burned into the picture on [target]: a Chromecast (its receiver shows
+     * plain text only) and a styled or picture subtitle the setting says to burn in ([CastBurn]).
+     */
+    private fun burnable(item: MediaItem, choice: SubtitleChoice, target: CastDevice = device): Boolean {
+        if (target.kind != DeviceKind.CAST || target.isCastAppTv) return false
+        if (item.type != MediaType.VIDEO || item.live || item.isHls) return false
+        val burn = styleSettings.castBurn.value
+        return when (choice.kind) {
+            SubtitleKind.EMBEDDED -> burn.burnsTrack(trackCache[item.uri]?.text?.firstOrNull { it.ordinal == choice.track }?.mimeType)
+            SubtitleKind.FILE -> item.subtitleFiles.getOrNull(choice.track)
+                ?.takeIf { !ServerSubtitle.isInFile(it) }
+                ?.let { burn.burnsFile(item.subtitleName(it).ifBlank { it }) || burn.burnsFile(it) } == true
+            else -> false
+        }
+    }
+
+    /** The subtitles burned into [item]'s picture on [target] now, if any. */
+    private fun burnFor(item: MediaItem, target: CastDevice = device): SubtitleChoice? {
+        if (!subtitlesOn) return null
+        return activeSubtitle(item).takeIf { burnable(item, it, target) }
+    }
 
     /** Apple TV and Roku can't play an endless MP4: they get converted videos as HLS. */
     private val convertsToHls: Boolean get() = device.kind == DeviceKind.AIRPLAY || device.kind == DeviceKind.ROKU
@@ -860,7 +928,10 @@ class MediaCastSession(
             Delivery.CONVERT -> if (convertsToHls) {
                 server.urlFor(local, "/$t/hx/$id/$startMs/${convertHeightNow()}/$audio/index.m3u8")
             } else {
-                server.urlFor(local, "/$t/tx/$id/$startMs/${convertHeightNow()}/$audio.mp4")
+                val burn = burnFor(item, target)
+                if (target.id == device.id) burning = burn?.let { item.uri to it.key }
+                val burnPart = burn?.let { "/${it.key}/${subtitleTracks.offsetMs(item.uri)}" }.orEmpty()
+                server.urlFor(local, "/$t/tx/$id/$startMs/${convertHeightNow()}/$audio$burnPart.mp4")
             }
         }
         // A converted video starts its clock at 0: move the subtitles along (and by the timing correction).
@@ -869,7 +940,10 @@ class MediaCastSession(
         prepareInFile(item, choice, d, target)
         // A CastApp TV playing a server's file itself shows the subtitle track inside it: no copy of it next to the file.
         val tvShowsTrack = tvShowsFileTracks(d, target) && inFileTrack(item, choice) != null
-        val subtitlePath = if (subtitlesReady(item) && !tvShowsTrack) "/$t/st/$id/${choice.key}/$streamStart/${subtitleTracks.offsetMs(item.uri)}" else null
+        // Burned into the converted picture: no text track next to it.
+        val burned = d == Delivery.CONVERT && burnFor(item, target) != null
+        if (d != Delivery.CONVERT && target.id == device.id) burning = null
+        val subtitlePath = if (subtitlesReady(item) && !tvShowsTrack && !burned) "/$t/st/$id/${choice.key}/$streamStart/${subtitleTracks.offsetMs(item.uri)}" else null
         val picked = subtitleTracks.chosen(item.uri, item.subtitleFiles)
         val serverTrack = if (tvShowsFileTracks(d, target)) {
             TextTrackHint.forTv(inFileTrack(item, choice), picked == SubtitleChoice.OFF, Sidecars.preferredLanguages())
@@ -1236,7 +1310,14 @@ class MediaCastSession(
     fun toggleSubtitles() {
         subtitlesOn = !subtitlesOn
         update { it.copy(subtitlesOn = subtitlesOn) }
-        control { it.setSubtitlesVisible(subtitlesOn) }
+        val item = current
+        // Burned into the picture: on or off means converting again, from where it is.
+        if (burning?.first == item.uri || burnFor(item) != null) {
+            refreshExtras()
+            scope.launch { reloadForSubtitles(item) }
+        } else {
+            control { it.setSubtitlesVisible(subtitlesOn) }
+        }
     }
 
     /** "Start over" after a resume. */
@@ -1320,7 +1401,12 @@ class MediaCastSession(
 
     /** The text tracks found in the file, unless the server listed them already (Plex: [ServerSubtitle.inFile]). */
     private fun probedText(item: MediaItem): List<TextTrackInfo> =
-        if (item.subtitleFiles.any(ServerSubtitle::isInFile)) emptyList() else trackCache[item.uri]?.textSupported.orEmpty()
+        if (item.subtitleFiles.any(ServerSubtitle::isInFile)) {
+            emptyList()
+        } else {
+            // Picture subtitles too where a Chromecast gets them burned into the picture.
+            trackCache[item.uri]?.text.orEmpty().filter { it.supported || burnable(item, SubtitleChoice.embedded(it.ordinal)) }
+        }
 
     private fun activeSubtitle(item: MediaItem): SubtitleChoice =
         subtitleTracks.effective(item.uri, subtitleChoices(item), item.subtitleFiles, startOff = item.startsWithoutSubtitles)
@@ -1342,7 +1428,8 @@ class MediaCastSession(
         val item = current
         subtitleTracks.choose(item.uri, choice, item.subtitleFiles)
         when {
-            choice.kind == SubtitleKind.EMBEDDED && subtitleTracks.embeddedCues(item.uri, choice.track) == null -> {
+            // Burned in: the converter reads the track itself, along with the picture.
+            choice.kind == SubtitleKind.EMBEDDED && subtitleTracks.embeddedCues(item.uri, choice.track) == null && !burnable(item, choice) -> {
                 extractEmbedded(item, choice.track)
                 refreshExtras()
                 return
@@ -1590,7 +1677,10 @@ class MediaCastSession(
             val label = Sidecars.label(item.title, name, display) ?: context.getString(R.string.subs_file)
             add(SubtitleChoice.file(i), label, name.takeIf { it.isNotBlank() })
         }
-        probedText(item).forEach { add(SubtitleChoice.embedded(it.ordinal), it.describe(), context.getString(R.string.subs_in_file)) }
+        probedText(item).forEach {
+            val c = SubtitleChoice.embedded(it.ordinal)
+            add(c, it.describe(), context.getString(if (burnable(item, c)) R.string.subs_in_file_burned else R.string.subs_in_file))
+        }
         subtitleTracks.onlineLabel(item.uri)?.takeIf { subtitleTracks.hasOnline(item.uri) }?.let { add(SubtitleChoice.ONLINE, it, context.getString(R.string.subs_online)) }
         val written = !generated[item.uri].isNullOrEmpty()
         if (written || canCreateSubtitles(item) || subtitleFor == item.uri) {
@@ -1610,11 +1700,12 @@ class MediaCastSession(
         PlaybackHub.tracksFlow.value = TracksView(
             subtitleOptions = if (media) options else emptyList(),
             audioOptions = audio.map { AudioOptionView(it.ordinal, it.describe(), it.ordinal == audioPick) },
-            subtitlesActive = media && subtitlesReady(item),
+            subtitlesActive = media && (subtitlesReady(item) || burnFor(item) != null),
             offsetMs = subtitleTracks.offsetMs(item.uri),
             extractProgress = extractProgress,
             probing = probingFor == item.uri,
-            pictureSubtitles = tracks?.pictureSubtitles ?: 0,
+            // Picture subtitles burned in for a Chromecast are listed: no note for them.
+            pictureSubtitles = tracks?.text.orEmpty().count { !it.supported && !burnable(item, SubtitleChoice.embedded(it.ordinal)) },
             canPickSubtitles = media && options.size > 1,
         )
     }

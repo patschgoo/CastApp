@@ -29,7 +29,24 @@ class GlScaler(
     private val outWidth: Int,
     private val outHeight: Int,
     @Volatile var fill: Boolean,
+    /** Drawn over each frame where it gives a picture (burned-in subtitles); called on the GL thread. */
+    private val overlay: Overlay? = null,
 ) {
+    /** A picture laid over the video's area (not the black bars), at the frame's time in microseconds. */
+    interface Overlay {
+        /** [version] changes whenever the picture's content changes (it's uploaded again then). */
+        class Frame(val bitmap: android.graphics.Bitmap, val version: Long)
+
+        fun frameAt(timeUs: Long, width: Int, height: Int): Frame?
+
+        /** On the GL thread, when the scaler goes away. */
+        fun release() {}
+    }
+
+    private var overlayProgram = 0
+    private var overlayTexture = 0
+    private var overlayVersion = -1L
+
     private val thread = HandlerThread("gl-scaler").apply { start() }
     private val handler = Handler(thread.looper)
 
@@ -103,6 +120,9 @@ class GlScaler(
                 inputSurface?.release()
                 surfaceTexture?.release()
                 if (program != 0) GLES20.glDeleteProgram(program)
+                if (overlayProgram != 0) GLES20.glDeleteProgram(overlayProgram)
+                if (overlayTexture != 0) GLES20.glDeleteTextures(1, intArrayOf(overlayTexture), 0)
+                overlay?.release()
                 if (texture != 0) GLES20.glDeleteTextures(1, intArrayOf(texture), 0)
                 if (display != EGL14.EGL_NO_DISPLAY) {
                     EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
@@ -138,6 +158,17 @@ class GlScaler(
         check(EGL14.eglMakeCurrent(display, eglSurface, eglSurface, context)) { "eglMakeCurrent failed" }
 
         program = buildProgram(VERTEX_SHADER, FRAGMENT_SHADER)
+        if (overlay != null) {
+            overlayProgram = buildProgram(OVERLAY_VERTEX_SHADER, OVERLAY_FRAGMENT_SHADER)
+            val t = IntArray(1)
+            GLES20.glGenTextures(1, t, 0)
+            overlayTexture = t[0]
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, overlayTexture)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        }
         val tex = IntArray(1)
         GLES20.glGenTextures(1, tex, 0)
         texture = tex[0]
@@ -190,6 +221,7 @@ class GlScaler(
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             GLES20.glDisableVertexAttribArray(pos)
             GLES20.glDisableVertexAttribArray(tc)
+            drawOverlay(st.timestamp / 1000, sx, sy)
 
             EGLExt.eglPresentationTimeANDROID(display, eglSurface, st.timestamp)
             EGL14.eglSwapBuffers(display, eglSurface)
@@ -203,6 +235,38 @@ class GlScaler(
         } catch (t: Throwable) {
             Log.w(TAG, "draw failed", t)
         }
+    }
+
+    /** The overlay's picture for this frame, over the video's area, blended (premultiplied alpha). */
+    private fun drawOverlay(timeUs: Long, sx: Float, sy: Float) {
+        val o = overlay ?: return
+        val w = Math.round(outWidth * sx).coerceIn(1, outWidth)
+        val h = Math.round(outHeight * sy).coerceIn(1, outHeight)
+        val frame = try { o.frameAt(timeUs, w, h) } catch (t: Throwable) {
+            Log.w(TAG, "overlay failed", t)
+            null
+        } ?: return
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, overlayTexture)
+        if (frame.version != overlayVersion) {
+            android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, frame.bitmap, 0)
+            overlayVersion = frame.version
+        }
+        GLES20.glEnable(GLES20.GL_BLEND)
+        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        GLES20.glUseProgram(overlayProgram)
+        GLES20.glUniform2f(GLES20.glGetUniformLocation(overlayProgram, "uScale"), sx, sy)
+        GLES20.glUniform1i(GLES20.glGetUniformLocation(overlayProgram, "sTex"), 0)
+        val pos = GLES20.glGetAttribLocation(overlayProgram, "aPosition")
+        val tc = GLES20.glGetAttribLocation(overlayProgram, "aTexCoord")
+        GLES20.glEnableVertexAttribArray(pos)
+        GLES20.glVertexAttribPointer(pos, 2, GLES20.GL_FLOAT, false, 0, QUAD)
+        GLES20.glEnableVertexAttribArray(tc)
+        GLES20.glVertexAttribPointer(tc, 2, GLES20.GL_FLOAT, false, 0, TEX_FLIPPED)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        GLES20.glDisableVertexAttribArray(pos)
+        GLES20.glDisableVertexAttribArray(tc)
+        GLES20.glDisable(GLES20.GL_BLEND)
     }
 
     private fun buildProgram(vertex: String, fragment: String): Int {
@@ -251,10 +315,33 @@ class GlScaler(
             }
         """
 
+        private const val OVERLAY_VERTEX_SHADER = """
+            uniform vec2 uScale;
+            attribute vec4 aPosition;
+            attribute vec2 aTexCoord;
+            varying vec2 vTex;
+            void main() {
+                gl_Position = vec4(aPosition.xy * uScale, 0.0, 1.0);
+                vTex = aTexCoord;
+            }
+        """
+
+        private const val OVERLAY_FRAGMENT_SHADER = """
+            precision mediump float;
+            varying vec2 vTex;
+            uniform sampler2D sTex;
+            void main() {
+                gl_FragColor = texture2D(sTex, vTex);
+            }
+        """
+
         private fun floats(vararg v: Float): FloatBuffer =
             ByteBuffer.allocateDirect(v.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(v); position(0) }
 
         private val QUAD = floats(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
         private val TEX = floats(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
+
+        // A bitmap's first row is its top: upside down against GL's texture coordinates.
+        private val TEX_FLIPPED = floats(0f, 1f, 1f, 1f, 0f, 0f, 1f, 0f)
     }
 }

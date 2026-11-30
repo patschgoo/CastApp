@@ -62,7 +62,7 @@ see: castingcard, anibox
 2. **Find subtitles** on the casting card looks on OpenSubtitles (with your own free key in Settings).
 3. **Write subtitles**: the phone listens and writes them offline. Pick the **Spoken language** in **Settings → Subtitles** first.
 - Live TV and mirroring: Android's **Live Caption** captions what plays on the phone.
-- A CastApp TV shows styled ASS subtitles; Chromecasts get plain ones.
+- A CastApp TV shows styled ASS subtitles. For a Chromecast the phone burns styled and picture subtitles (PGS, VobSub) into the picture while it converts the video (**Settings → Subtitles → Chromecast: burn subtitles into the picture**).
 - **Settings → Subtitles → Subtitle look on the TV**: size, colour, background, position and font. A Chromecast always shows them at the bottom.
 
 ## castapptv | CastApp TV on the Shield or Fire TV

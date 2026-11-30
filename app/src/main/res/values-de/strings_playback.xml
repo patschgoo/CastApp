@@ -95,4 +95,10 @@
     <string name="style_font_serif">Mit Serifen</string>
     <string name="style_font_mono">Festbreite</string>
     <string name="style_font_casual">Locker</string>
+    <string name="subs_in_file_burned">In der Videodatei · ins Bild eingebrannt</string>
+    <string name="burn_title">Chromecast: Untertitel ins Bild einbrennen</string>
+    <string name="burn_styled">Gestaltete und Bild-Untertitel</string>
+    <string name="burn_pictures">Nur Bild-Untertitel</string>
+    <string name="burn_off">Nie</string>
+    <string name="burn_hint">Ein Chromecast zeigt nur einfachen Text. Eingebrannt behalten gestaltete Untertitel (ASS) ihr Aussehen und Bild-Untertitel (PGS, VobSub) werden überhaupt angezeigt; dafür wandelt das Handy das Video um</string>
 </resources>
