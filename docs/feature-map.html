@@ -344,7 +344,7 @@ body.glance-only section.block:not(#glance) { display: none; }
   <div class="filters" role="group" aria-label="Show features by status">
     <button type="button" data-f="all" aria-pressed="true">All</button>
     <button type="button" data-f="ok" aria-pressed="false">Released</button>
-    <button type="button" data-f="new" aria-pressed="false">Ready for 4.8.3</button>
+    <button type="button" data-f="new" aria-pressed="false">Ready for 4.9.1</button>
     <button type="button" data-f="later" aria-pressed="false">Later</button>
     <button type="button" data-f="no" aria-pressed="false">Not in CastApp</button>
     <span class="count" id="fcount" aria-live="polite"></span>
@@ -1212,7 +1212,7 @@ body.glance-only section.block:not(#glance) { display: none; }
 
 (function () {
   var box = document.getElementById("glanceList");
-  var label = { ok: "Released", "new": "Ready for 4.8.3", later: "Later", no: "Not in CastApp", dec: "Your decision" };
+  var label = { ok: "Released", "new": "Ready for 4.9.1", later: "Later", no: "Not in CastApp", dec: "Your decision" };
   function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
   var html = "";
   document.querySelectorAll("#features .area").forEach(function (area) {
