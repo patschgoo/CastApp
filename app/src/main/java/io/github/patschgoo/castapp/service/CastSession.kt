@@ -36,6 +36,8 @@ import io.github.patschgoo.castapp.settings.CodecPreference
 import io.github.patschgoo.castapp.settings.PictureMode
 import io.github.patschgoo.castapp.settings.Resolution
 import io.github.patschgoo.castapp.settings.StreamMode
+import io.github.patschgoo.castapp.settings.LowDelayMode
+import io.github.patschgoo.castapp.support.WifiNow
 import io.github.patschgoo.castapp.support.LiveStats
 import io.github.patschgoo.castapp.stream.AdaptiveBitrate
 import io.github.patschgoo.castapp.stream.StreamHub
@@ -111,6 +113,10 @@ class CastSession(
     @Volatile private var usingCustomPlayer = false
     @Volatile private var loading = false
     @Volatile private var mediaSessionId = -1
+    private val autoLow = AutoLowDelay()
+    @Volatile private var stalledSinceCheck = false
+    @Volatile private var fullBps = 0
+    @Volatile private var adaptive: AdaptiveBitrate? = null
     private var freshStarts = 0
     private var lastFreshStartMs = Long.MIN_VALUE / 2
     private var idleReasonLogged = false
@@ -205,9 +211,11 @@ class CastSession(
             s.start()
             server = s
             scope.launch {
+                var ticks = 0
                 while (!ended.get()) {
                     delay(1000)
                     LiveStats.tick(statsKbps)
+                    if (++ticks % 3 == 0) checkAutoLow()
                 }
             }
             codec = chooseCodec()
@@ -313,9 +321,41 @@ class CastSession(
     private fun installAdaptiveBitrate(h: StreamHub, bitrate: Int) {
         server?.bandwidthHint = bitrate
         statsKbps = bitrate / 1000
+        fullBps = bitrate
+        adaptive = null
         if (!audioOnly) LiveStats.video("${settings.resolution.short} ${settings.fps} fps ${codec.label}")
-        if (!settings.adaptiveQuality) return
-        h.congestionListener = AdaptiveBitrate.forCodec(codec, bitrate) { bps ->
+        if (settings.adaptiveQuality) {
+            val a = AdaptiveBitrate.forCodec(codec, bitrate) { bps ->
+                video?.setBitrate(bps)
+                statsKbps = bps / 1000
+                update { it.copy(bitrateKbps = bps / 1000) }
+            }
+            adaptive = a
+            h.congestionListener = a
+        }
+        if (autoLow.low) applyAutoLow()
+    }
+
+    /** Lower delay Auto: checked every 3 s while mirroring (see [AutoLowDelay]). */
+    private fun checkAutoLow() {
+        if (audioOnly || settings.lowDelayMode != LowDelayMode.AUTO || fullBps <= 0 || ended.get()) return
+        val snap = LiveStats.current()
+        val lag = snap.lagS?.takeIf { (snap.lagAgeS ?: Int.MAX_VALUE) <= 5 }
+        val stalled = stalledSinceCheck
+        stalledSinceCheck = false
+        val wifi = WifiNow.read(context)
+        val change = autoLow.check(System.currentTimeMillis(), lag, stalled, wifi?.weak == true) ?: return
+        journal(if (change.isEmpty()) "Lower delay Auto: back to full quality" else "Lower delay Auto: less data ($change)")
+        applyAutoLow()
+    }
+
+    private fun applyAutoLow() {
+        val bps = if (autoLow.low) AutoLowDelay.lowBps(fullBps) else fullBps
+        LiveStats.autoLow(autoLow.low)
+        val a = adaptive
+        if (a != null) {
+            a.setCap(bps)
+        } else {
             video?.setBitrate(bps)
             statsKbps = bps / 1000
             update { it.copy(bitrateKbps = bps / 1000) }
@@ -920,6 +960,7 @@ class CastSession(
 
     private fun handleMediaStatus(status: JSONObject) {
         val state = status.optString("playerState")
+        val previousState = lastPlayerState
         if (state.isNotEmpty() && state != lastPlayerState) {
             lastPlayerState = state
             val idle = status.optString("idleReason").takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""
@@ -937,7 +978,13 @@ class CastSession(
                 reloads = 0
                 update { it.copy(phase = CastPhase.LIVE) }
             }
-            "BUFFERING" -> update { it.copy(phase = if (playing) CastPhase.BUFFERING else it.phase) }
+            "BUFFERING" -> {
+                if (playing && state != previousState) {
+                    stalledSinceCheck = true
+                    LiveStats.stall()
+                }
+                update { it.copy(phase = if (playing) CastPhase.BUFFERING else it.phase) }
+            }
             "PAUSED" -> {
                 // A paused live stream would drift behind; just resume it.
                 val c = client

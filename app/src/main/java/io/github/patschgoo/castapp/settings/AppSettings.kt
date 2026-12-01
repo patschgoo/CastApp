@@ -105,9 +105,14 @@ data class CastSettings(
     val seekPreviews: Boolean = true,
     /** Lower the quality of converted videos by itself when the phone gets hot. */
     val heatGuard: Boolean = true,
-    /** Mirroring: at most 720p and 30 fps at about 60 % of the usual bitrate, for the least delay on a busy Wi-Fi. */
-    val lowDelay: Boolean = false,
+    /**
+     * Mirroring: ON = at most 720p and 30 fps at about 60 % of the usual bitrate, for the least delay on a busy
+     * Wi-Fi; AUTO = full settings, the bitrate goes down by itself while the TV stalls or falls behind.
+     */
+    val lowDelayMode: LowDelayMode = LowDelayMode.AUTO,
 ) {
+    val lowDelay: Boolean get() = lowDelayMode == LowDelayMode.ON
+
     /** The settings a mirroring session uses: with [lowDelay], capped at 720p and 30 fps. */
     fun forMirroring(): CastSettings =
         if (!lowDelay) this
@@ -135,6 +140,9 @@ data class CastSettings(
             return if (lowDelay) rate * 3 / 5 else rate
         }
 }
+
+/** Lower delay while mirroring: never, always, or by itself when the TV stalls or falls behind. */
+enum class LowDelayMode { OFF, ON, AUTO }
 
 /** Simple settings stored in SharedPreferences and exposed as a StateFlow for the UI. */
 class AppSettings(context: Context) {
@@ -164,7 +172,8 @@ class AppSettings(context: Context) {
             autoSubtitles = prefs.getBoolean("auto_subtitles", d.autoSubtitles),
             videoCodec = enumOr(prefs.getString("video_codec", null), d.videoCodec),
             microphone = prefs.getBoolean("microphone", d.microphone),
-            lowDelay = prefs.getBoolean("low_delay", d.lowDelay),
+            lowDelayMode = prefs.getString("low_delay_mode", null)?.let { v -> LowDelayMode.entries.firstOrNull { it.name == v } }
+                ?: if (prefs.getBoolean("low_delay", false)) LowDelayMode.ON else d.lowDelayMode,
             micLevel = prefs.getInt("mic_level", d.micLevel).coerceIn(0, 200),
             recentVideos = prefs.getBoolean("recent_videos", d.recentVideos),
             autoNext = prefs.getBoolean("auto_next", d.autoNext),
@@ -195,7 +204,7 @@ class AppSettings(context: Context) {
             putBoolean("auto_subtitles", s.autoSubtitles)
             putString("video_codec", s.videoCodec.name)
             putBoolean("microphone", s.microphone)
-            putBoolean("low_delay", s.lowDelay)
+            putString("low_delay_mode", s.lowDelayMode.name)
             putInt("mic_level", s.micLevel)
             putBoolean("recent_videos", s.recentVideos)
             putBoolean("auto_next", s.autoNext)

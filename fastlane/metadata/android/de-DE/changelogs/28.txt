@@ -1,0 +1,4 @@
+CastApp 4.9.8
+• Weniger Verzögerung: jetzt Aus / An / Automatisch. Automatisch (Standard) schickt von selbst weniger Daten, solange der Fernseher puffert, über 3 s hängt oder das 2,4-GHz-WLAN schwach ist; nach einer guten Minute wieder voll, ohne schwarzes Bild.
+• Im 2,4-GHz-WLAN schlägt die Cast-Karte dein 5-GHz-Netz vor.
+• Verbindungsbericht: WLAN-Kanal, Puffern und Wechsel.

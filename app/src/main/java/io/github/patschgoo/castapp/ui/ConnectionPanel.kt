@@ -3,7 +3,6 @@ package io.github.patschgoo.castapp.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.net.wifi.WifiManager
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,24 +33,8 @@ import io.github.patschgoo.castapp.service.CastState
 import io.github.patschgoo.castapp.settings.CastSettings
 import io.github.patschgoo.castapp.support.CastJournal
 import io.github.patschgoo.castapp.support.LiveStats
+import io.github.patschgoo.castapp.support.WifiNow
 import kotlinx.coroutines.delay
-
-/** The phone's Wi-Fi as Android reports it; null when not on Wi-Fi. */
-private data class WifiNow(val rssi: Int, val linkMbps: Int, val band: String)
-
-@Suppress("DEPRECATION")
-private fun wifiNow(context: Context): WifiNow? = try {
-    val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-    val info = wm?.connectionInfo
-    if (info == null || info.networkId == -1 && info.linkSpeed <= 0) {
-        null
-    } else {
-        val f = info.frequency
-        WifiNow(info.rssi, info.linkSpeed, if (f >= 5900) "6 GHz" else if (f >= 4900) "5 GHz" else if (f > 0) "2.4 GHz" else "?")
-    }
-} catch (_: Exception) {
-    null
-}
 
 /**
  * "Connection" on the casting card while mirroring: live numbers (how far behind the TV is, what is sent,
@@ -62,12 +45,12 @@ fun ConnectionDialog(state: CastState.Active, settings: CastSettings, onDismiss:
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     var stats by remember { mutableStateOf(LiveStats.current()) }
-    var wifi by remember { mutableStateOf(wifiNow(context)) }
+    var wifi by remember { mutableStateOf(WifiNow.read(context)) }
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (true) {
             stats = LiveStats.current()
-            wifi = wifiNow(context)
+            wifi = WifiNow.read(context)
             delay(1000)
         }
     }
@@ -101,6 +84,7 @@ fun ConnectionDialog(state: CastState.Active, settings: CastSettings, onDismiss:
                     Stat(stringResource(R.string.conn_backlog), stringResource(R.string.conn_backlog_value, last.backlogMs))
                 }
                 Stat(stringResource(R.string.conn_fixes), stringResource(R.string.conn_fixes_value, s.drops, s.catchUps, s.restarts))
+                if (s.autoLow) Text(stringResource(R.string.auto_low_now), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                 val w = wifi
                 Stat(
                     stringResource(R.string.conn_wifi),
@@ -142,6 +126,6 @@ private fun reportHeader(state: CastState.Active, settings: CastSettings, wifi: 
     "CastApp ${BuildConfig.VERSION_NAME}, ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
     "TV: ${state.device.kind}" + (state.device.model?.let { ", $it" } ?: "") + if (state.device.isCastAppTv) ", CastApp TV" else "",
     "Settings: ${settings.resolution.short} ${settings.fps} fps, bitrate ${if (settings.bitrateMbps == 0) "auto" else "${settings.bitrateMbps} Mbit/s"}, " +
-        "mode ${settings.streamMode}, codec ${settings.videoCodec}, adaptive ${settings.adaptiveQuality}, lower delay ${settings.lowDelay}",
-    "Phone Wi-Fi: " + (wifi?.let { "${it.rssi} dBm, link ${it.linkMbps} Mbit/s, ${it.band}" } ?: "not on Wi-Fi"),
+        "mode ${settings.streamMode}, codec ${settings.videoCodec}, adaptive ${settings.adaptiveQuality}, lower delay ${settings.lowDelayMode}",
+    "Phone Wi-Fi: " + (wifi?.describe() ?: "not on Wi-Fi"),
 )

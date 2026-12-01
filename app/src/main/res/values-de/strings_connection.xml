@@ -33,4 +33,12 @@
     <string name="conn_p_hls">%1$s, HLS</string>
     <string name="low_delay_title">Weniger Verzögerung</string>
     <string name="low_delay_summary">Spiegeln mit höchstens 720p und 30 fps und weniger Daten, damit ein volles WLAN mitkommt. Gilt beim nächsten Spiegeln.</string>
+    <string name="low_delay_off">Aus</string>
+    <string name="low_delay_on">An</string>
+    <string name="low_delay_auto">Automatisch</string>
+    <string name="low_delay_off_summary">Immer volle Qualität, auch wenn der Fernseher hinterherhängt.</string>
+    <string name="low_delay_auto_summary">Volle Qualität; weniger Daten von selbst, solange der Fernseher puffert oder hinterherhängt, nach einer guten Minute wieder voll.</string>
+    <string name="auto_low_now">Automatisch: gerade weniger Daten</string>
+    <string name="wifi_24_hint">Im 2,4-GHz-WLAN: Für weniger Verzögerung verbinde das Handy mit deinem 5-GHz-Netz.</string>
+    <string name="wifi_24_open">WLAN-Einstellungen</string>
 </resources>

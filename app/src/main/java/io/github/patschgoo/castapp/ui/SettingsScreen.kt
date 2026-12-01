@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.patschgoo.castapp.BuildConfig
 import io.github.patschgoo.castapp.R
 import io.github.patschgoo.castapp.settings.AppSettings
+import io.github.patschgoo.castapp.settings.LowDelayMode
 import io.github.patschgoo.castapp.settings.Resolution
 import io.github.patschgoo.castapp.settings.ConvertMode
 import io.github.patschgoo.castapp.settings.PictureMode
@@ -86,7 +87,7 @@ import androidx.compose.ui.unit.Dp
 import io.github.patschgoo.castapp.support.SupportSettingsSection
 import kotlinx.coroutines.delay
 
-private enum class SettingDialog { RESOLUTION, FPS, BITRATE, MODE, PORT, THEME, PICTURE, CONVERT, SLIDESHOW, RECEIVER, LANGUAGE }
+private enum class SettingDialog { RESOLUTION, FPS, BITRATE, MODE, PORT, THEME, PICTURE, CONVERT, SLIDESHOW, RECEIVER, LANGUAGE, LOW_DELAY }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -205,12 +206,9 @@ fun SettingsScreen(
                 }
                 anchor(SettingsSearch.CODEC) { VideoCodecSettingItem(s, settings) }
                 anchor(SettingsSearch.LOW_DELAY) {
-                    SwitchItem(
-                        title = stringResource(R.string.low_delay_title),
-                        summary = stringResource(R.string.low_delay_summary),
-                        checked = s.lowDelay,
-                        onChange = { c -> settings.update { it.copy(lowDelay = c) } },
-                    )
+                    SettingItem(stringResource(R.string.low_delay_title), lowDelayLabel(s.lowDelayMode) + " — " + lowDelayDescription(s.lowDelayMode)) {
+                        dialog = SettingDialog.LOW_DELAY
+                    }
                 }
                 anchor(SettingsSearch.ADAPTIVE) {
                     SwitchItem(
@@ -424,6 +422,14 @@ fun SettingsScreen(
             descriptions = StreamMode.entries.associateWith { it.description },
             selected = s.streamMode,
             onSelect = { m -> settings.update { it.copy(streamMode = m) } },
+            onDismiss = { dialog = null },
+        )
+        SettingDialog.LOW_DELAY -> ChoiceDialog(
+            title = stringResource(R.string.low_delay_title),
+            options = LowDelayMode.entries.map { it to lowDelayLabel(it) },
+            descriptions = LowDelayMode.entries.associateWith { lowDelayDescription(it) },
+            selected = s.lowDelayMode,
+            onSelect = { m -> settings.update { it.copy(lowDelayMode = m) } },
             onDismiss = { dialog = null },
         )
         SettingDialog.THEME -> ChoiceDialog(
@@ -753,3 +759,21 @@ private fun ReceiveOnPhoneItem() {
         onChange = { toggle(it) },
     )
 }
+
+@Composable
+private fun lowDelayLabel(mode: LowDelayMode): String = stringResource(
+    when (mode) {
+        LowDelayMode.OFF -> R.string.low_delay_off
+        LowDelayMode.ON -> R.string.low_delay_on
+        LowDelayMode.AUTO -> R.string.low_delay_auto
+    },
+)
+
+@Composable
+private fun lowDelayDescription(mode: LowDelayMode): String = stringResource(
+    when (mode) {
+        LowDelayMode.OFF -> R.string.low_delay_off_summary
+        LowDelayMode.ON -> R.string.low_delay_summary
+        LowDelayMode.AUTO -> R.string.low_delay_auto_summary
+    },
+)

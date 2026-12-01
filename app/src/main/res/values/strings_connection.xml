@@ -33,4 +33,12 @@
     <string name="conn_p_hls">%1$s, HLS</string>
     <string name="low_delay_title">Lower delay</string>
     <string name="low_delay_summary">Mirroring at most 720p and 30 fps with less data, so a busy Wi-Fi keeps up. Applies the next time you mirror.</string>
+    <string name="low_delay_off">Off</string>
+    <string name="low_delay_on">On</string>
+    <string name="low_delay_auto">Auto</string>
+    <string name="low_delay_off_summary">Always full quality, also when the TV falls behind.</string>
+    <string name="low_delay_auto_summary">Full quality; less data by itself while the TV stalls or falls behind, back after a good minute.</string>
+    <string name="auto_low_now">Auto: less data right now</string>
+    <string name="wifi_24_hint">On 2.4 GHz Wi-Fi: for less delay, switch the phone to your 5 GHz network.</string>
+    <string name="wifi_24_open">Wi-Fi settings</string>
 </resources>

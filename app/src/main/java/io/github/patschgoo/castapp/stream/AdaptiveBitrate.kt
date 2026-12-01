@@ -15,6 +15,21 @@ class AdaptiveBitrate(
     @Volatile var currentBps: Int = maxBps
         private set
 
+    /** Highest bitrate it may use right now (Lower delay Auto lowers it while the TV struggles). */
+    @Volatile var capBps: Int = maxBps
+        private set
+
+    /** Lowers or raises the ceiling; above the new ceiling it goes down at once, below it climbs back as usual. */
+    @Synchronized
+    fun setCap(bps: Int) {
+        capBps = bps.coerceIn(minBps, maxBps)
+        if (currentBps > capBps) {
+            currentBps = capBps
+            apply(capBps)
+        }
+        smoothSince = -1
+    }
+
     private var laggingSince = -1L
     private var smoothSince = -1L
     private var lastChange = 0L
@@ -31,7 +46,7 @@ class AdaptiveBitrate(
             lagUs < LAG_LOW_US -> {
                 laggingSince = -1
                 if (smoothSince < 0) smoothSince = now
-                if (currentBps < maxBps && now - smoothSince >= UP_AFTER_MS && now - lastChange >= UP_AFTER_MS) {
+                if (currentBps < capBps && now - smoothSince >= UP_AFTER_MS && now - lastChange >= UP_AFTER_MS) {
                     change(1.2, now)
                     smoothSince = now
                 }
@@ -51,7 +66,7 @@ class AdaptiveBitrate(
     }
 
     private fun change(factor: Double, now: Long) {
-        val next = (currentBps * factor).toInt().coerceIn(minBps, maxBps)
+        val next = (currentBps * factor).toInt().coerceIn(minBps, capBps)
         lastChange = now
         laggingSince = -1
         if (next == currentBps) return

@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.patschgoo.castapp.CastApp
 import io.github.patschgoo.castapp.R
+import io.github.patschgoo.castapp.support.WifiNow
 import io.github.patschgoo.castapp.discovery.CastDevice
 import io.github.patschgoo.castapp.discovery.DeviceEntry
 import io.github.patschgoo.castapp.service.CastController
@@ -532,6 +533,37 @@ private fun LiveControls(state: CastState.Active, actions: DevicesActions) {
 }
 
 /** Quality picker and subtitle helpers under the controls; the buttons wrap onto more lines so all are in sight. */
+/**
+ * Mirroring on 2.4 GHz: Android doesn't let an app pick the band, so a hint with a way to the Wi-Fi settings
+ * (the user's FRITZ!Box moved the phone between bands under one network name). Checked every 10 s.
+ */
+@Composable
+private fun SlowBandHint() {
+    val context = LocalContext.current
+    var on24 by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            on24 = WifiNow.read(context)?.band == "2.4 GHz"
+            kotlinx.coroutines.delay(10_000)
+        }
+    }
+    if (!on24) return
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.wifi_24_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = {
+            try {
+                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) {
+            }
+        }) { Text(stringResource(R.string.wifi_24_open)) }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExtrasRow(state: CastState.Active, actions: DevicesActions) {
@@ -541,6 +573,7 @@ private fun ExtrasRow(state: CastState.Active, actions: DevicesActions) {
     val findSubtitles = canFindSubtitles(state)
     if (!showQuality && !state.canCreateSubtitles && !writing && !mirroring && !findSubtitles && !state.device.video) return
     Column(Modifier.padding(top = 10.dp)) {
+        if (state.kind != CastKind.FILE) SlowBandHint()
         FlowRow(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

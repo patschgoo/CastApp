@@ -24,9 +24,9 @@ see: screenoff, castingcard
 3. While it runs, tap the highlighted button to stop, or the other one to switch between whole screen and one app.
 - The **Mirror screen** quick tile starts it from anywhere.
 - Delay or stutter: **Quality** on the casting card, or a CastApp TV for the lowest delay.
-- On a Chromecast the picture stays about a second behind: when it falls further behind, CastApp lets it play a little faster until it is about 2 seconds behind. A busy picture means more data; if your Chromecast keeps pausing to buffer, turn on **Settings → Lower delay**. Keep **Settings → Stream mode** on **Low latency**; **Compatible (HLS)** is a few seconds behind.
+- On a Chromecast the picture stays about a second behind: when it falls further behind, CastApp lets it play a little faster until it is about 2 seconds behind. A busy picture means more data; **Settings → Lower delay** on **Auto** (the default) sends less data by itself while the TV stalls or falls behind. Keep **Settings → Stream mode** on **Low latency**; **Compatible (HLS)** is a few seconds behind.
 - **Connection** on the casting card shows live how far behind the TV is, what is sent and the Wi-Fi; **Copy** puts the last minute on the clipboard to send to someone helping you.
-- Busy Wi-Fi: **Settings → Lower delay** mirrors at 720p and 30 fps with less data.
+- Busy Wi-Fi: **Settings → Lower delay → On** always mirrors at 720p and 30 fps with less data. On 2.4 GHz the casting card suggests your 5 GHz network; Android doesn't let apps pick the band, so connect the phone to it yourself (a separate 5 GHz network name on the router helps).
 
 ## screenoff | Casting with the screen off
 group: watching

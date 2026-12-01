@@ -35,6 +35,10 @@ object LiveStats {
         val drops: Int,
         val catchUps: Int,
         val restarts: Int,
+        /** Lower delay Auto has lowered the data right now; [autoLows]: how often it did. */
+        val autoLow: Boolean = false,
+        val autoLows: Int = 0,
+        val stalls: Int = 0,
     )
 
     private const val KEEP_SECONDS = 120
@@ -47,6 +51,9 @@ object LiveStats {
     private val maxBacklogUs = AtomicLong()
     private val catchUps = AtomicInteger()
     private val restarts = AtomicInteger()
+    private val autoLows = AtomicInteger()
+    private val stalls = AtomicInteger()
+    @Volatile private var autoLow = false
     @Volatile private var lagS: Double? = null
     @Volatile private var lagAtMs = 0L
     @Volatile private var startMs = 0L
@@ -60,7 +67,7 @@ object LiveStats {
     @Synchronized
     fun begin(nowMs: Long = System.currentTimeMillis()) {
         bytes.set(0); frames.set(0); drops.set(0); dropsTotal.set(0); maxBacklogUs.set(0)
-        catchUps.set(0); restarts.set(0)
+        catchUps.set(0); restarts.set(0); autoLows.set(0); stalls.set(0); autoLow = false
         lagS = null; lagAtMs = 0; startMs = nowMs; running = true
         player = ""; playerRes = 0; playerArg = ""; video = ""
         history.clear()
@@ -80,6 +87,9 @@ object LiveStats {
     fun lag(seconds: Double, nowMs: Long = System.currentTimeMillis()) { lagS = seconds; lagAtMs = nowMs }
     fun catchUp() { catchUps.incrementAndGet() }
     fun restart() { restarts.incrementAndGet() }
+    /** The TV paused to buffer while it was playing. */
+    fun stall() { if (running) stalls.incrementAndGet() }
+    fun autoLow(low: Boolean) { if (low && !autoLow) autoLows.incrementAndGet(); autoLow = low }
 
     /** Closes one second; [targetKbps]: the bitrate the encoder is set to. */
     @Synchronized
@@ -117,6 +127,9 @@ object LiveStats {
         drops = dropsTotal.get(),
         catchUps = catchUps.get(),
         restarts = restarts.get(),
+        autoLow = autoLow,
+        autoLows = autoLows.get(),
+        stalls = stalls.get(),
     )
 
     /**
@@ -134,7 +147,9 @@ object LiveStats {
             append("Running for ").append(s.seconds).append(" s")
             append(", skipped to catch up ").append(s.drops).append("x")
             append(", TV sped up ").append(s.catchUps).append("x")
-            append(", player started fresh ").append(s.restarts).append("x\n")
+            append(", player started fresh ").append(s.restarts).append("x")
+            append(", TV stalled ").append(s.stalls).append("x")
+            append(", Auto lowered ").append(s.autoLows).append("x").append(if (s.autoLow) " (lowered now)" else "").append('\n')
             append("TV behind phone: ").append(s.lagS?.let { "%.1f s".format(Locale.US, it) } ?: "not reported by this TV").append('\n')
             if (rows.isNotEmpty()) {
                 append("Averages (last ").append(rows.size).append(" s): sent ")

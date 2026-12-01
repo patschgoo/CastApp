@@ -46,7 +46,7 @@ class LiveStatsTest {
 
     @Test
     fun lowDelayCapsPictureAndBitrate() {
-        val s = CastSettings(resolution = Resolution.P1080, fps = 60, lowDelay = true).forMirroring()
+        val s = CastSettings(resolution = Resolution.P1080, fps = 60, lowDelayMode = io.github.patschgoo.castapp.settings.LowDelayMode.ON).forMirroring()
         assertEquals(Resolution.P720, s.resolution)
         assertEquals(30, s.fps)
         assertEquals(4_500_000 * 3 / 5, s.effectiveBitrate)
