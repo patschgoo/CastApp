@@ -26,7 +26,11 @@ object PartyRules {
         // e.g. "http://192.168.1.1#@example.com/" is the router, not example.com.
         if ('\\' in text) return LinkProblem.NOT_HTTP
         val uri = try { java.net.URI(text) } catch (_: Exception) { return LinkProblem.NOT_HTTP }
-        val host = uri.host?.lowercase() ?: return LinkProblem.NOT_HTTP
+        // A name the URI parser can't read as a host name (e.g. "0x7f.1") still counts as home when it looks like one.
+        val host = uri.host?.lowercase() ?: run {
+            val auth = uri.rawAuthority?.substringAfterLast('@')?.lowercase().orEmpty()
+            return if (auth.isNotEmpty() && isLocalHost(auth)) LinkProblem.LOCAL else LinkProblem.NOT_HTTP
+        }
         val bare = host.removePrefix("www.").removePrefix("m.")
         if (bare == "youtube.com" || bare == "youtu.be" || bare.endsWith(".youtube.com")) return LinkProblem.YOUTUBE
         if (isLocalHost(host)) return LinkProblem.LOCAL
