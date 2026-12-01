@@ -17,6 +17,17 @@ $p12 = Join-Path (Get-Location) 'castapp-release.p12'
 $b64 = Join-Path (Get-Location) 'castapp-release-base64.txt'
 $notes = Join-Path (Get-Location) 'castapp-release-KEEP-SAFE.txt'
 
+# Never inside a git folder (a later "git add" could take the key along).
+$dir = Get-Location
+while ($dir) {
+    if (Test-Path (Join-Path $dir '.git')) {
+        Write-Host "This folder is inside a git repository ($dir)." -ForegroundColor Yellow
+        Write-Host 'Run this from a folder outside any repository. Nothing was changed.'
+        exit 1
+    }
+    $dir = Split-Path $dir -Parent
+}
+
 if (Test-Path $p12) {
     Write-Host "There is already a key here: $p12" -ForegroundColor Yellow
     Write-Host 'Nothing was changed. Move or rename it first if you really want a new key.'
@@ -28,6 +39,8 @@ $chars = [char[]]'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
 $bytes = New-Object byte[] 32
 [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 $password = -join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
+# Handed to keytool/OpenSSL through the environment, not the command line (other programs can read that).
+$env:CASTAPP_NEW_KEY_PASSWORD = $password
 
 function Find-Tool($name, $candidates) {
     $cmd = Get-Command $name -ErrorAction SilentlyContinue
@@ -51,7 +64,7 @@ $dname = 'CN=CastApp, O=CastApp'
 if ($keytool) {
     Write-Host "Creating the key with keytool ($keytool) ..."
     & $keytool -genkeypair -v -storetype PKCS12 -keystore $p12 -alias $alias -keyalg RSA -keysize 4096 `
-        -validity 10000 -dname $dname -storepass $password -keypass $password | Out-Null
+        -validity 10000 -dname $dname -storepass:env CASTAPP_NEW_KEY_PASSWORD -keypass:env CASTAPP_NEW_KEY_PASSWORD | Out-Null
 } elseif ($openssl) {
     Write-Host "Creating the key with OpenSSL ($openssl) ..."
     $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("castapp-key-" + [guid]::NewGuid())
@@ -64,7 +77,7 @@ if ($keytool) {
         # -legacy is only understood by OpenSSL 3; older ones already write the compatible format.
         $legacy = @()
         if ((& $openssl version) -match '^OpenSSL 3') { $legacy = @('-legacy') }
-        & $openssl pkcs12 -export @legacy -inkey $key -in $cert -name $alias -out $p12 -passout "pass:$password"
+        & $openssl pkcs12 -export @legacy -inkey $key -in $cert -name $alias -out $p12 -passout env:CASTAPP_NEW_KEY_PASSWORD
         if ($LASTEXITCODE -ne 0) { throw 'OpenSSL could not write the key file.' }
     } finally {
         Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
@@ -74,6 +87,8 @@ if ($keytool) {
     Write-Host 'Install Git for Windows (https://git-scm.com) or Android Studio, then run this again.'
     exit 1
 }
+
+Remove-Item Env:CASTAPP_NEW_KEY_PASSWORD -ErrorAction SilentlyContinue
 
 [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($p12)) | Set-Content -NoNewline -Encoding ascii $b64
 

@@ -11,10 +11,10 @@ object PartyRules {
     const val MAX_SMALL_BODY = 16 * 1024
     const val MAX_NAME = 40
     const val MAX_TITLE = 120
-    /** Adds per guest name in a row before the host's queue is protected (no flooding). */
+    /** Adds per guest phone (its address, not the typed name) before the host's queue is protected (no flooding). */
     const val MAX_ITEMS_PER_GUEST = 50
 
-    enum class LinkProblem { NOT_HTTP, YOUTUBE, TOO_LONG }
+    enum class LinkProblem { NOT_HTTP, YOUTUBE, TOO_LONG, LOCAL }
 
     /** Why a link can't go in the queue, or null when it can. */
     fun linkProblem(url: String): LinkProblem? {
@@ -23,7 +23,34 @@ object PartyRules {
         if (!lower.startsWith("http://") && !lower.startsWith("https://")) return LinkProblem.NOT_HTTP
         val host = lower.substringAfter("://").substringBefore('/').substringBefore(':').removePrefix("www.").removePrefix("m.")
         if (host == "youtube.com" || host == "youtu.be" || host.endsWith(".youtube.com")) return LinkProblem.YOUTUBE
+        if (isLocalHost(lower.substringAfter("://").substringBefore('/').substringBefore('?').substringAfterLast('@'))) return LinkProblem.LOCAL
         return null
+    }
+
+    /**
+     * Whether [authority] (host with an optional port) names the phone itself or the home network: guests may
+     * only add links from the Internet, so the page can't make the host's phone fetch the router, the TV or
+     * another device at home. Names are checked as written (a public name that points home is not looked up).
+     */
+    fun isLocalHost(authority: String): Boolean {
+        val a = authority.lowercase().trim()
+        val host = if (a.startsWith("[")) a.substringAfter('[').substringBefore(']') else a.substringBeforeLast(':').takeIf { a.count { it == ':' } == 1 } ?: a
+        if (host.isEmpty() || host == "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+            host.endsWith(".lan") || host.endsWith(".home") || host.endsWith(".fritz.box") || host.endsWith(".internal") ||
+            !host.contains('.') && !host.contains(':')) return true
+        if (host.contains(':')) {
+            return host == "::" || host == "::1" || host.startsWith("fe80") || host.startsWith("fc") || host.startsWith("fd") ||
+                host.startsWith("::ffff:")
+        }
+        val parts = host.split('.')
+        if (parts.size == 4 && parts.all { it.isNotEmpty() && it.all(Char::isDigit) }) {
+            val n = parts.map { it.toIntOrNull() ?: return true }
+            if (n.any { it > 255 }) return true
+            return n[0] == 0 || n[0] == 10 || n[0] == 127 || (n[0] == 169 && n[1] == 254) || (n[0] == 172 && n[1] in 16..31) ||
+                (n[0] == 192 && n[1] == 168) || (n[0] == 100 && n[1] in 64..127) || n[0] >= 224
+        }
+        // Numbers written another way (one big number, hex, octal) are refused rather than guessed.
+        return parts.last().all { it.isDigit() } || host.startsWith("0x") || parts.any { it.startsWith("0x") }
     }
 
     /** A guest's name as shown next to what they added: printable, trimmed, short; "Guest" when empty. */
@@ -44,9 +71,9 @@ object PartyRules {
         return cleaned.ifEmpty { "video" }
     }
 
-    /** Whether an upload of [length] bytes fits, with [freeBytes] free on the phone. */
-    fun uploadFits(length: Long, freeBytes: Long): Boolean =
-        length in 1..MAX_UPLOAD_BYTES && freeBytes - length >= KEEP_FREE_BYTES
+    /** Whether an upload of [length] bytes fits, with [freeBytes] free on the phone and [reserved] bytes still arriving. */
+    fun uploadFits(length: Long, freeBytes: Long, reserved: Long = 0): Boolean =
+        length in 1..MAX_UPLOAD_BYTES && freeBytes - reserved - length >= KEEP_FREE_BYTES
 
     /** A small JSON body, or null when it isn't one. */
     fun json(text: String): JSONObject? = try { JSONObject(text) } catch (_: Exception) { null }

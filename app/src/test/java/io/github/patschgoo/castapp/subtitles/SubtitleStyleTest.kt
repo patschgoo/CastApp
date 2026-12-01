@@ -79,4 +79,14 @@ class SubtitleStyleTest {
         assertEquals("SERIF", s.toCastJson().getString("fontGenericFamily"))
         assertEquals("SANS_SERIF", SubtitleStyle().toCastJson().getString("fontGenericFamily"))
     }
+
+    @Test
+    fun onlyTheGivenPartsChangeTheTvsOwnLook() {
+        val p = SubtitleStyle.decodePartial("pos=raised")!!
+        assertEquals(SubtitlePosition.entries.first { it.key == "raised" }, p.position)
+        assertNull(p.background)
+        assertNull(p.size)
+        assertNull(SubtitleStyle.decodePartial("x=1"))
+        assertNull(SubtitleStyle.decodePartial(""))
+    }
 }

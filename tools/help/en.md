@@ -107,7 +107,8 @@ see: several, extras
 4. With **Guests may use the remote** on, they can pause, skip and pick what plays next.
 5. A friend with CastApp open on their phone taps **My turn** on the page to take the TV over. With the remote allowed they just say yes in their CastApp; otherwise you're asked first.
 - Works with every TV CastApp casts to, also without CastApp on the TV.
-- YouTube links can't go in the list; cast those from your phone.
+- YouTube links and links to devices at home (router, TV, NAS) can't go in the list; cast those from your phone.
+- Each friend's phone sends one file at a time and can add up to 50 videos.
 - Videos sent by guests are deleted from your phone when the cast ends.
 
 ## plex | Plex and Jellyfin

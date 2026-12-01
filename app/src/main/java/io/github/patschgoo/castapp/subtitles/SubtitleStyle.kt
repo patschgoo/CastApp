@@ -58,12 +58,38 @@ data class SubtitleStyle(
         (if (font != SubtitleFont.SANS) ";font=" + font.key else "")
 
     companion object {
-        private const val BOX_ARGB = 0xB3000000.toInt()
+        const val BOX_ARGB = 0xB3000000.toInt()
 
         /** Cast wants #RRGGBBAA. */
         fun castColor(argb: Int): String {
             val a = (argb ushr 24) and 0xFF
             return "#%06X%02X".format(java.util.Locale.ROOT, argb and 0xFFFFFF, a)
+        }
+
+        /**
+         * Only the parts the sender named (final review #10): AniBox sends e.g. just "pos=raised"; the parts it
+         * leaves out keep the TV's own caption look instead of becoming white text in a black box.
+         */
+        data class Partial(
+            val size: SubtitleSize? = null,
+            val color: SubtitleColor? = null,
+            val background: SubtitleBackground? = null,
+            val position: SubtitlePosition? = null,
+            val font: SubtitleFont? = null,
+        )
+
+        fun decodePartial(text: String?): Partial? {
+            if (text.isNullOrBlank()) return null
+            val parts = text.split(';').mapNotNull { p -> p.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0].trim() to it[1].trim() } }.toMap()
+            if (parts.isEmpty()) return null
+            val p = Partial(
+                size = parts["size"]?.toFloatOrNull()?.let { s -> SubtitleSize.entries.minByOrNull { kotlin.math.abs(it.scale - s) } },
+                color = parts["fg"]?.toIntOrNull(16)?.let { rgb -> SubtitleColor.entries.firstOrNull { it.rgb == rgb } },
+                background = SubtitleBackground.entries.firstOrNull { it.name.equals(parts["bg"], ignoreCase = true) },
+                position = SubtitlePosition.entries.firstOrNull { it.key.equals(parts["pos"], ignoreCase = true) },
+                font = SubtitleFont.entries.firstOrNull { it.key.equals(parts["font"], ignoreCase = true) },
+            )
+            return if (p == Partial()) null else p
         }
 
         fun decode(text: String?): SubtitleStyle? {

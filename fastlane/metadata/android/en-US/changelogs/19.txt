@@ -1,0 +1,6 @@
+CastApp 4.8.2
+• Fixes from the final review.
+• A video that ended is no longer counted twice, and a TV that stops after the end no longer shows an error.
+• CastApp TV keeps your own subtitle look and changes only what AniBox or the phone sets (for example only the position).
+• Party: links to devices at home can't be added, the limit counts per phone instead of per name, and each phone sends one file at a time.
+• Making a signing key keeps the password out of the command line and the key out of Git.

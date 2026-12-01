@@ -195,6 +195,9 @@ class MediaCastSession(
     /** The item whose AC-3 / E-AC-3 sound is converted for a Chromecast ([PlaybackChecks.castSoundFirst]), and that codec. */
     @Volatile private var castSoundConverted: Pair<String, String>? = null
     @Volatile private var started = false
+    /** This item's end was handled (watched, reports, next or waiting): the TV's later statuses for it (a
+     *  Chromecast repeats FINISHED, a DLNA TV reads as an error once it sat stopped) change nothing. */
+    @Volatile private var endHandled = false
     @Volatile private var subtitlesOn = true
     /** The item whose subtitles are burned into the converted picture now (Chromecasts), and the choice's key. */
     @Volatile private var burning: Pair<String, String>? = null
@@ -1044,6 +1047,7 @@ class MediaCastSession(
         // A fresh start of the item: what the TV said about it last time is old.
         if (onlyFrom == null) tvReason = null
         started = false
+        endHandled = false
         CastController.update(this) {
             baseState(CastPhase.BUFFERING).copy(
                 volume = volume?.toFloat(),
@@ -2017,10 +2021,14 @@ class MediaCastSession(
         val now = SystemClock.elapsedRealtime()
         val waiter = outcome
         when (status.state) {
-            PlayState.PLAYING -> { waiter?.complete(true); update { it.copy(phase = CastPhase.LIVE, paused = false) } }
+            PlayState.PLAYING -> {
+                // played again from earlier on (a seek back after the end): its end counts again
+                if (endHandled && status.positionMs != null && status.durationMs != null && status.positionMs < status.durationMs - 30_000) endHandled = false
+                waiter?.complete(true); update { it.copy(phase = CastPhase.LIVE, paused = false) }
+            }
             PlayState.PAUSED -> { waiter?.complete(true); update { it.copy(phase = CastPhase.LIVE, paused = true) } }
             PlayState.BUFFERING -> update { it.copy(phase = if (it.converting && !started) CastPhase.CONVERTING else CastPhase.BUFFERING) }
-            PlayState.ERROR -> {
+            PlayState.ERROR -> if (endHandled) Unit else {
                 status.reason?.let { why ->
                     Log.i(TAG, "${current.title}: the TV says: $why")
                     tvReason = current.uri to why
@@ -2028,7 +2036,8 @@ class MediaCastSession(
                 if (waiter != null) waiter.complete(false)
                 else if (started && current.type != MediaType.PHOTO) scope.launch { recoverFromError() }
             }
-            PlayState.FINISHED -> if (started && current.type != MediaType.PHOTO && waiter == null) {
+            PlayState.FINISHED -> if (started && current.type != MediaType.PHOTO && waiter == null && !endHandled) {
+                if (!current.live) endHandled = true
                 if (!current.live) {
                     val duration = (CastController.state.value as? CastState.Active)?.durationMs ?: 0
                     history.markFinished(current, duration)
@@ -2052,7 +2061,7 @@ class MediaCastSession(
                     else -> finish(Txt.s(R.string.err_finished))
                 }
             }
-            PlayState.STOPPED -> if (started && waiter == null && !reconnecting) primaryFailed(Txt.s(R.string.err_playback_stopped_tv))
+            PlayState.STOPPED -> if (started && waiter == null && !reconnecting && !endHandled) primaryFailed(Txt.s(R.string.err_playback_stopped_tv))
             PlayState.IDLE -> Unit
         }
         // The first screen is the reference of the shared timeline.

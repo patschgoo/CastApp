@@ -78,7 +78,13 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.8.1)
+## State (version 4.8.2)
+
+4.8.2 (2026-12-01): fixes from the final review (https://claude.ai/artifact/FgKDJybHpFi1G5QGjpG21j): an item's end is handled once
+(`MediaCastSession.endHandled`: repeated FINISHED, later STOPPED/ERROR ignored), CastApp TV applies only the given parts of
+`castapp:substyle` over the TV's own caption style (`SubtitleStyle.decodePartial`), party links to home addresses refused
+(`PartyRules.isLocalHost`), per-guest limit by address, one upload per phone and bytes still arriving reserved;
+`tools/make-signing-key.ps1` passes the password via an environment variable and refuses inside a git folder.
 
 4.8.1 (2026-11-30): APK names carry the version (user's wish): releases hold `CastApp-<v>.apk` and `CastApp-wear-<v>.apk`
 and, for the Downloader link `releases/latest/download/CastApp.apk` and the update check of 4.8.0 and older, the same

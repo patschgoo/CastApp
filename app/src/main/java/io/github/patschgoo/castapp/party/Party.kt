@@ -52,7 +52,11 @@ object Party {
     private var server: PartyServer? = null
     @Volatile private var allowControl = true
     private val addedBy = ConcurrentHashMap<Long, String>()
+    /** Adds per guest phone (address), so a new name doesn't reset the limit. */
     private val perGuest = ConcurrentHashMap<String, Int>()
+    /** Guest phones sending a file right now (one each) and the bytes still arriving, so parallel uploads can't fill the phone. */
+    private val uploading = ConcurrentHashMap.newKeySet<String>()
+    private val reserved = java.util.concurrent.atomic.AtomicLong(0)
 
     /** Starts the party page; false when the phone has no Wi-Fi address to offer. */
     @Synchronized
@@ -79,6 +83,7 @@ object Party {
         _info.value = null
         addedBy.clear()
         perGuest.clear()
+        uploading.clear()
     }
 
     /** The cast ended: the party ends and the uploaded videos go. */
@@ -97,13 +102,13 @@ object Party {
 
     internal fun uploadsDir(context: Context) = File(context.cacheDir, "party")
 
-    private fun noteAdded(ids: List<Long>, guest: String) {
+    private fun noteAdded(ids: List<Long>, guest: String, from: String) {
         ids.forEach { addedBy[it] = guest }
-        perGuest.merge(guest, ids.size, Int::plus)
+        perGuest.merge(from, ids.size, Int::plus)
         _info.value = _info.value?.copy(guests = perGuest.size, added = addedBy.size)
     }
 
-    private fun mayAdd(guest: String) = (perGuest[guest] ?: 0) < PartyRules.MAX_ITEMS_PER_GUEST
+    private fun mayAdd(from: String) = (perGuest[from] ?: 0) < PartyRules.MAX_ITEMS_PER_GUEST
 
     private class PartyServer(private val context: Context) : TokenHttpServer(PORT, "party") {
         override val acceptsPost = true
@@ -114,8 +119,8 @@ object Party {
             when (subPath.trimEnd('/')) {
                 "", "index.html" -> serveBytes(out, PartyPage.html().toByteArray(), "text/html; charset=utf-8", request.isHead)
                 "state" -> json(out, state())
-                "add" -> json(out, add(request))
-                "upload" -> json(out, upload(request))
+                "add" -> json(out, add(request, socket.inetAddress?.hostAddress.orEmpty()))
+                "upload" -> json(out, upload(request, socket.inetAddress?.hostAddress.orEmpty()))
                 "control" -> json(out, control(request))
                 "turn" -> json(out, turn(request, socket.inetAddress))
                 else -> notFound(out)
@@ -167,35 +172,43 @@ object Party {
             return o
         }
 
-        private fun add(request: TokenHttpServer.Request): JSONObject {
+        private fun add(request: TokenHttpServer.Request, from: String): JSONObject {
             val body = smallBody(request) ?: return error("bad_request")
             val session = PlaybackHub.session ?: return error("not_casting")
             val url = body.optString("url").trim()
             when (PartyRules.linkProblem(url)) {
                 PartyRules.LinkProblem.YOUTUBE -> return error("youtube")
+                PartyRules.LinkProblem.LOCAL -> return error("local_link")
                 PartyRules.LinkProblem.NOT_HTTP, PartyRules.LinkProblem.TOO_LONG -> return error("bad_link")
                 null -> {}
             }
             val guest = PartyRules.cleanName(body.optString("name"))
-            if (!mayAdd(guest)) return error("too_many")
+            if (!mayAdd(from)) return error("too_many")
             val mime = MediaItem.mimeForUrl(url).takeIf { it.startsWith("video/") || it.startsWith("audio/") || it.contains("mpegurl") }
                 ?: "video/mp4"
             val item = MediaItem(PartyRules.cleanTitle(body.optString("title"), url), url, mime)
-            noteAdded(session.queueAdd(listOf(item)), guest)
+            noteAdded(session.queueAdd(listOf(item)), guest, from)
             return ok
         }
 
-        private fun upload(request: TokenHttpServer.Request): JSONObject {
+        private fun upload(request: TokenHttpServer.Request, from: String): JSONObject {
             val session = PlaybackHub.session ?: return error("not_casting")
             val body = request.body ?: return error("bad_request")
             val name = PartyRules.safeFileName(decode(request.headers["x-file-name"]))
             if (!NetworkSources.isMediaName(name)) return error("not_media")
             val guest = PartyRules.cleanName(decode(request.headers["x-guest"]))
-            if (!mayAdd(guest)) return error("too_many")
+            if (!mayAdd(from)) return error("too_many")
             val dir = uploadsDir(context).apply { mkdirs() }
             val length = request.contentLength
-            if (!PartyRules.uploadFits(length, StatFs(dir.path).availableBytes)) return error("too_big")
+            if (!uploading.add(from)) return error("one_at_a_time")
             val file = File(dir, "${System.currentTimeMillis()}-$name")
+            synchronized(reserved) {
+                if (!PartyRules.uploadFits(length, StatFs(dir.path).availableBytes, reserved.get())) {
+                    uploading.remove(from)
+                    return error("too_big")
+                }
+                reserved.addAndGet(length)
+            }
             try {
                 file.outputStream().buffered().use { sink ->
                     val buf = ByteArray(64 * 1024)
@@ -210,9 +223,12 @@ object Party {
             } catch (e: IOException) {
                 file.delete()
                 return error("upload_failed")
+            } finally {
+                reserved.addAndGet(-length)
+                uploading.remove(from)
             }
             val item = MediaItem(PartyRules.cleanTitle(decode(request.headers["x-title"]), name), Uri.fromFile(file).toString(), MediaItem.mimeForName(name))
-            noteAdded(session.queueAdd(listOf(item)), guest)
+            noteAdded(session.queueAdd(listOf(item)), guest, from)
             return ok
         }
 

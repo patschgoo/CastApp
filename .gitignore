@@ -20,3 +20,7 @@ local.properties
 castapp-release*
 *.p12
 *.jks
+
+# Signing key texts made by tools/make-signing-key.ps1
+castapp-release-base64.txt
+castapp-release-KEEP-SAFE.txt

@@ -198,16 +198,16 @@ body.glance-only section.block:not(#glance) { display: none; }
     <p class="lead">CastApp is the Android app that sends your phone's screen, its videos, music and photos, network folders, Plex and Jellyfin, TV channels and web videos to the TVs and speakers in your home, and works as their remote. The same app on a Fire TV, Shield or Android TV box becomes <b>CastApp TV</b>, a receiver with lower delay and extras. No ads, no tracking, no account.</p>
     <div class="castbar" role="group" aria-label="Versions">
       <span class="cb-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="cb-stroke" d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6M2 12a8 8 0 0 1 8 8M2 16a4 4 0 0 1 4 4M2 20h.01"/></svg></span>
-      <span class="cb-item"><span class="cb-label">Released</span><span class="cb-value">4.8.1 <span>GitHub release v4.8.1, 30 Nov 2026 (APK names carry the version, N9); 4.8.0: party queue, skip intro, two subtitle languages, even loudness, seek previews, slideshow music, heat guard; 4.7.0: subtitles burned in for Chromecasts)</span></span></span>
+      <span class="cb-item"><span class="cb-label">Released</span><span class="cb-value">4.8.2 <span>GitHub release v4.8.2, 1 Dec 2026 (fixes from the final review: end counted once, TV keeps its own subtitle look, safer party); 4.8.1: APK names carry the version, N9; 4.8.0: party queue, skip intro, two subtitle languages, even loudness, seek previews, slideshow music, heat guard; 4.7.0: subtitles burned in for Chromecasts)</span></span></span>
       <span class="cb-item"><span class="cb-label">Next</span><span class="cb-value">4.8.2 <span>nothing merged yet</span></span></span>
     </div>
     <div class="facts">
-      <span>Last updated: <b>2026-11-30</b>, matching CastApp main at <b>release v4.8.1</b> (versioned APK names N9; 4.8.0: party queue with My turn I7, skip intro E8, next on/off E9, even loudness E10, seek previews E11, two subtitle languages F10, slideshow music C9, heat guard G5; 4.7.0: subtitles burned in F9)</span>
+      <span>Last updated: <b>2026-12-01</b>, matching CastApp main at <b>release v4.8.2</b> (final-review fixes in I7, F-subtitle look and the end of an item; versioned APK names N9; 4.8.0: party queue with My turn I7, skip intro E8, next on/off E9, even loudness E10, seek previews E11, two subtitle languages F10, slideshow music C9, heat guard G5; 4.7.0: subtitles burned in F9)</span>
       <span>Feature IDs like <b>H9</b> are stable: use them when you add to or check this page.</span>
       <span>Kept current: source <code>docs/feature-map.html</code> in the CastApp repository.</span>
     </div>
     <div class="legend">
-      <span class="item"><span class="pill s-ok">Released</span><span>in 4.8.1 or earlier (the card says which version)</span></span>
+      <span class="item"><span class="pill s-ok">Released</span><span>in 4.8.2 or earlier (the card says which version)</span></span>
       <span class="item"><span class="pill s-new">Ready for 4.8.2</span><span>merged on main, not released yet</span></span>
       <span class="item"><span class="pill s-later">Later</span><span>planned, not started</span></span>
       <span class="item"><span class="pill s-no">Not in CastApp</span><span>on purpose; another app does it</span></span>
@@ -344,7 +344,7 @@ body.glance-only section.block:not(#glance) { display: none; }
   <div class="filters" role="group" aria-label="Show features by status">
     <button type="button" data-f="all" aria-pressed="true">All</button>
     <button type="button" data-f="ok" aria-pressed="false">Released</button>
-    <button type="button" data-f="new" aria-pressed="false">Ready for 4.8.1</button>
+    <button type="button" data-f="new" aria-pressed="false">Ready for 4.8.2</button>
     <button type="button" data-f="later" aria-pressed="false">Later</button>
     <button type="button" data-f="no" aria-pressed="false">Not in CastApp</button>
     <span class="count" id="fcount" aria-live="polite"></span>
@@ -761,7 +761,8 @@ body.glance-only section.block:not(#glance) { display: none; }
     <article class="f" id="I7" data-s="ok"><div class="top"><div><div class="id">I7</div><h3>Party queue with a shared remote</h3></div><span class="pill s-ok">Released in 4.8.0</span></div>
       <p>Party on the casting card shows a QR code. Friends on the same Wi-Fi open a page in their browser (no app): they add links to video files or send a video from their phone, see who added what, and with the host's OK pause, skip and play something from the list now. Works with every TV CastApp casts to. <b>My turn</b> on the page hands the TV to the guest's own phone when CastApp is open there (hand-over offer straight away when guests may use the remote, else the host is asked like with "Ask to cast"; found among the CastApp devices or at the usual peer port). Its own server, home network only, behind a random token; YouTube links are refused; uploads up to 8 GB while 1 GB stays free, deleted when the cast ends.</p>
       <div class="links"><a href="#E9">E9</a><a href="#I1">I1</a><a href="#C9">C9</a></div>
-      <div class="files">party/Party.kt (turn) · multi/Peers.kt (turnFor) · party/PartyRules.kt · party/PartyPage.kt · ui/PartyUi.kt</div><div class="ver">4.8.0</div></article>
+      <p><b>4.8.2:</b> links to the home network (private addresses, localhost, .local, single names) are refused, the 50-video limit counts per guest phone (address) instead of the typed name, and each phone sends one file at a time; files still arriving count against the free space.</p>
+      <div class="files">party/Party.kt (turn) · multi/Peers.kt (turnFor) · party/PartyRules.kt · party/PartyPage.kt · ui/PartyUi.kt</div><div class="ver">4.8.0 · safer 4.8.2</div></article>
   </div></div>
 
   <!-- J: internet TV -->
@@ -1205,7 +1206,7 @@ body.glance-only section.block:not(#glance) { display: none; }
 
 (function () {
   var box = document.getElementById("glanceList");
-  var label = { ok: "Released", "new": "Ready for 4.8.1", later: "Later", no: "Not in CastApp", dec: "Your decision" };
+  var label = { ok: "Released", "new": "Ready for 4.8.2", later: "Later", no: "Not in CastApp", dec: "Your decision" };
   function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
   var html = "";
   document.querySelectorAll("#features .area").forEach(function (area) {

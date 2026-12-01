@@ -445,7 +445,7 @@ class TvPlayerActivity : ComponentActivity() {
             )
         }
         player.trackSelectionParameters = trackParameters(player.trackSelectionParameters, subtitles, TrackHint.decode(media.audioTrack))
-        applySubtitleStyle(io.github.patschgoo.castapp.subtitles.SubtitleStyle.decode(media.subtitleStyle))
+        applySubtitleStyle(io.github.patschgoo.castapp.subtitles.SubtitleStyle.decodePartial(media.subtitleStyle))
         // On a TV the title of a song is part of the controls' screen (it moves, for OLED screens).
         if (media.kind == TvMediaKind.AUDIO && !tv) {
             infoView.text = getString(io.github.patschgoo.castapp.R.string.tv_now_playing_audio, media.title)
@@ -460,30 +460,39 @@ class TvPlayerActivity : ComponentActivity() {
         publishUi()
     }
 
-    /** The subtitle look chosen on the phone or in AniBox (size, colour, background, position, font); the TV's own when none came. */
-    private fun applySubtitleStyle(style: io.github.patschgoo.castapp.subtitles.SubtitleStyle?) {
+    /**
+     * The subtitle look chosen on the phone or in AniBox (size, colour, background, position, font); the TV's own when
+     * none came. Only the parts the sender named change; the rest stays the TV's own caption look.
+     */
+    private fun applySubtitleStyle(style: io.github.patschgoo.castapp.subtitles.SubtitleStyle.Companion.Partial?) {
         val view = playerView.subtitleView ?: return
-        if (style == null) {
-            view.setUserDefaultStyle()
-            view.setUserDefaultTextSize()
-            view.setBottomPaddingFraction(SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION)
-            return
-        }
-        val edge = if (style.background == io.github.patschgoo.castapp.subtitles.SubtitleBackground.SHADOW) {
-            CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
-        } else {
-            CaptionStyleCompat.EDGE_TYPE_NONE
+        view.setUserDefaultStyle()
+        view.setUserDefaultTextSize()
+        view.setBottomPaddingFraction(SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION)
+        if (style == null) return
+        val user = (getSystemService(CAPTIONING_SERVICE) as? android.view.accessibility.CaptioningManager)
+            ?.takeIf { it.isEnabled }?.let { CaptionStyleCompat.createFromCaptionStyle(it.userStyle) } ?: CaptionStyleCompat.DEFAULT
+        val fg = style.color?.let { (0xFF shl 24) or it.rgb } ?: user.foregroundColor
+        val bg = when (style.background) { null -> user.backgroundColor; io.github.patschgoo.castapp.subtitles.SubtitleBackground.BOX -> io.github.patschgoo.castapp.subtitles.SubtitleStyle.BOX_ARGB; else -> Color.TRANSPARENT }
+        val edge = when (style.background) {
+            null -> user.edgeType
+            io.github.patschgoo.castapp.subtitles.SubtitleBackground.SHADOW -> CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
+            else -> CaptionStyleCompat.EDGE_TYPE_NONE
         }
         val typeface = when (style.font) {
+            null -> user.typeface
             io.github.patschgoo.castapp.subtitles.SubtitleFont.SANS -> null
             io.github.patschgoo.castapp.subtitles.SubtitleFont.SERIF -> android.graphics.Typeface.SERIF
             io.github.patschgoo.castapp.subtitles.SubtitleFont.MONO -> android.graphics.Typeface.MONOSPACE
             io.github.patschgoo.castapp.subtitles.SubtitleFont.CASUAL -> android.graphics.Typeface.create("casual", android.graphics.Typeface.NORMAL)
         }
-        view.setStyle(CaptionStyleCompat(style.foregroundArgb, style.backgroundArgb, Color.TRANSPARENT, edge, Color.BLACK, typeface))
-        view.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * style.size.scale)
+        if (style.color != null || style.background != null || style.font != null) {
+            view.setStyle(CaptionStyleCompat(fg, bg, if (style.background == null) user.windowColor else Color.TRANSPARENT, edge,
+                if (style.background == null) user.edgeColor else Color.BLACK, typeface))
+        }
+        style.size?.let { view.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * it.scale) }
         // Only moves subtitles without a place of their own (styled ASS lines keep theirs).
-        view.setBottomPaddingFraction(style.position.lift)
+        style.position?.let { view.setBottomPaddingFraction(it.lift) }
     }
 
     fun resume() {

@@ -22,6 +22,26 @@ class PartyRulesTest {
     }
 
     @Test
+    fun linksToTheHomeNetworkAreRefused() {
+        for (u in listOf("http://192.168.178.1/", "http://10.0.0.5:8080/a.mp4", "http://127.0.0.1/x", "http://localhost/x",
+                "http://[::1]/x", "http://[fd00::1]/x", "http://169.254.1.1/", "http://172.20.0.1/", "http://100.64.0.7/",
+                "http://fritz.box/", "http://shield.local/x.mp4", "http://router/", "http://2130706433/", "http://0x7f.1/",
+                "http://user@192.168.0.2/x")) {
+            assertEquals(u, PartyRules.LinkProblem.LOCAL, PartyRules.linkProblem(u))
+        }
+        for (u in listOf("https://example.org/film.mp4", "http://203.0.113.9/v.mp4", "https://cdn.example.com:8443/v.m3u8", "http://172.32.0.1/")) {
+            assertNull(u, PartyRules.linkProblem(u))
+        }
+    }
+
+    @Test
+    fun uploadsStillArrivingCountAgainstTheFreeSpace() {
+        val gb = 1024L * 1024 * 1024
+        assertTrue(PartyRules.uploadFits(2 * gb, 10 * gb, 0))
+        assertFalse(PartyRules.uploadFits(2 * gb, 10 * gb, 8 * gb))
+    }
+
+    @Test
     fun namesTitlesAndFileNamesAreCleaned() {
         assertEquals("Guest", PartyRules.cleanName("  "))
         assertEquals("Anna", PartyRules.cleanName(" Anna\u0007 "))

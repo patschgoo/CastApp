@@ -1,0 +1,6 @@
+CastApp 4.8.2
+• Korrekturen aus der letzten Prüfung.
+• Ein zu Ende gespieltes Video zählt nicht mehr doppelt, und ein Fernseher, der nach dem Ende stoppt, zeigt keinen Fehler mehr.
+• CastApp TV behält deinen eigenen Untertitel-Stil und ändert nur, was AniBox oder das Handy festlegt (zum Beispiel nur die Position).
+• Party: Links zu Geräten zu Hause gehen nicht, die Grenze zählt pro Handy statt pro Name, und jedes Handy schickt eine Datei nach der anderen.
+• Beim Erstellen eines Signaturschlüssels bleibt das Passwort aus der Befehlszeile und der Schlüssel aus Git.
