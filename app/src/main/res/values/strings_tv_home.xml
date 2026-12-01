@@ -36,4 +36,6 @@
     <string name="tv_detail_sound">Sound: %1$s</string>
     <string name="tv_row_frame_rate">Match the video\'s frame rate</string>
     <string name="tv_row_frame_rate_hint">The TV switches to 24 Hz for films and anime, so pans don\'t judder. Some TVs go black for a second while they switch.</string>
+    <string name="tv_row_update">Look for an update</string>
+    <string name="tv_row_update_hint">Asks GitHub for a newer CastApp and installs it after you say yes. Nothing about you is sent.</string>
 </resources>

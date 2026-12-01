@@ -32,6 +32,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import io.github.patschgoo.castapp.support.UpdateDialog
+import io.github.patschgoo.castapp.support.Updates
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -210,6 +212,12 @@ internal fun TvHome(capabilities: Map<String, Any>? = null) {
                     }
                     TvRow(stringResource(R.string.tv_row_plays), value = playsSummary(caps)) { panel = HomePanel.PLAYS }
                     TvRow(stringResource(R.string.tv_how_title)) { panel = HomePanel.HOW }
+                    // By hand only: the TV never looks for updates by itself.
+                    TvRow(
+                        stringResource(R.string.tv_row_update),
+                        value = stringResource(R.string.tv_version, BuildConfig.VERSION_NAME),
+                        hint = stringResource(R.string.tv_row_update_hint),
+                    ) { Updates.checkNow(context) }
                 }
             }
         }
@@ -231,6 +239,7 @@ internal fun TvHome(capabilities: Map<String, Any>? = null) {
         HomePanel.HOW -> HowPanel(name) { panel = null }
         null -> Unit
     }
+    UpdateDialog()
 }
 
 private fun openOverlaySetting(context: Context) {

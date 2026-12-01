@@ -199,3 +199,4 @@ see: notfound, noplay
 1. **Einstellungen → Hilfe & Support → Dieses Handy testen**: prüft Encoder, Aufnahme, Benachrichtigungen, Netz und mehr, in einfachen Worten.
 2. **Fehlerprotokoll senden**: **Teilen …**, **Als Datei speichern …** oder **Kurzfassung kopieren**.
 - **Nach Updates suchen** sucht eine neue Version.
+- Auf CastApp TV: **Nach einem Update suchen** am Ende der Liste auf dem Fernseher (nur wenn du es drückst).

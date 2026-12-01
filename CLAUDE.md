@@ -78,7 +78,10 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.9.3)
+## State (version 4.9.4)
+
+4.9.4 (2026-12-01): CastApp TV's home list has "Look for an update" (user: "add manual updates to cast app"): by hand only, the
+phone's `UpdateDialog` (now internal) over `TvHome`; `Updates.openInstallPermission` falls back to the security settings. Not tried on a device.
 
 4.9.3 (2026-12-01): less mirroring delay on Chromecasts (user: "pretty delayed"). `StreamServer` caps the MP4 socket's send
 buffer at 128 KB (Android's autotuned buffer hid seconds of picture from `LiveClientQueue`, whose limit is now 1 s), and

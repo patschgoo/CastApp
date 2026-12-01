@@ -199,3 +199,4 @@ see: notfound, noplay
 1. **Settings → Help & support → Test this phone**: checks encoders, capture, notifications, network and more, in plain words.
 2. **Send debug log**: **Share…**, **Save as file…** or **Copy short version**.
 - **Check for updates** looks for a new version.
+- On CastApp TV: **Look for an update** at the end of the list on the TV (only when you press it).

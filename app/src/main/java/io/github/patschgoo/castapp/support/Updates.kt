@@ -154,7 +154,10 @@ object Updates {
         if (Build.VERSION.SDK_INT < 26) return
         val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try { context.startActivity(intent) } catch (_: Exception) {}
+        try { context.startActivity(intent) } catch (_: Exception) {
+            // Some TV boxes (Fire TV) have no per-app page: their security settings hold the switch.
+            try { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+        }
     }
 
     private fun download(context: Context, url: String, release: ReleaseInfo): File {
