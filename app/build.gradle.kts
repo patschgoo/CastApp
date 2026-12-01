@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.patschgoo.castapp"
         minSdk = 25
         targetSdk = 36
-        versionCode = 21
-        versionName = "4.9.1"
+        versionCode = 22
+        versionName = "4.9.2"
 
         // Phones only; keeps the speech-recognition library small.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }

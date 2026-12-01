@@ -19,6 +19,14 @@ class WebProxy(private val server: MediaServer, @Volatile var headers: Map<Strin
     /** Accept self-signed HTTPS certificates (the user's own NAS). */
     @Volatile var trustAll: Boolean = false
 
+    /**
+     * A party guest's link (4.9.2): the phone looks the name up itself, refuses home addresses and connects to the
+     * address it checked, so a name that changes between the check and the fetch (DNS rebinding) can't send it home.
+     * No redirects are followed or passed on. HTTPS connects by name: a device at home can't show that name's
+     * certificate (never with [trustAll], which guests don't get).
+     */
+    @Volatile var publicOnly: Boolean = false
+
     /** When set, HLS master playlists are cut down to this quality level. */
     @Volatile var variantUrl: String? = null
 
@@ -44,20 +52,30 @@ class WebProxy(private val server: MediaServer, @Volatile var headers: Map<Strin
         }
         socket.soTimeout = 0
         var conn: HttpURLConnection? = null
+        val guest = publicOnly
         try {
-            conn = (URL(target).openConnection() as HttpURLConnection).apply {
-                if (trustAll && this is javax.net.ssl.HttpsURLConnection) {
+            val opened = if (guest) openPublic(target) else URL(target).openConnection() as HttpURLConnection
+            if (opened == null) {
+                server.writeResponseHead(out, 403, "Forbidden", "text/plain", 0, emptyMap())
+                return
+            }
+            conn = opened.apply {
+                if (!guest && trustAll && this is javax.net.ssl.HttpsURLConnection) {
                     sslSocketFactory = io.github.patschgoo.castapp.network.RawHttp.trustAllFactory()
                     hostnameVerifier = javax.net.ssl.HostnameVerifier { _, _ -> true }
                 }
                 connectTimeout = 10_000
                 readTimeout = 30_000
-                instanceFollowRedirects = true
+                instanceFollowRedirects = !guest
                 requestMethod = if (request.isHead) "HEAD" else "GET"
                 for ((k, v) in headers) setRequestProperty(k, v)
                 request.headers["range"]?.let { setRequestProperty("Range", it) }
             }
             val code = conn.responseCode
+            if (guest && code in 300..399) {
+                server.writeResponseHead(out, 502, "Bad Gateway", "text/plain", 0, emptyMap())
+                return
+            }
             val type = conn.contentType
             if (code in 200..299 && HlsRewriter.isPlaylist(target, type)) {
                 var text = conn.inputStream.use { readLimited(it, 4 * 1024 * 1024) }.toString(Charsets.UTF_8)
@@ -97,6 +115,18 @@ class WebProxy(private val server: MediaServer, @Volatile var headers: Map<Strin
         }
     }
 
+    /** [target] opened for a party guest (see [publicOnly]), or null when its name points home. */
+    private fun openPublic(target: String): HttpURLConnection? {
+        val uri = URI(target)
+        val host = uri.host?.removePrefix("[")?.removeSuffix("]") ?: return null
+        val addresses = java.net.InetAddress.getAllByName(host).toList()
+        if (addresses.isEmpty() || addresses.any(io.github.patschgoo.castapp.party.PartyRules::isLocalAddress)) return null
+        if (uri.scheme.equals("https", ignoreCase = true)) return URL(target).openConnection() as HttpURLConnection
+        return (URL(pinnedUrl(uri, addresses.first())).openConnection() as HttpURLConnection).apply {
+            setRequestProperty("Host", if (uri.port != -1) "${uri.host}:${uri.port}" else uri.host)
+        }
+    }
+
     private fun readLimited(input: InputStream, max: Int): ByteArray {
         val out = java.io.ByteArrayOutputStream()
         val buf = ByteArray(16 * 1024)
@@ -110,6 +140,13 @@ class WebProxy(private val server: MediaServer, @Volatile var headers: Map<Strin
 
     companion object {
         const val PREFIX = "p/"
+
+        /** [uri] (plain http) with its host replaced by [ip], the address that was checked. */
+        fun pinnedUrl(uri: URI, ip: java.net.InetAddress): String {
+            val host = if (ip is java.net.Inet6Address) "[" + ip.hostAddress!!.substringBefore('%') + "]" else ip.hostAddress!!
+            return "http://" + host + (if (uri.port != -1) ":${uri.port}" else "") + (uri.rawPath?.ifEmpty { "/" } ?: "/") +
+                (uri.rawQuery?.let { "?$it" } ?: "")
+        }
         private val ENCODER = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
         private val DECODER = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
     }

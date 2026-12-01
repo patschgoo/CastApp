@@ -85,4 +85,24 @@ class WebProxyTest {
         // Garbage in the proxy path is rejected, not fetched.
         assertTrue(get("/${server.token}/p/%%%/x").first.startsWith("HTTP/1.1 404"))
     }
+
+    /** 4.9.2: a party guest's link never reaches a home address through the phone (127.0.0.1 counts as home). */
+    @Test
+    fun guestLinksToHomeAreRefused() {
+        val proxy = WebProxy(server, mapOf("Referer" to "https://site.example/page"))
+        proxy.publicOnly = true
+        val (head, _) = get(proxy.pathFor("http://127.0.0.1:${upstream.localPort}/live/seg1.ts"))
+        assertTrue(head, head.startsWith("HTTP/1.1 403"))
+        proxy.publicOnly = false
+        assertTrue(get(proxy.pathFor("http://127.0.0.1:${upstream.localPort}/live/seg1.ts")).first.startsWith("HTTP/1.1 200"))
+    }
+
+    @Test
+    fun pinnedUrlKeepsPathPortAndQuery() {
+        val ip4 = java.net.InetAddress.getByName("203.0.113.7")
+        assertEquals("http://203.0.113.7:8080/a%20b/c.mp4?x=1&y=2", WebProxy.pinnedUrl(java.net.URI("http://videos.example:8080/a%20b/c.mp4?x=1&y=2"), ip4))
+        assertEquals("http://203.0.113.7/", WebProxy.pinnedUrl(java.net.URI("http://videos.example"), ip4))
+        val ip6 = java.net.InetAddress.getByName("2001:db8::7")
+        assertTrue(WebProxy.pinnedUrl(java.net.URI("http://videos.example/v.mp4"), ip6).startsWith("http://[2001:db8:"))
+    }
 }

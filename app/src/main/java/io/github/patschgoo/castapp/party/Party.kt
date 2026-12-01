@@ -66,6 +66,9 @@ object Party {
      * A guest's link, checked again right before it goes to the TV (the name could point home by now, see
      * [PartyLinkCheck]). True for the host's own entries and for files guests sent.
      */
+    /** Did a guest add this queue entry? (Then it plays only through the phone, see WebProxy.publicOnly.) */
+    fun isGuestEntry(entryId: Long): Boolean = entryId in guestEntries
+
     fun stillSafe(entryId: Long, url: String): Boolean {
         if (entryId !in guestEntries) return true
         if (!url.startsWith("http://") && !url.startsWith("https://")) return true

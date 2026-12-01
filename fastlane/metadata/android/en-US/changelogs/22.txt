@@ -1,0 +1,2 @@
+CastApp 4.9.2
+• Party links from guests now play only through your phone, which connects to the address it checked. A link whose name later points to a device at home can no longer reach it.

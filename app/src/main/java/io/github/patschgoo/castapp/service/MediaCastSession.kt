@@ -1097,8 +1097,10 @@ class MediaCastSession(
         mainHandler.post { publishMediaSessionState() }
 
         // A guest's party link is checked once more right before it goes to the TV: its name may point home by
-        // now (DNS rebinding). The TV looks it up again itself, so a few seconds' gap stays (PartyLinkCheck).
+        // now (DNS rebinding). Since 4.9.2 it then plays only through the phone, which connects to the address it
+        // checked (WebProxy.publicOnly), so the TV never looks the name up itself.
         val entryId = queue.idAt(i)
+        val guestLink = item.isWeb && io.github.patschgoo.castapp.party.Party.isGuestEntry(entryId)
         if (item.isWeb && !runInterruptible(Dispatchers.IO) { io.github.patschgoo.castapp.party.Party.stillSafe(entryId, item.uri) }) {
             Log.w(TAG, "${item.title}: a party link that now leads home or elsewhere, skipped")
             CastController.message(Txt.s(R.string.party_link_skipped, item.title))
@@ -1113,7 +1115,8 @@ class MediaCastSession(
         }
         if (item.live && item.isWeb && !item.isHls) item = runInterruptible { resolveLiveType(i) }
         proxy.headers = item.headers
-        proxy.trustAll = item.trustAll
+        proxy.trustAll = item.trustAll && !guestLink
+        proxy.publicOnly = guestLink
         if (item.isHls && item.isWeb) {
             variants = variantCache[item.uri] ?: runInterruptible { loadVariants(item) }.also { if (it.isNotEmpty()) variantCache[item.uri] = it }
             proxy.variantUrl = chosenVariant()?.url
@@ -1127,6 +1130,7 @@ class MediaCastSession(
 
         var options = plan(item)
         if (onlyFrom != null) options = options.dropWhile { it != onlyFrom }.ifEmpty { plan(item) }
+        if (guestLink) options = listOf(Delivery.PROXY) // never straight to the TV, never converted from the link
         // Dolby Digital sound on a Chromecast: most only pass it on over HDMI, so convert it to AAC first.
         castSoundConverted = null
         if (onlyFrom == null && device.kind == DeviceKind.CAST && item.type == MediaType.VIDEO && !item.isWeb && !item.live &&

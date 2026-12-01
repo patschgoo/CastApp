@@ -78,7 +78,12 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.9.1)
+## State (version 4.9.2)
+
+4.9.2 (2026-12-01): a party guest's web link plays only through the phone (`MediaCastSession`: `guestLink` → only
+`Delivery.PROXY`, never converted from the link; `WebProxy.publicOnly`: own look-up, home addresses refused with 403, plain
+http connects to the checked address with a Host header (`WebProxy.pinnedUrl`), HTTPS by name with certificate checks,
+no redirects followed or passed on). That closes the DNS-rebinding gap left in 4.9.1. Not tried on a device.
 
 4.9.1 (2026-12-01): fixes from the final review of 4.9.0. Party: `Party.stillSafe` re-runs `PartyLinkCheck` for guest entries in
 `MediaCastSession.playIndex` before loading (skipped with `party_link_skipped`; the TV's own lookup a few seconds later is the gap left),

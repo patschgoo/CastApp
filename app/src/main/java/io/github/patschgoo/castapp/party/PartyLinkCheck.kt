@@ -12,10 +12,10 @@ import java.net.URL
  * itself; the queue gets the last, checked address. Each look-up and each request may take [HOP_TIMEOUT_MS], the
  * whole chain [TOTAL_MS] (a slow link is refused rather than holding the page).
  *
- * The gap that is left (DNS rebinding): the name is looked up here, but the TV (or the phone's player) looks it up
- * again when it plays, and a name with a short TTL can answer differently by then. Java can't see TTLs, so the
- * check runs once more right before the item goes to the TV (MediaCastSession.playIndex, for party entries), which narrows
- * the window to a few seconds but can't close it; that would need the phone to fetch and pass on the video itself.
+ * DNS rebinding (a name that answers differently later): the check runs once more right before the item plays
+ * (MediaCastSession.playIndex), and since 4.9.2 a guest's link only plays through the phone's WebProxy with
+ * `publicOnly`, which looks the name up itself, refuses home addresses and connects to the address it checked
+ * (plain http) or by name over HTTPS (a device at home can't show that name's certificate). The TV never resolves it.
  */
 object PartyLinkCheck {
     const val MAX_HOPS = 5

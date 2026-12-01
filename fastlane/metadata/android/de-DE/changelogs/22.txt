@@ -1,0 +1,2 @@
+CastApp 4.9.2
+• Party-Links von Gästen laufen jetzt nur noch über dein Handy, das sich mit der geprüften Adresse verbindet. Ein Link, dessen Name später auf ein Gerät bei dir zu Hause zeigt, erreicht es nicht mehr.
