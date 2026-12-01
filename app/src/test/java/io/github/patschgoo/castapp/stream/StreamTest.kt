@@ -166,6 +166,9 @@ class StreamTest {
         assertTrue(playlist.contains("#EXT-X-TARGETDURATION:1"))
         assertEquals(3, playlist.lines().count { it.startsWith("#EXTINF:1.0") })
         assertTrue(playlist.contains("#EXT-X-MEDIA-SEQUENCE:4"))
+        // Players are asked to stay 2 s behind the newest segment, not the default 3 target durations.
+        assertTrue(playlist.contains("#EXT-X-SERVER-CONTROL:HOLD-BACK=2.0"))
+        assertTrue(playlist.contains("#EXT-X-START:TIME-OFFSET=-2.0,PRECISE=YES"))
         assertNotNull(seg.segment(6))
         assertNull(seg.segment(99))
     }

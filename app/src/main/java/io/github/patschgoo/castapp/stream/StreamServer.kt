@@ -28,6 +28,20 @@ class StreamServer(private val hub: StreamHub, preferredPort: Int) : TokenHttpSe
 
     val activeStreamClients: Int get() = liveClients.size
 
+    private class Mp4Connection(val host: String) {
+        @Volatile var sentUs = 0L
+    }
+    private val mp4Connections = Collections.synchronizedSet(HashSet<Mp4Connection>())
+
+    /**
+     * How much media the MP4 stream to [host] has sent so far (microseconds of its output timeline),
+     * or -1 when it has none open. The TV's play position on the same timeline tells how far behind
+     * the phone its picture is.
+     */
+    fun mp4SentUs(host: String): Long = synchronized(mp4Connections) {
+        mp4Connections.filter { it.host == host }.maxOfOrNull { it.sentUs } ?: -1L
+    }
+
     /** Peak video bitrate announced in the HLS master playlist. */
     @Volatile var bandwidthHint: Int = 8_000_000
 
@@ -159,21 +173,44 @@ class StreamServer(private val hub: StreamHub, preferredPort: Int) : TokenHttpSe
 
         val queue = LiveClientQueue(hub)
         val serializer = Mp4FragmentSerializer(hub.publishedAudioRate)
+        val connection = Mp4Connection(socket.inetAddress?.hostAddress ?: "")
+        mp4Connections.add(connection)
         liveClients.add(queue)
         hub.subscribe(queue)
         try {
             socket.soTimeout = 0
+            limitSendBuffer(socket)
             while (running && !queue.isClosed) {
                 val item = queue.take(1000) ?: continue
                 val bytes = serializer.serialize(item.sample, item.discontinuity) ?: continue
                 out.write(bytes)
                 out.flush()
+                connection.sentUs = serializer.sentUs
             }
         } catch (_: SocketException) {
         } finally {
             hub.unsubscribe(queue)
             queue.close()
             liveClients.remove(queue)
+            mp4Connections.remove(connection)
         }
+    }
+
+    /**
+     * Android lets a socket's send buffer grow to several megabytes, which at mirroring bitrates is
+     * seconds of picture the TV gets late and the drop-and-catch-up in [LiveClientQueue] never sees.
+     * A small buffer keeps that backlog in the queue, where it is dropped once it passes its limit.
+     * Only for the MP4 stream: DLNA TVs and speakers read in bursts and keep their bigger buffers.
+     */
+    private fun limitSendBuffer(socket: Socket) {
+        try {
+            socket.sendBufferSize = LIVE_SEND_BUFFER_BYTES
+        } catch (_: Exception) {
+        }
+    }
+
+    companion object {
+        /** About 0.2 s at 8 Mbit/s (the kernel doubles it for its own bookkeeping). */
+        const val LIVE_SEND_BUFFER_BYTES = 128 * 1024
     }
 }

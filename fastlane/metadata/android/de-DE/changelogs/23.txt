@@ -1,0 +1,2 @@
+CastApp 4.9.3
+• Weniger Verzögerung beim Spiegeln auf einen Chromecast: Das Handy lässt bei langsamem WLAN keine Sekunden an Bild mehr auflaufen, Googles Player läuft etwas schneller, wenn er zurückfällt (oder startet beim neuesten Bild neu, wenn er weit zurück ist), und der Modus Kompatibel (HLS) startet näher am Live-Bild.

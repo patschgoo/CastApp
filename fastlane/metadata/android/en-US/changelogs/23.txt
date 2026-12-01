@@ -1,0 +1,2 @@
+CastApp 4.9.3
+• Less delay when mirroring to a Chromecast: the phone no longer lets seconds of picture pile up on a slow Wi-Fi, Google's player plays a little faster when it falls behind (or restarts at the newest picture when far behind), and Compatible (HLS) mode starts closer to live.

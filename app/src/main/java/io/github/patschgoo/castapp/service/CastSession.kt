@@ -116,6 +116,10 @@ class CastSession(
     @Volatile private var reconnecting = false
     private var reloads = 0
     private var watchdog: Job? = null
+    /** Keeps Google's player near the phone (see [LagCatchUp]); runs while the MP4 stream plays there. */
+    private var lagWatch: Job? = null
+    private val lagPolicy = LagCatchUp()
+    @Volatile private var tvHost: String? = null
 
     /** Video codec of the stream; HEVC falls back to H.264 when the TV can't play it. */
     @Volatile private var codec = VideoCodec.H264
@@ -381,6 +385,7 @@ class CastSession(
     /** Connects to the TV at [host] and starts playback. Throws if anything fails. */
     private suspend fun connectAndPlay(host: String, port: Int) {
         if (device.isUrlRenderer) return connectUrlRenderer()
+        tvHost = host
         val c = CastClient(host, port)
         c.listener = listenerFor(c)
         val connectStart = System.currentTimeMillis()
@@ -593,6 +598,68 @@ class CastSession(
             if (!playing && (server?.activeStreamClients ?: 0) > 0) delay(MP4_START_TIMEOUT_MS)
             if (!playing && !usingHls && !ended.get() && !reconnecting) fallbackToHls("no playback")
         }
+        watchLag()
+    }
+
+    /**
+     * Google's player keeps its own reserve and never catches up after a stall, so the delay used to
+     * grow with every Wi-Fi hiccup. Every few seconds: compare what was sent with where the TV is,
+     * play 10 % faster while it is behind (where the TV allows it), and restart the stream at the newest
+     * picture when it is far behind.
+     */
+    private fun watchLag() {
+        lagWatch?.cancel()
+        val policy = lagPolicy
+        lagWatch = scope.launch {
+            val address = tvHost?.let { h -> try { InetAddress.getByName(h).hostAddress } catch (_: Exception) { null } } ?: return@launch
+            var session = -1
+            var fast = false
+            var rateWorks = true
+            var lastLogMs = 0L
+            while (!ended.get() && !usingHls && !usingCustomPlayer) {
+                delay(if (fast) 2_000 else 4_000)
+                if (!playing || loading || reconnecting || primaryDetached) continue
+                val c = client ?: continue
+                val a = app ?: continue
+                val s = server ?: continue
+                val id = mediaSessionId
+                if (id < 0) continue
+                if (id != session) { session = id; fast = false }
+                val status = try { c.mediaCommand(a, id, "GET_STATUS") } catch (_: Exception) { null } ?: continue
+                if (status.optString("playerState") != "PLAYING") continue
+                val lag = LagCatchUp.lagSeconds(s.mp4SentUs(address), status.optDouble("currentTime")) ?: continue
+                val now = System.currentTimeMillis()
+                if (now - lastLogMs >= 60_000) {
+                    lastLogMs = now
+                    journal("TV picture ${"%.1f".format(java.util.Locale.US, lag)} s behind the phone (Google's player${if (fast) ", catching up" else ""})")
+                }
+                when (policy.next(lag, fast, rateWorks, now)) {
+                    LagCatchUp.Action.SPEED_UP -> {
+                        val reply = setRate(c, a, id, LagCatchUp.FAST_RATE)
+                        if (reply != null && reply.optDouble("playbackRate", 1.0) > 1.0) {
+                            fast = true
+                        } else {
+                            rateWorks = false
+                            journal("This TV's player can't play faster; it will be restarted when far behind")
+                        }
+                    }
+                    LagCatchUp.Action.NORMAL -> { setRate(c, a, id, 1.0); fast = false }
+                    LagCatchUp.Action.RESTART -> {
+                        journal("TV picture ${"%.1f".format(java.util.Locale.US, lag)} s behind: restarting the stream at the newest picture (${policy.restarts}/3)")
+                        fast = false
+                        loadMp4()
+                        return@launch
+                    }
+                    LagCatchUp.Action.NONE -> {}
+                }
+            }
+        }
+    }
+
+    private suspend fun setRate(c: CastClient, a: RunningApp, id: Int, rate: Double): JSONObject? = try {
+        c.mediaCommand(a, id, "SET_PLAYBACK_RATE") { it.put("playbackRate", rate) }
+    } catch (_: Exception) {
+        null
     }
 
     private suspend fun loadHls(): Unit = loadMutex.withLock {
@@ -954,6 +1021,7 @@ class CastSession(
 
     private fun teardown(message: String?, stopReceiver: Boolean) {
         watchdog?.cancel()
+        lagWatch?.cancel()
         audio?.let { a -> journal("Sound sent: ${a.soundSeconds()} s with sound in ${sinceStart() / 1000} s") }
         CastJournal.end(message ?: "stopped (by the user or the phone)")
         val c = client
@@ -1065,6 +1133,7 @@ class CastSession(
         val first = extras.devices.firstOrNull() ?: return finish(null)
         primaryDetached = true
         watchdog?.cancel()
+        lagWatch?.cancel()
         val c = client
         val a = app
         val r = urlRenderer

@@ -223,6 +223,9 @@ class Mp4FragmentSerializer(private val audioSampleRate: Int?) {
 
     val hasStarted: Boolean get() = started
 
+    /** End of the video sent so far on the output timeline (microseconds from the stream's start). */
+    val sentUs: Long get() = videoEndUs
+
     fun serialize(sample: EncodedSample, discontinuity: Boolean = false): ByteArray? {
         return if (sample.trackId == FragmentedMp4.VIDEO_TRACK_ID) video(sample, discontinuity) else audio(sample)
     }
@@ -284,7 +287,7 @@ class Mp4FragmentSerializer(private val audioSampleRate: Int?) {
  */
 class LiveClientQueue(
     private val hub: StreamHub,
-    private val maxLagUs: Long = 1_200_000,
+    private val maxLagUs: Long = 1_000_000,
     /** Audio-only streams have no key frames: start (and resync) on any audio frame, ignore video. */
     private val audioOnly: Boolean = false,
 ) : StreamSubscriber {

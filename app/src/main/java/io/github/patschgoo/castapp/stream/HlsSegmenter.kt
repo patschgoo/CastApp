@@ -75,6 +75,10 @@ class HlsSegmenter(
             append("#EXT-X-TARGETDURATION:").append(target).append('\n')
             append("#EXT-X-MEDIA-SEQUENCE:").append(window.firstOrNull()?.index ?: 0).append('\n')
             append("#EXT-X-INDEPENDENT-SEGMENTS\n")
+            // Players start 3 target durations behind the newest segment unless told otherwise;
+            // a screen mirror wants the newest picture, so ask for less.
+            append("#EXT-X-SERVER-CONTROL:HOLD-BACK=").append(HOLD_BACK).append('\n')
+            append("#EXT-X-START:TIME-OFFSET=-").append(HOLD_BACK).append(",PRECISE=YES\n")
             append("#EXT-X-MAP:URI=\"init.mp4\"\n")
             for (s in window) {
                 append("#EXTINF:").append(String.format(Locale.US, "%.3f", s.durationUs / 1_000_000.0)).append(",\n")
@@ -84,6 +88,9 @@ class HlsSegmenter(
     }
 
     companion object {
+        /** Seconds behind the live edge where HLS players should play. */
+        const val HOLD_BACK = "2.0"
+
         /**
          * A master playlist with one variant (live.m3u8) that names its codecs, so
          * players set up the right decoder (needed for HEVC: "hvc1...").

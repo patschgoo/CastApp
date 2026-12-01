@@ -78,7 +78,13 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.9.2)
+## State (version 4.9.3)
+
+4.9.3 (2026-12-01): less mirroring delay on Chromecasts (user: "pretty delayed"). `StreamServer` caps the MP4 socket's send
+buffer at 128 KB (Android's autotuned buffer hid seconds of picture from `LiveClientQueue`, whose limit is now 1 s), and
+reports `mp4SentUs(host)`; `CastSession.watchLag` + `service/LagCatchUp.kt` compare it with Google's player's `currentTime`
+every 4 s: `SET_PLAYBACK_RATE` 1.1 above 1.5 s (back to 1.0 below 0.8 s), restart at the newest picture after two checks
+over 4 s (max 3, once a minute), lag in the cast diary. HLS playlist: `HOLD-BACK=2.0` + `EXT-X-START`. Not tried on a device.
 
 4.9.2 (2026-12-01): a party guest's web link plays only through the phone (`MediaCastSession`: `guestLink` → only
 `Delivery.PROXY`, never converted from the link; `WebProxy.publicOnly`: own look-up, home addresses refused with 403, plain

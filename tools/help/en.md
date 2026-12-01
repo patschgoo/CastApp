@@ -24,6 +24,7 @@ see: screenoff, castingcard
 3. While it runs, tap the highlighted button to stop, or the other one to switch between whole screen and one app.
 - The **Mirror screen** quick tile starts it from anywhere.
 - Delay or stutter: **Quality** on the casting card, or a CastApp TV for the lowest delay.
+- On a Chromecast the picture stays about a second behind: when it falls further behind, CastApp lets it play a little faster or restarts it at the newest picture. Keep **Settings → Stream mode** on **Low latency**; **Compatible (HLS)** is a few seconds behind.
 
 ## screenoff | Casting with the screen off
 group: watching
