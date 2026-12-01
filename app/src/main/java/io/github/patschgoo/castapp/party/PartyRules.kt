@@ -32,12 +32,12 @@ object PartyRules {
      * only add links from the Internet, so the page can't make the host's phone fetch the router, the TV or
      * another device at home. Names are checked as written (a public name that points home is not looked up).
      */
+    private val HOME_NAMES = listOf("localhost", "local", "lan", "home", "home.arpa", "fritz.box", "internal")
+
     fun isLocalHost(authority: String): Boolean {
         val a = authority.lowercase().trim()
         val host = if (a.startsWith("[")) a.substringAfter('[').substringBefore(']') else a.substringBeforeLast(':').takeIf { a.count { it == ':' } == 1 } ?: a
-        if (host.isEmpty() || host == "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
-            host.endsWith(".lan") || host.endsWith(".home") || host.endsWith(".fritz.box") || host.endsWith(".internal") ||
-            !host.contains('.') && !host.contains(':')) return true
+        if (host.isEmpty() || HOME_NAMES.any { host == it || host.endsWith(".$it") } || !host.contains('.') && !host.contains(':')) return true
         if (host.contains(':')) {
             return host == "::" || host == "::1" || host.startsWith("fe80") || host.startsWith("fc") || host.startsWith("fd") ||
                 host.startsWith("::ffff:")
