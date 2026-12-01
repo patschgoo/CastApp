@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,7 +35,6 @@ import io.github.patschgoo.castapp.settings.CastSettings
 import io.github.patschgoo.castapp.support.CastJournal
 import io.github.patschgoo.castapp.support.LiveStats
 import kotlinx.coroutines.delay
-import java.util.Locale
 
 /** The phone's Wi-Fi as Android reports it; null when not on Wi-Fi. */
 private data class WifiNow(val rssi: Int, val linkMbps: Int, val band: String)
@@ -60,6 +60,7 @@ private fun wifiNow(context: Context): WifiNow? = try {
 @Composable
 fun ConnectionDialog(state: CastState.Active, settings: CastSettings, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
     var stats by remember { mutableStateOf(LiveStats.current()) }
     var wifi by remember { mutableStateOf(wifiNow(context)) }
     var copied by remember { mutableStateOf(false) }
@@ -88,10 +89,10 @@ fun ConnectionDialog(state: CastState.Active, settings: CastSettings, onDismiss:
                     return@Column
                 }
                 val behind = when {
-                    last?.lagS != null -> stringResource(R.string.conn_behind_value, String.format(Locale.getDefault(), "%.1f", last.lagS))
+                    last?.lagS != null -> stringResource(R.string.conn_behind_value, String.format(locale, "%.1f", last.lagS))
                     s.lagS == null && s.seconds < 15 -> stringResource(R.string.conn_behind_waiting)
                     s.lagS == null -> stringResource(R.string.conn_behind_unknown)
-                    else -> stringResource(R.string.conn_behind_value, String.format(Locale.getDefault(), "%.1f", s.lagS))
+                    else -> stringResource(R.string.conn_behind_value, String.format(locale, "%.1f", s.lagS))
                 }
                 Stat(stringResource(R.string.conn_behind), behind, big = true)
                 if (last != null) {
