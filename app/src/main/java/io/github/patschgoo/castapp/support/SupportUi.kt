@@ -288,8 +288,9 @@ private fun BatteryDialog() {
     )
 }
 
+/** The update dialogs; also shown by CastApp TV's home screen (its "Look for an update" row). */
 @Composable
-private fun UpdateDialog() {
+internal fun UpdateDialog() {
     val context = LocalContext.current
     val state = Updates.ui.collectAsStateWithLifecycle().value ?: return
     fun openReleases(url: String = Updates.RELEASES_PAGE) {
