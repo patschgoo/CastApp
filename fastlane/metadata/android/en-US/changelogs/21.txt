@@ -1,0 +1,5 @@
+CastApp 4.9.1
+• Fixes from the final review.
+• Party links are checked again right before they play, and tunnel addresses that lead home are refused.
+• Plain subtitles from the burn-in fallback show without picking them again.
+• 24 Hz matching also switches 29.97 fps video to 59.94 Hz.

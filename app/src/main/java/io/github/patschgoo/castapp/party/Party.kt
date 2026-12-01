@@ -57,6 +57,20 @@ object Party {
     /** Guest phones sending a file right now (one each) and the bytes still arriving, so parallel uploads can't fill the phone. */
     private val uploading = ConcurrentHashMap.newKeySet<String>()
     private val reserved = java.util.concurrent.atomic.AtomicLong(0)
+    /** Guest phones whose link is being checked right now (one each). */
+    private val checking = ConcurrentHashMap.newKeySet<String>()
+    /** Queue entries guests added, kept until the cast ends (also when the host stops the party page earlier). */
+    private val guestEntries = ConcurrentHashMap.newKeySet<Long>()
+
+    /**
+     * A guest's link, checked again right before it goes to the TV (the name could point home by now, see
+     * [PartyLinkCheck]). True for the host's own entries and for files guests sent.
+     */
+    fun stillSafe(entryId: Long, url: String): Boolean {
+        if (entryId !in guestEntries) return true
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return true
+        return PartyLinkCheck.stillPublic(url)
+    }
 
     /** Starts the party page; false when the phone has no Wi-Fi address to offer. */
     @Synchronized
@@ -84,11 +98,13 @@ object Party {
         addedBy.clear()
         perGuest.clear()
         uploading.clear()
+        checking.clear()
     }
 
     /** The cast ended: the party ends and the uploaded videos go. */
     fun castEnded(context: Context) {
         stop()
+        guestEntries.clear()
         uploadsDir(context).deleteRecursively()
     }
 
@@ -104,6 +120,7 @@ object Party {
 
     private fun noteAdded(ids: List<Long>, guest: String, from: String) {
         ids.forEach { addedBy[it] = guest }
+        guestEntries.addAll(ids)
         perGuest.merge(from, ids.size, Int::plus)
         _info.value = _info.value?.copy(guests = perGuest.size, added = addedBy.size)
     }
@@ -178,8 +195,10 @@ object Party {
             val url = body.optString("url").trim()
             val guest = PartyRules.cleanName(body.optString("name"))
             if (!mayAdd(from)) return error("too_many")
+            // One link check at a time per guest phone (each may take up to PartyLinkCheck.TOTAL_MS)
+            if (!checking.add(from)) return error("one_at_a_time")
             // The name and every redirect are looked up, so a public link can't lead the phone or TV home
-            val checked = PartyLinkCheck.check(url)
+            val checked = try { PartyLinkCheck.check(url) } finally { checking.remove(from) }
             when (checked.problem) {
                 PartyRules.LinkProblem.YOUTUBE -> return error("youtube")
                 PartyRules.LinkProblem.LOCAL -> return error("local_link")
@@ -187,7 +206,7 @@ object Party {
                 null -> {}
             }
             val link = checked.url ?: return error("bad_link")
-            val mime = MediaItem.mimeForUrl(url).takeIf { it.startsWith("video/") || it.startsWith("audio/") || it.contains("mpegurl") }
+            val mime = MediaItem.mimeForUrl(link).takeIf { it.startsWith("video/") || it.startsWith("audio/") || it.contains("mpegurl") }
                 ?: "video/mp4"
             val item = MediaItem(PartyRules.cleanTitle(body.optString("title"), url), link, mime)
             noteAdded(session.queueAdd(listOf(item)), guest, from)

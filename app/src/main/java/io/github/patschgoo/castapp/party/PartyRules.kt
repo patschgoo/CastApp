@@ -49,10 +49,28 @@ object PartyRules {
         }
         // IPv6 unique local (fc00::/7) and IPv4 written as IPv6
         if ((b[0].toInt() and 0xFE) == 0xFC) return true
-        if (b.size == 16 && (0 until 10).all { b[it].toInt() == 0 } && b[10].toInt() == -1 && b[11].toInt() == -1) {
-            return isLocalAddress(java.net.InetAddress.getByAddress(b.copyOfRange(12, 16)))
+        if (b.size != 16) return false
+        return embeddedIpv4(b).any { isLocalAddress(java.net.InetAddress.getByAddress(it)) }
+    }
+
+    /**
+     * The IPv4 addresses an IPv6 address carries: IPv4-mapped (::ffff:a.b.c.d) and -compatible (::a.b.c.d),
+     * NAT64 (64:ff9b::/96), 6to4 (2002:aabb:ccdd::/16) and Teredo (2001:0::/32: the server's address, and the
+     * client's in the last 32 bits, each bit flipped). A tunnel to the router is as local as the router.
+     */
+    internal fun embeddedIpv4(b: ByteArray): List<ByteArray> {
+        if (b.size != 16) return emptyList()
+        fun u(i: Int) = b[i].toInt() and 0xFF
+        val out = ArrayList<ByteArray>()
+        if ((0 until 10).all { u(it) == 0 } && u(10) == 0xFF && u(11) == 0xFF) out += b.copyOfRange(12, 16)
+        if ((0 until 12).all { u(it) == 0 } && (12 until 16).any { u(it) != 0 }) out += b.copyOfRange(12, 16)
+        if (u(0) == 0x00 && u(1) == 0x64 && u(2) == 0xFF && u(3) == 0x9B && (4 until 12).all { u(it) == 0 }) out += b.copyOfRange(12, 16)
+        if (u(0) == 0x20 && u(1) == 0x02) out += b.copyOfRange(2, 6)
+        if (u(0) == 0x20 && u(1) == 0x01 && u(2) == 0 && u(3) == 0) {
+            out += b.copyOfRange(4, 8)
+            out += ByteArray(4) { (b[12 + it].toInt() xor 0xFF).toByte() }
         }
-        return false
+        return out
     }
 
     /**
@@ -67,8 +85,14 @@ object PartyRules {
         val host = if (a.startsWith("[")) a.substringAfter('[').substringBefore(']') else a.substringBeforeLast(':').takeIf { a.count { it == ':' } == 1 } ?: a
         if (host.isEmpty() || HOME_NAMES.any { host == it || host.endsWith(".$it") } || !host.contains('.') && !host.contains(':')) return true
         if (host.contains(':')) {
-            return host == "::" || host == "::1" || host.startsWith("fe80") || host.startsWith("fc") || host.startsWith("fd") ||
+            if (host == "::" || host == "::1" || host.startsWith("fe80") || host.startsWith("fc") || host.startsWith("fd") ||
                 host.startsWith("::ffff:")
+            ) return true
+            // An IPv6 literal (only hex digits, colons, dots): read without any look-up, and tunnels that carry an
+            // IPv4 address (6to4, Teredo, NAT64) count as that address. Anything else with colons is refused.
+            if (host.any { !(it.isDigit() || it in 'a'..'f' || it == ':' || it == '.') }) return true
+            val bytes = ipv6Bytes(host) ?: return true
+            return isLocalAddress(java.net.InetAddress.getByAddress(bytes))
         }
         val parts = host.split('.')
         if (parts.size == 4 && parts.all { it.isNotEmpty() && it.all(Char::isDigit) }) {
@@ -79,6 +103,37 @@ object PartyRules {
         }
         // Numbers written another way (one big number, hex, octal) are refused rather than guessed.
         return parts.last().all { it.isDigit() } || host.startsWith("0x") || parts.any { it.startsWith("0x") }
+    }
+
+    /** The 16 bytes of the IPv6 literal [text] (lower case, no brackets or zone), or null when it isn't one. Never looks anything up. */
+    internal fun ipv6Bytes(text: String): ByteArray? {
+        if (text.count { it == ':' } < 2 || text.indexOf("::") != text.lastIndexOf("::")) return null
+        fun groups(part: String, last: Boolean): List<Int>? {
+            if (part.isEmpty()) return emptyList()
+            val out = ArrayList<Int>()
+            val items = part.split(':')
+            for ((n, g) in items.withIndex()) {
+                if (last && n == items.lastIndex && '.' in g) {
+                    val q = g.split('.')
+                    if (q.size != 4 || q.any { it.isEmpty() || it.length > 3 || !it.all(Char::isDigit) || it.toInt() > 255 }) return null
+                    out += (q[0].toInt() shl 8) or q[1].toInt()
+                    out += (q[2].toInt() shl 8) or q[3].toInt()
+                } else {
+                    if (g.isEmpty() || g.length > 4) return null
+                    out += g.toIntOrNull(16) ?: return null
+                }
+            }
+            return out
+        }
+        val words: List<Int> = if ("::" in text) {
+            val head = groups(text.substringBefore("::"), last = false) ?: return null
+            val tail = groups(text.substringAfter("::"), last = true) ?: return null
+            if (head.size + tail.size > 7) return null
+            head + List(8 - head.size - tail.size) { 0 } + tail
+        } else {
+            groups(text, last = true)?.takeIf { it.size == 8 } ?: return null
+        }
+        return ByteArray(16) { i -> (words[i / 2] shr (if (i % 2 == 0) 8 else 0) and 0xFF).toByte() }
     }
 
     /** A guest's name as shown next to what they added: printable, trimmed, short; "Guest" when empty. */

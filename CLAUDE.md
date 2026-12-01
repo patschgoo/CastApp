@@ -78,7 +78,13 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.9.0)
+## State (version 4.9.1)
+
+4.9.1 (2026-12-01): fixes from the final review of 4.9.0. Party: `Party.stillSafe` re-runs `PartyLinkCheck` for guest entries in
+`MediaCastSession.playIndex` before loading (skipped with `party_link_skipped`; the TV's own lookup a few seconds later is the gap left),
+`PartyRules.embeddedIpv4` (mapped, NAT64, 6to4, Teredo) and a pure `ipv6Bytes` parser, 3 s per hop / 8 s per chain, a probe that fails is
+refused, one check per guest at a time. Burn fallback reloads the TV once the extracted track is ready; `noBurn` keyed by device + item.
+`FrameRateMatch`: exact fit (0.05 %) preferred, loose (0.2 %) only without one; `before` per activity (WeakHashMap).
 
 4.9.0 (2026-12-01): the cross-check's fixes and ideas. Burn-in fallback: when a styled/picture track was meant to be
 burned in but the item plays without converting, `MediaCastSession.burnFallback` uses a readable embedded track or none, with a

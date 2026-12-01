@@ -49,4 +49,5 @@
     <string name="party_no_wifi">Das Handy hat keine WLAN-Adresse. Verbinde es mit dem WLAN deiner Gäste.</string>
     <string name="party_start">Party starten</string>
     <string name="party_stop">Party beenden</string>
+    <string name="party_link_skipped">„%1$s“ übersprungen: Der Link eines Gasts führt jetzt zu einem Gerät zu Hause oder woandershin.</string>
 </resources>

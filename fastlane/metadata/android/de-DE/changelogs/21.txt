@@ -1,0 +1,5 @@
+CastApp 4.9.1
+• Korrekturen aus der letzten Prüfung.
+• Party-Links werden direkt vor dem Abspielen noch mal geprüft, und Tunnel-Adressen nach Hause gehen nicht.
+• Einfache Untertitel aus dem Einbrenn-Ersatz erscheinen, ohne sie neu zu wählen.
+• Die Bildraten-Anpassung schaltet auch 29,97-fps-Videos auf 59,94 Hz.

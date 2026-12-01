@@ -26,6 +26,19 @@ class FrameRateMatchTest {
         assertNull(FrameRateMatch.pick(all, m5994, 29.97f))
     }
 
+    @Test fun leavesSixtyForAnExactFit() {
+        assertEquals(m5994, FrameRateMatch.pick(all, m60, 29.97f))
+        assertEquals(m5994, FrameRateMatch.pick(all, m60, 59.94f))
+        assertNull(FrameRateMatch.pick(listOf(m60, m24), m60, 29.97f))  // 60 is the closest there is
+    }
+
+    @Test fun prefers23976Over24AndUses24OnlyWithout() {
+        assertEquals(m23976, FrameRateMatch.pick(all, m24, 23.976f))
+        assertEquals(m23976, FrameRateMatch.pick(listOf(m24, m23976, m60), m60, 23.976f))
+        assertEquals(m24, FrameRateMatch.pick(listOf(m60, m24), m60, 23.976f))
+        assertNull(FrameRateMatch.pick(listOf(m60, m24), m24, 23.976f))
+    }
+
     @Test fun neverChangesSizeAndIgnoresOddRates() {
         assertNull(FrameRateMatch.pick(listOf(m60, hd24), m60, 23.976f))
         assertNull(FrameRateMatch.pick(all, m60, 0f))

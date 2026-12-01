@@ -915,11 +915,16 @@ class MediaCastSession(
         settings.evenLoudness && !target.isCastAppTv && item.type == MediaType.VIDEO && !item.isWeb && !item.live && !item.isHls
 
     /**
-     * Subtitles [choice] of [item] are burned into the picture on [target]: a Chromecast (its receiver shows
-     * plain text only) and a styled or picture subtitle the setting says to burn in ([CastBurn]).
+     * Items that play without converting although their subtitles were to be burned in (review #12), as
+     * [burnKey]s: per item and screen, so another TV (or a moved cast) tries burning again. Cleared when another
+     * item starts ([lastLoadedUri]) and when the subtitles are picked by hand.
      */
-    /** Items that play without converting although their subtitles were to be burned in (review #12). */
     private val noBurn: MutableSet<String> = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())
+
+    /** The item the last [playIndex] loaded, so [noBurn] is kept only while the same item plays. */
+    @Volatile private var lastLoadedUri: String? = null
+
+    private fun burnKey(item: MediaItem, target: CastDevice = device) = "${target.id}|${item.uri}"
 
     /**
      * The video plays as it is (the phone couldn't convert it), so nothing is burned in: styled text subtitles
@@ -928,18 +933,25 @@ class MediaCastSession(
      */
     private fun burnFallback(item: MediaItem) {
         val c = burnFor(item) ?: return
-        noBurn += item.uri
+        noBurn += burnKey(item)
         val track = if (c.kind == SubtitleKind.EMBEDDED) trackCache[item.uri]?.text?.firstOrNull { it.ordinal == c.track } else null
         val readable = c.kind != SubtitleKind.EMBEDDED || track?.supported == true
         Log.i(TAG, "${item.title}: plays without converting, subtitles not burned in (${if (readable) "plain text" else "off"})")
         CastController.message(Txt.s(if (readable) R.string.burn_fallback_plain else R.string.burn_fallback_off, item.title))
-        if (c.kind == SubtitleKind.EMBEDDED && readable && subtitleTracks.embeddedCues(item.uri, c.track) == null) extractEmbedded(item, c.track)
+        // Read out of the file now; once it is, the TV is reloaded with it where it is (no new pick needed).
+        if (c.kind == SubtitleKind.EMBEDDED && readable && subtitleTracks.embeddedCues(item.uri, c.track) == null) {
+            extractEmbedded(item, c.track, afterFallback = true)
+        }
         refreshExtras()
     }
 
+    /**
+     * Subtitles [choice] of [item] are burned into the picture on [target]: a Chromecast (its receiver shows
+     * plain text only) and a styled or picture subtitle the setting says to burn in ([CastBurn]).
+     */
     private fun burnable(item: MediaItem, choice: SubtitleChoice, target: CastDevice = device): Boolean {
         if (target.kind != DeviceKind.CAST || target.isCastAppTv) return false
-        if (item.uri in noBurn) return false
+        if (burnKey(item, target) in noBurn) return false
         if (item.type != MediaType.VIDEO || item.live || item.isHls) return false
         val burn = styleSettings.castBurn.value
         return when (choice.kind) {
@@ -1052,6 +1064,11 @@ class MediaCastSession(
         if (items[i].type != MediaType.PHOTO) updatePhoneMusic()
         var item = current
         var start = startMs
+        // Another item: what "plays without converting" said about the last one is done with.
+        if (item.uri != lastLoadedUri) {
+            noBurn.clear()
+            lastLoadedUri = item.uri
+        }
         if (resume && onlyFrom == null && startMs == 0L) {
             // Taken over from another device: carry on where it was.
             val at = PendingStart.take(item.uri) ?: history.resumePosition(item)
@@ -1079,6 +1096,21 @@ class MediaCastSession(
         publishQueue()
         mainHandler.post { publishMediaSessionState() }
 
+        // A guest's party link is checked once more right before it goes to the TV: its name may point home by
+        // now (DNS rebinding). The TV looks it up again itself, so a few seconds' gap stays (PartyLinkCheck).
+        val entryId = queue.idAt(i)
+        if (item.isWeb && !runInterruptible(Dispatchers.IO) { io.github.patschgoo.castapp.party.Party.stillSafe(entryId, item.uri) }) {
+            Log.w(TAG, "${item.title}: a party link that now leads home or elsewhere, skipped")
+            CastController.message(Txt.s(R.string.party_link_skipped, item.title))
+            val nextIndex = i + direction
+            if (nextIndex in items.indices && skipped < MAX_SKIPS) {
+                skipped++
+                scope.launch { playIndex(nextIndex, 0) }
+            } else {
+                finish(null)
+            }
+            return
+        }
         if (item.live && item.isWeb && !item.isHls) item = runInterruptible { resolveLiveType(i) }
         proxy.headers = item.headers
         proxy.trustAll = item.trustAll
@@ -1582,7 +1614,7 @@ class MediaCastSession(
     fun chooseSubtitles(key: String) {
         val choice = SubtitleChoice.fromKey(key) ?: return
         val item = current
-        noBurn -= item.uri // picked by hand: burning (and converting) is tried again
+        noBurn -= burnKey(item) // picked by hand: burning (and converting) is tried again
         subtitleTracks.choose(item.uri, choice, item.subtitleFiles)
         when {
             // Burned in: the converter reads the track itself, along with the picture.
@@ -1767,8 +1799,11 @@ class MediaCastSession(
         }
     }
 
-    /** Reads a subtitle track out of the file, then shows it. */
-    private fun extractEmbedded(item: MediaItem, track: Int) {
+    /**
+     * Reads subtitle track [track] out of [item]'s file and reloads the TV with it when it's the one picked; with
+     * [afterFallback] (burning in fell back to plain text) also when it's only the one in use, not picked by hand.
+     */
+    private fun extractEmbedded(item: MediaItem, track: Int, afterFallback: Boolean = false) {
         extractJob?.cancel()
         extractProgress = 0
         extractJob = scope.launch {
@@ -1789,7 +1824,9 @@ class MediaCastSession(
                 refreshExtras()
                 if (cues.isEmpty()) {
                     CastController.message(context.getString(R.string.subs_track_empty))
-                } else if (current.uri == item.uri && subtitleTracks.chosen(item.uri) == SubtitleChoice.embedded(track)) {
+                } else if (current.uri == item.uri && (subtitleTracks.chosen(item.uri) == SubtitleChoice.embedded(track) ||
+                        afterFallback && subtitlesOn && activeSubtitle(item) == SubtitleChoice.embedded(track))
+                ) {
                     if (!subtitlesOn) {
                         subtitlesOn = true
                         update { it.copy(subtitlesOn = true) }

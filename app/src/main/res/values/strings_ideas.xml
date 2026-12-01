@@ -49,4 +49,5 @@
     <string name="party_no_wifi">The phone has no Wi-Fi address. Connect to the Wi-Fi your guests use.</string>
     <string name="party_start">Start party</string>
     <string name="party_stop">End party</string>
+    <string name="party_link_skipped">Skipped “%1$s”: a guest\'s link now leads to a device at home or somewhere else.</string>
 </resources>

@@ -64,6 +64,46 @@ class PartyRulesTest {
     }
 
     @Test
+    fun tunnelsThatCarryAHomeAddressAreRefused() {
+        // 6to4, Teredo (client address bit-flipped in the last 32 bits) and NAT64 holding 192.168.1.1
+        for (u in listOf("http://[2002:c0a8:101::1]/x", "http://[2001:0:4136:e378:8000:63bf:3f57:fefe]/x",
+                "http://[64:ff9b::192.168.1.1]/x", "http://[64:ff9b::c0a8:101]/x", "http://[::ffff:10.0.0.1]/x", "http://[::127.0.0.1]/x")) {
+            assertEquals(u, PartyRules.LinkProblem.LOCAL, PartyRules.linkProblem(u))
+        }
+        for (u in listOf("http://[2002:808:808::1]/x", "http://[64:ff9b::8.8.8.8]/x", "http://[2606:4700::1111]/x")) {
+            assertNull(u, PartyRules.linkProblem(u))
+        }
+        fun v6(text: String) = java.net.InetAddress.getByAddress(PartyRules.ipv6Bytes(text))
+        assertTrue(PartyRules.isLocalAddress(v6("2002:c0a8:101::1")))
+        assertTrue(PartyRules.isLocalAddress(v6("2001:0:4136:e378:8000:63bf:3f57:fefe")))
+        assertTrue(PartyRules.isLocalAddress(v6("64:ff9b::a00:1")))
+        assertFalse(PartyRules.isLocalAddress(v6("2606:4700::1111")))
+        assertNull(PartyRules.ipv6Bytes("1::2::3"))
+        assertNull(PartyRules.ipv6Bytes("12345::1"))
+        // a name that resolves to a 6to4 address of the router
+        assertEquals(PartyRules.LinkProblem.LOCAL,
+            PartyLinkCheck.check("https://sneaky.example/v.mp4", resolve = { listOf(v6("2002:c0a8:b201::1")) }, next = { null }).problem)
+    }
+
+    @Test
+    fun aSlowLinkCheckIsRefused() {
+        val pub = listOf(java.net.InetAddress.getByAddress(byteArrayOf(93, 184.toByte(), 216.toByte(), 34)))
+        // each step takes 3 s on this clock: the chain runs out of its 8 s before the last redirect
+        var clock = 0L
+        val slow = PartyLinkCheck.check("https://a.example/1", resolve = { clock += 3000; pub },
+            next = { if (it.length < 24) it + "1" else null }, now = { clock })
+        assertEquals(PartyRules.LinkProblem.NOT_HTTP, slow.problem)
+        // a host that doesn't answer is refused (a slow answer could hide a redirect home)
+        assertEquals(PartyRules.LinkProblem.NOT_HTTP,
+            PartyLinkCheck.check("https://a.example/v.mp4", resolve = { pub }, next = { throw java.io.IOException("timeout") }).problem)
+        // a look-up that hangs is given up after the hop's time
+        val start = System.nanoTime()
+        assertEquals(PartyRules.LinkProblem.NOT_HTTP,
+            PartyLinkCheck.check("https://a.example/v.mp4", resolve = { Thread.sleep(20_000); pub }, next = { null }, totalMs = 200).problem)
+        assertTrue((System.nanoTime() - start) / 1_000_000 < 5_000)
+    }
+
+    @Test
     fun uploadsStillArrivingCountAgainstTheFreeSpace() {
         val gb = 1024L * 1024 * 1024
         assertTrue(PartyRules.uploadFits(2 * gb, 10 * gb, 0))
