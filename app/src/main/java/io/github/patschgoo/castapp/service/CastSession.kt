@@ -120,6 +120,7 @@ class CastSession(
     /** Keeps Google's player near the phone (see [LagCatchUp]); runs while the MP4 stream plays there. */
     private var lagWatch: Job? = null
     private val lagPolicy = LagCatchUp()
+    private var lastJumpNoted = 0
     @Volatile private var tvHost: String? = null
     /** Encoder bitrate for the Connection panel ([LiveStats]). */
     @Volatile private var statsKbps = 0
@@ -650,47 +651,57 @@ class CastSession(
         lagWatch = scope.launch {
             val address = tvHost?.let { h -> try { InetAddress.getByName(h).hostAddress } catch (_: Exception) { null } } ?: return@launch
             var session = -1
-            var fast = false
+            var rate = 1.0
             var rateWorks = true
             var lastLogMs = 0L
             while (!ended.get() && !usingHls && !usingCustomPlayer) {
-                delay(if (fast) 1_500 else 3_000)
+                delay(if (rate > 1.0) 1_500 else 3_000)
                 if (!playing || loading || reconnecting || primaryDetached) continue
                 val c = client ?: continue
                 val a = app ?: continue
                 val s = server ?: continue
                 val id = mediaSessionId
                 if (id < 0) continue
-                if (id != session) { session = id; fast = false }
+                if (id != session) { session = id; rate = 1.0 }
                 val status = try { c.mediaCommand(a, id, "GET_STATUS") } catch (_: Exception) { null } ?: continue
                 if (status.optString("playerState") != "PLAYING") continue
-                val lag = LagCatchUp.lagSeconds(s.mp4SentUs(address), status.optDouble("currentTime")) ?: continue
+                val position = status.optDouble("currentTime")
+                val lag = LagCatchUp.lagSeconds(s.mp4SentUs(address), position) ?: continue
                 LiveStats.lag(lag)
                 val now = System.currentTimeMillis()
                 if (now - lastLogMs >= 60_000) {
                     lastLogMs = now
-                    journal("TV picture ${"%.1f".format(java.util.Locale.US, lag)} s behind the phone (Google's player${if (fast) ", catching up" else ""})")
+                    journal("TV picture ${"%.1f".format(java.util.Locale.US, lag)} s behind the phone (Google's player, speed $rate)")
                 }
-                when (policy.next(lag, fast, rateWorks, now)) {
-                    LagCatchUp.Action.SPEED_UP -> {
-                        val reply = setRate(c, a, id, LagCatchUp.FAST_RATE)
-                        if (reply != null && reply.optDouble("playbackRate", 1.0) > 1.0) {
-                            fast = true
-                            LiveStats.catchUp()
-                        } else {
+                when (val action = policy.next(lag, rate, rateWorks, now)) {
+                    is LagCatchUp.Action.Jump -> {
+                        // Jump ahead inside what the TV already holds; no new download, no new buffering.
+                        val to = position + action.byS
+                        journal("TV picture ${"%.1f".format(java.util.Locale.US, lag)} s behind: jumping ahead to the newest picture it has (${policy.jumps})")
+                        val reply = try {
+                            c.mediaCommand(a, id, "SEEK") { it.put("currentTime", to).put("resumeState", "PLAYBACK_START") }
+                        } catch (_: Exception) {
+                            null
+                        }
+                        if (reply == null) journal("The TV refused the jump")
+                        LiveStats.restart()
+                    }
+                    is LagCatchUp.Action.Rate -> {
+                        val reply = setRate(c, a, id, action.rate)
+                        val now2 = reply?.optDouble("playbackRate", -1.0) ?: -1.0
+                        if (reply != null && kotlin.math.abs(now2 - action.rate) < 0.01) {
+                            if (action.rate > rate) LiveStats.catchUp()
+                            rate = action.rate
+                        } else if (action.rate > 1.0) {
                             rateWorks = false
-                            journal("This TV's player can't play faster; it will be restarted when far behind")
+                            journal("This TV's player can't play faster")
                         }
                     }
-                    LagCatchUp.Action.NORMAL -> { setRate(c, a, id, 1.0); fast = false }
-                    LagCatchUp.Action.RESTART -> {
-                        journal("TV picture ${"%.1f".format(java.util.Locale.US, lag)} s behind: restarting the stream at the newest picture (${policy.restarts}/3)")
-                        fast = false
-                        LiveStats.restart()
-                        loadMp4()
-                        return@launch
-                    }
-                    LagCatchUp.Action.NONE -> {}
+                    LagCatchUp.Action.None -> {}
+                }
+                if (!policy.jumpsWork && policy.jumps > 0 && lastJumpNoted != policy.jumps) {
+                    lastJumpNoted = policy.jumps
+                    journal("Jumping ahead didn't bring the TV closer; it only plays faster from now on")
                 }
             }
         }

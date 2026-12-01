@@ -15,7 +15,7 @@
     <string name="conn_backlog">Waiting on the phone</string>
     <string name="conn_backlog_value">%1$d ms</string>
     <string name="conn_fixes">Catching up</string>
-    <string name="conn_fixes_value">skipped %1$d×, faster %2$d×, restarted %3$d×</string>
+    <string name="conn_fixes_value">skipped %1$d×, faster %2$d×, jumped ahead %3$d×</string>
     <string name="conn_wifi">Phone Wi-Fi</string>
     <string name="conn_wifi_value">%1$d dBm · %2$d Mbit/s · %3$s</string>
     <string name="conn_wifi_unknown">Not on Wi-Fi</string>

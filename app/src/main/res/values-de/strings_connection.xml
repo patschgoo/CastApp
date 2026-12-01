@@ -15,7 +15,7 @@
     <string name="conn_backlog">Wartet auf dem Handy</string>
     <string name="conn_backlog_value">%1$d ms</string>
     <string name="conn_fixes">Aufholen</string>
-    <string name="conn_fixes_value">übersprungen %1$d×, schneller %2$d×, neu gestartet %3$d×</string>
+    <string name="conn_fixes_value">übersprungen %1$d×, schneller %2$d×, vorgesprungen %3$d×</string>
     <string name="conn_wifi">WLAN des Handys</string>
     <string name="conn_wifi_value">%1$d dBm · %2$d Mbit/s · %3$s</string>
     <string name="conn_wifi_unknown">Nicht im WLAN</string>

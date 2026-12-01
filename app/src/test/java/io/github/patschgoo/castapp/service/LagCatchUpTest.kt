@@ -2,45 +2,56 @@ package io.github.patschgoo.castapp.service
 
 import io.github.patschgoo.castapp.service.LagCatchUp.Action
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LagCatchUpTest {
     @Test
     fun speedsUpWhenBehindAndBackToNormalWhenClose() {
         val p = LagCatchUp()
-        assertEquals(Action.NONE, p.next(0.8, fast = false, rateWorks = true, nowMs = 0))
-        assertEquals(Action.SPEED_UP, p.next(1.2, fast = false, rateWorks = true, nowMs = 3_000))
-        assertEquals(Action.NONE, p.next(0.9, fast = true, rateWorks = true, nowMs = 4_500))
-        assertEquals(Action.NORMAL, p.next(0.5, fast = true, rateWorks = true, nowMs = 6_000))
+        assertEquals(Action.None, p.next(0.8, rate = 1.0, rateWorks = true, nowMs = 0))
+        assertEquals(Action.Rate(1.1), p.next(1.2, rate = 1.0, rateWorks = true, nowMs = 3_000))
+        assertEquals(Action.None, p.next(0.9, rate = 1.1, rateWorks = true, nowMs = 4_500))
+        assertEquals(Action.Rate(1.0), p.next(0.5, rate = 1.1, rateWorks = true, nowMs = 6_000))
     }
 
     @Test
-    fun noSpeedUpWhenTheTvRefusedIt() {
+    fun farBehindJumpsToNearTheNewestPicture() {
+        // The user's Chromecast, 1 Dec 2026: 28.7 s behind right after it started playing.
         val p = LagCatchUp()
-        assertEquals(Action.NONE, p.next(2.0, fast = false, rateWorks = false, nowMs = 0))
+        val a = p.next(28.7, rate = 1.0, rateWorks = true, nowMs = 0)
+        assertTrue(a is Action.Jump)
+        assertEquals(28.7 - LagCatchUp.TARGET_S, (a as Action.Jump).byS, 1e-9)
+        // It worked: close now, nothing to do.
+        assertEquals(Action.None, p.next(0.8, rate = 1.0, rateWorks = true, nowMs = 3_000))
+        assertTrue(p.jumpsWork)
     }
 
     @Test
-    fun restartsOnlyAfterTwoFarBehindChecksAndNotTooOften() {
-        val p = LagCatchUp(maxRestarts = 2, restartGapMs = 60_000)
-        assertEquals(Action.SPEED_UP, p.next(5.0, fast = false, rateWorks = true, nowMs = 0))
-        assertEquals(Action.RESTART, p.next(5.0, fast = true, rateWorks = true, nowMs = 2_000))
-        // Far behind again soon after: wait out the gap.
-        p.next(5.0, fast = false, rateWorks = false, nowMs = 10_000)
-        assertEquals(Action.NONE, p.next(5.0, fast = false, rateWorks = false, nowMs = 14_000))
-        assertEquals(Action.RESTART, p.next(5.0, fast = false, rateWorks = false, nowMs = 62_000))
-        // Limit reached.
-        p.next(5.0, fast = false, rateWorks = false, nowMs = 200_000)
-        assertEquals(Action.NONE, p.next(5.0, fast = false, rateWorks = false, nowMs = 204_000))
-        assertEquals(2, p.restarts)
-    }
-
-    @Test
-    fun threeSecondsBehindTwiceRestarts() {
+    fun aJumpThatDidNotHelpIsNotRepeatedAndSpeedTakesOver() {
         val p = LagCatchUp()
-        p.next(3.5, fast = false, rateWorks = false, nowMs = 0)
-        assertEquals(Action.RESTART, p.next(3.5, fast = false, rateWorks = false, nowMs = 3_000))
+        assertTrue(p.next(20.0, rate = 1.0, rateWorks = true, nowMs = 0) is Action.Jump)
+        assertEquals(Action.Rate(1.25), p.next(20.5, rate = 1.0, rateWorks = true, nowMs = 10_000))
+        assertFalse(p.jumpsWork)
+        assertEquals(Action.None, p.next(20.0, rate = 1.25, rateWorks = true, nowMs = 30_000))
+        assertEquals(1, p.jumps)
+    }
+
+    @Test
+    fun jumpsAreSpacedOut() {
+        val p = LagCatchUp(jumpGapMs = 8_000)
+        assertTrue(p.next(10.0, rate = 1.0, rateWorks = false, nowMs = 0) is Action.Jump)
+        // It helped (down to 4 s), but the next jump waits for the gap.
+        assertEquals(Action.None, p.next(4.0, rate = 1.0, rateWorks = false, nowMs = 3_000))
+        assertTrue(p.next(4.0, rate = 1.0, rateWorks = false, nowMs = 9_000) is Action.Jump)
+    }
+
+    @Test
+    fun noSpeedChangeWhenTheTvRefusedIt() {
+        val p = LagCatchUp()
+        assertEquals(Action.None, p.next(2.0, rate = 1.0, rateWorks = false, nowMs = 0))
     }
 
     @Test

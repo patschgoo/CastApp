@@ -80,7 +80,7 @@ with the commit) and republish it to the same link. AniBox has its own map (link
 
 ## State (version 4.9.6)
 
-4.9.6 (2026-12-01): the casting card's extras (`DevicesScreen.ExtrasRow`) wrap in a `FlowRow` instead of scrolling sideways (user's screenshot: Connection was off screen, scrolling wasn't obvious).
+4.9.6 (2026-12-01): the casting card's extras (`DevicesScreen.ExtrasRow`) wrap in a `FlowRow` instead of scrolling sideways (user's screenshot: Connection was off screen, scrolling wasn't obvious). The user's first Connection report (Chromecast, 2.4 GHz -48 dBm, phone backlog < 0.1 s) showed Google's player sitting in BUFFERING up to 27 s after each load and then playing 23-29 s behind; restarts made it worse. `LagCatchUp` now never restarts: above 2.5 s it SEEKs to the TV's position + lag - 0.8 s (inside what the TV holds; given up after a jump that didn't help), rate 1.1 above 1 s, 1.25 above 3 s.
 
 4.9.5 (2026-12-01): Connection panel while mirroring (user's ask: live test with data to copy). `support/LiveStats.kt` (counters
 fed by `StreamServer` bytes, `StreamHub.countFrames`, `LiveClientQueue` drops/backlog, `CastSession` lag/catch-ups/restarts;

@@ -1,0 +1,3 @@
+CastApp 4.9.6
+• Die Knöpfe auf der Wiedergabekarte (Qualität, Fernbedienung, Verbindung, Live-Untertitel …) brechen jetzt in weitere Zeilen um, statt rechts aus dem Bild zu verschwinden.
+• Chromecast weit zurück (gesehen: bis zu 28 s nach dem Puffern): Er springt jetzt zum neuesten Bild vor, das er schon hat, statt neu zu starten, wodurch er wieder gepuffert hat. Etwas zurück, läuft er 10 % schneller, ab 3 s 25 %.
