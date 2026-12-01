@@ -35,6 +35,35 @@ class PartyRulesTest {
     }
 
     @Test
+    fun aHashOrAtSignCantHideTheRealHost() {
+        // cross-check 2026-12-01: a URL parser sees the router here, not example.com
+        assertEquals(PartyRules.LinkProblem.LOCAL, PartyRules.linkProblem("http://192.168.1.1#@example.com/"))
+        assertEquals(PartyRules.LinkProblem.LOCAL, PartyRules.linkProblem("http://192.168.1.1?@example.com/"))
+        assertEquals(PartyRules.LinkProblem.NOT_HTTP, PartyRules.linkProblem("http://example.com\\@192.168.1.1/"))
+        assertEquals(PartyRules.LinkProblem.NOT_HTTP, PartyRules.linkProblem("http://user:pw@example.com/v.mp4"))
+    }
+
+    @Test
+    fun namesAndRedirectsThatLeadHomeAreRefused() {
+        val pub = listOf(java.net.InetAddress.getByAddress(byteArrayOf(93, 184.toByte(), 216.toByte(), 34)))
+        val home = listOf(java.net.InetAddress.getByAddress(byteArrayOf(192.toByte(), 168.toByte(), 178.toByte(), 1)))
+        // a public name that points home
+        assertEquals(PartyRules.LinkProblem.LOCAL,
+            PartyLinkCheck.check("https://sneaky.example/v.mp4", resolve = { home }, next = { null }).problem)
+        // a redirect to the router
+        val hops = mapOf("https://a.example/v.mp4" to "http://192.168.178.1/admin")
+        assertEquals(PartyRules.LinkProblem.LOCAL,
+            PartyLinkCheck.check("https://a.example/v.mp4", resolve = { pub }, next = { hops[it] }).problem)
+        // a redirect to another public host: the last address is queued
+        val ok = PartyLinkCheck.check("https://a.example/v.mp4", resolve = { pub }, next = { if (it.startsWith("https://a.")) "https://cdn.example/v.mp4" else null })
+        assertNull(ok.problem)
+        assertEquals("https://cdn.example/v.mp4", ok.url)
+        // endless redirects
+        assertEquals(PartyRules.LinkProblem.NOT_HTTP,
+            PartyLinkCheck.check("https://a.example/1", resolve = { pub }, next = { it + "1" }).problem)
+    }
+
+    @Test
     fun uploadsStillArrivingCountAgainstTheFreeSpace() {
         val gb = 1024L * 1024 * 1024
         assertTrue(PartyRules.uploadFits(2 * gb, 10 * gb, 0))

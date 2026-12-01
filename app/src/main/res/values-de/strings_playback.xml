@@ -101,4 +101,6 @@
     <string name="burn_pictures">Nur Bild-Untertitel</string>
     <string name="burn_off">Nie</string>
     <string name="burn_hint">Ein Chromecast zeigt nur einfachen Text. Eingebrannt behalten gestaltete Untertitel (ASS) ihr Aussehen und Bild-Untertitel (PGS, VobSub) werden überhaupt angezeigt; dafür wandelt das Handy das Video um</string>
+    <string name="burn_fallback_plain">„%1$s“ läuft ohne Umwandeln, darum können die Untertitel nicht eingebrannt werden. Sie erscheinen stattdessen als einfacher Text.</string>
+    <string name="burn_fallback_off">„%1$s“ läuft ohne Umwandeln, darum können die Bild-Untertitel diesmal nicht gezeigt werden. Wähl andere Untertitel, um welche zu sehen.</string>
 </resources>

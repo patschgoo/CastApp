@@ -176,17 +176,20 @@ object Party {
             val body = smallBody(request) ?: return error("bad_request")
             val session = PlaybackHub.session ?: return error("not_casting")
             val url = body.optString("url").trim()
-            when (PartyRules.linkProblem(url)) {
+            val guest = PartyRules.cleanName(body.optString("name"))
+            if (!mayAdd(from)) return error("too_many")
+            // The name and every redirect are looked up, so a public link can't lead the phone or TV home
+            val checked = PartyLinkCheck.check(url)
+            when (checked.problem) {
                 PartyRules.LinkProblem.YOUTUBE -> return error("youtube")
                 PartyRules.LinkProblem.LOCAL -> return error("local_link")
                 PartyRules.LinkProblem.NOT_HTTP, PartyRules.LinkProblem.TOO_LONG -> return error("bad_link")
                 null -> {}
             }
-            val guest = PartyRules.cleanName(body.optString("name"))
-            if (!mayAdd(from)) return error("too_many")
+            val link = checked.url ?: return error("bad_link")
             val mime = MediaItem.mimeForUrl(url).takeIf { it.startsWith("video/") || it.startsWith("audio/") || it.contains("mpegurl") }
                 ?: "video/mp4"
-            val item = MediaItem(PartyRules.cleanTitle(body.optString("title"), url), url, mime)
+            val item = MediaItem(PartyRules.cleanTitle(body.optString("title"), url), link, mime)
             noteAdded(session.queueAdd(listOf(item)), guest, from)
             return ok
         }

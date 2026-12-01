@@ -918,8 +918,28 @@ class MediaCastSession(
      * Subtitles [choice] of [item] are burned into the picture on [target]: a Chromecast (its receiver shows
      * plain text only) and a styled or picture subtitle the setting says to burn in ([CastBurn]).
      */
+    /** Items that play without converting although their subtitles were to be burned in (review #12). */
+    private val noBurn: MutableSet<String> = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())
+
+    /**
+     * The video plays as it is (the phone couldn't convert it), so nothing is burned in: styled text subtitles
+     * are read out of the file and sent as plain text, picture subtitles are off for it, and the picker and the
+     * note say so instead of "burned into the picture".
+     */
+    private fun burnFallback(item: MediaItem) {
+        val c = burnFor(item) ?: return
+        noBurn += item.uri
+        val track = if (c.kind == SubtitleKind.EMBEDDED) trackCache[item.uri]?.text?.firstOrNull { it.ordinal == c.track } else null
+        val readable = c.kind != SubtitleKind.EMBEDDED || track?.supported == true
+        Log.i(TAG, "${item.title}: plays without converting, subtitles not burned in (${if (readable) "plain text" else "off"})")
+        CastController.message(Txt.s(if (readable) R.string.burn_fallback_plain else R.string.burn_fallback_off, item.title))
+        if (c.kind == SubtitleKind.EMBEDDED && readable && subtitleTracks.embeddedCues(item.uri, c.track) == null) extractEmbedded(item, c.track)
+        refreshExtras()
+    }
+
     private fun burnable(item: MediaItem, choice: SubtitleChoice, target: CastDevice = device): Boolean {
         if (target.kind != DeviceKind.CAST || target.isCastAppTv) return false
+        if (item.uri in noBurn) return false
         if (item.type != MediaType.VIDEO || item.live || item.isHls) return false
         val burn = styleSettings.castBurn.value
         return when (choice.kind) {
@@ -1162,6 +1182,8 @@ class MediaCastSession(
                     PlaybackChecks.playedAsIsNote(refused, d, convertPicked(item))?.let { problem ->
                         CastController.message(Txt.s(R.string.convert_cant_played_original, item.title, problem.describe()))
                     }
+                    // Burning subtitles in needs converting; it plays as it is, so they take the plain way (review #12)
+                    if (d != Delivery.CONVERT) burnFallback(item)
                     if (settings.autoSubtitles && canCreateSubtitles(item)) createSubtitles(auto = true) else writeAhead()
                     probeTracks(item)
                     return
@@ -1560,6 +1582,7 @@ class MediaCastSession(
     fun chooseSubtitles(key: String) {
         val choice = SubtitleChoice.fromKey(key) ?: return
         val item = current
+        noBurn -= item.uri // picked by hand: burning (and converting) is tried again
         subtitleTracks.choose(item.uri, choice, item.subtitleFiles)
         when {
             // Burned in: the converter reads the track itself, along with the picture.

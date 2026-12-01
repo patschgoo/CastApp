@@ -19,12 +19,36 @@ object PartyRules {
     /** Why a link can't go in the queue, or null when it can. */
     fun linkProblem(url: String): LinkProblem? {
         if (url.length > 2048) return LinkProblem.TOO_LONG
-        val lower = url.lowercase()
+        val text = url.trim()
+        val lower = text.lowercase()
         if (!lower.startsWith("http://") && !lower.startsWith("https://")) return LinkProblem.NOT_HTTP
-        val host = lower.substringAfter("://").substringBefore('/').substringBefore(':').removePrefix("www.").removePrefix("m.")
-        if (host == "youtube.com" || host == "youtu.be" || host.endsWith(".youtube.com")) return LinkProblem.YOUTUBE
-        if (isLocalHost(lower.substringAfter("://").substringBefore('/').substringBefore('?').substringAfterLast('@'))) return LinkProblem.LOCAL
+        // Parsed the way the player reads it (cross-check 2026-12-01): "#", "@" or "\" can't hide the real host,
+        // e.g. "http://192.168.1.1#@example.com/" is the router, not example.com.
+        if ('\\' in text) return LinkProblem.NOT_HTTP
+        val uri = try { java.net.URI(text) } catch (_: Exception) { return LinkProblem.NOT_HTTP }
+        val host = uri.host?.lowercase() ?: return LinkProblem.NOT_HTTP
+        val bare = host.removePrefix("www.").removePrefix("m.")
+        if (bare == "youtube.com" || bare == "youtu.be" || bare.endsWith(".youtube.com")) return LinkProblem.YOUTUBE
+        if (isLocalHost(host)) return LinkProblem.LOCAL
+        if (uri.rawUserInfo != null) return LinkProblem.NOT_HTTP // a name and password in a guest's link: refused
         return null
+    }
+
+    /** An address on this phone or the home network (also Tailscale's 100.64/10 and IPv6 private ranges). */
+    fun isLocalAddress(a: java.net.InetAddress): Boolean {
+        if (a.isAnyLocalAddress || a.isLoopbackAddress || a.isLinkLocalAddress || a.isSiteLocalAddress || a.isMulticastAddress) return true
+        val b = a.address
+        if (b.size == 4) {
+            val x = b[0].toInt() and 0xFF
+            val y = b[1].toInt() and 0xFF
+            return x == 0 || (x == 100 && y in 64..127) || x >= 224
+        }
+        // IPv6 unique local (fc00::/7) and IPv4 written as IPv6
+        if ((b[0].toInt() and 0xFE) == 0xFC) return true
+        if (b.size == 16 && (0 until 10).all { b[it].toInt() == 0 } && b[10].toInt() == -1 && b[11].toInt() == -1) {
+            return isLocalAddress(java.net.InetAddress.getByAddress(b.copyOfRange(12, 16)))
+        }
+        return false
     }
 
     /**

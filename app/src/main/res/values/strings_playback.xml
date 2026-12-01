@@ -101,4 +101,6 @@
     <string name="burn_pictures">Only picture subtitles</string>
     <string name="burn_off">Never</string>
     <string name="burn_hint">A Chromecast shows only plain text. Burned in, styled subtitles (ASS) keep their look and picture subtitles (PGS, VobSub) show at all; the phone converts the video for it</string>
+    <string name="burn_fallback_plain">“%1$s” plays without converting, so its subtitles can\'t be burned in. They show as plain text instead.</string>
+    <string name="burn_fallback_off">“%1$s” plays without converting, so its picture subtitles can\'t be shown this time. Pick other subtitles to see some.</string>
 </resources>
