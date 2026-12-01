@@ -1,4 +1,5 @@
 CastApp 4.9.8
 • Lower delay is now Off / On / Auto. Auto (default) keeps full quality and sends less data by itself while the TV stalls, lags over 3 s or the Wi-Fi is weak 2.4 GHz; back up after a good minute, no black screen.
+• Chromecast stuck buffering for 6 s: the stream loads again instead of waiting ~30 s.
 • On 2.4 GHz the casting card suggests your 5 GHz network.
 • Connection report: Wi-Fi channel, stalls and Auto switches.

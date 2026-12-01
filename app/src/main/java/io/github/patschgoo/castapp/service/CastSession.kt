@@ -117,6 +117,9 @@ class CastSession(
     @Volatile private var stalledSinceCheck = false
     @Volatile private var fullBps = 0
     @Volatile private var adaptive: AdaptiveBitrate? = null
+    private var bufferingWatch: Job? = null
+    private var bufferReloads = 0
+    private var lastBufferReloadMs = Long.MIN_VALUE / 2
     private var freshStarts = 0
     private var lastFreshStartMs = Long.MIN_VALUE / 2
     private var idleReasonLogged = false
@@ -697,7 +700,6 @@ class CastSession(
             var rate = 1.0
             var rateWorks = true
             var lastLogMs = 0L
-            var farChecks = 0
             while (!ended.get() && !usingHls && !usingCustomPlayer) {
                 delay(if (rate > 1.0) 1_500 else 3_000)
                 if (!playing || loading || reconnecting || primaryDetached) continue
@@ -713,14 +715,6 @@ class CastSession(
                 val lag = LagCatchUp.lagSeconds(s.mp4SentUs(address), position) ?: continue
                 LiveStats.lag(lag)
                 val now = System.currentTimeMillis()
-                // Far behind after a stall: playing faster would take minutes (with fast sound). A freshly
-                // started player only holds a few seconds, so start it again (at most twice, 90 s apart).
-                farChecks = if (lag > FRESH_START_ABOVE_S) farChecks + 1 else 0
-                if (farChecks >= 2 && freshStarts < MAX_FRESH_STARTS && now - lastFreshStartMs >= 90_000) {
-                    val behind = "%.1f".format(java.util.Locale.US, lag)
-                    scope.launch { startPlayerFresh("$behind s behind") }
-                    return@launch
-                }
                 if (now - lastLogMs >= 60_000) {
                     lastLogMs = now
                     journal("TV picture ${"%.1f".format(java.util.Locale.US, lag)} s behind the phone (Google's player, speed $rate)")
@@ -973,6 +967,7 @@ class CastSession(
         idleReasonLogged = state == "IDLE" && status.optString("idleReason").isNotEmpty()
         when (state) {
             "PLAYING" -> {
+                bufferingWatch?.cancel()
                 playing = true
                 if (codec == VideoCodec.HEVC) hevcPlayed = true
                 reloads = 0
@@ -982,6 +977,7 @@ class CastSession(
                 if (playing && state != previousState) {
                     stalledSinceCheck = true
                     LiveStats.stall()
+                    watchLongBuffering(mediaSessionId)
                 }
                 update { it.copy(phase = if (playing) CastPhase.BUFFERING else it.phase) }
             }
@@ -1024,6 +1020,28 @@ class CastSession(
                 delay(500)
                 reload()
             }
+        }
+    }
+
+    /**
+     * Google's player sometimes plays for a moment, stalls and then holds ~30 s before it plays again (the user's
+     * reports 3 and 6, 2026-12-01; a fresh player start did the same). A stream loaded again while it waits
+     * started within a few seconds in the same reports, so after 6 s of buffering the stream is loaded again
+     * (at most [MAX_BUFFER_RELOADS] times per cast, a minute apart).
+     */
+    private fun watchLongBuffering(session: Int) {
+        if (usingHls || usingCustomPlayer || audioOnly || device.isUrlRenderer) return
+        bufferingWatch?.cancel()
+        bufferingWatch = scope.launch {
+            delay(LONG_BUFFERING_MS)
+            val now = System.currentTimeMillis()
+            if (ended.get() || reconnecting || loading || lastPlayerState != "BUFFERING" || mediaSessionId != session) return@launch
+            if (bufferReloads >= MAX_BUFFER_RELOADS || now - lastBufferReloadMs < 60_000) return@launch
+            bufferReloads++
+            lastBufferReloadMs = now
+            journal("TV still buffering after ${LONG_BUFFERING_MS / 1000} s: loading the stream again ($bufferReloads)")
+            LiveStats.restart()
+            reload()
         }
     }
 
@@ -1341,9 +1359,8 @@ class CastSession(
         private const val TAG = "CastSession"
         private const val TITLE = "Phone screen"
         private const val MP4_START_TIMEOUT_MS = 15_000L
-        /** Behind by more than this on two checks in a row: Google's player is started fresh (see startPlayerFresh). */
-        private const val FRESH_START_ABOVE_S = 10.0
-        private const val MAX_FRESH_STARTS = 2
+        private const val LONG_BUFFERING_MS = 6_000L
+        private const val MAX_BUFFER_RELOADS = 2
         private const val RECONNECT_FOR_MS = 120_000L
         /** TV volume (0..1) from which the microphone probably picks up the TV: warn about echo. */
         private const val ECHO_VOLUME = 0.6
