@@ -198,17 +198,17 @@ body.glance-only section.block:not(#glance) { display: none; }
     <p class="lead">CastApp is the Android app that sends your phone's screen, its videos, music and photos, network folders, Plex and Jellyfin, TV channels and web videos to the TVs and speakers in your home, and works as their remote. The same app on a Fire TV, Shield or Android TV box becomes <b>CastApp TV</b>, a receiver with lower delay and extras. No ads, no tracking, no account.</p>
     <div class="castbar" role="group" aria-label="Versions">
       <span class="cb-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="cb-stroke" d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6M2 12a8 8 0 0 1 8 8M2 16a4 4 0 0 1 4 4M2 20h.01"/></svg></span>
-      <span class="cb-item"><span class="cb-label">Released</span><span class="cb-value">4.9.1 <span>GitHub release v4.9.1, 1 Dec 2026 (party links checked again right before playing, IPv4 hidden in IPv6 refused, burn-in fallback reloads once the track is ready, exact 24 Hz fit first); 4.9.0: (24 Hz on CastApp TV, burn-in fallback, party links checked by name and redirect); 4.8.2: (fixes from the final review: end counted once, TV keeps its own subtitle look, safer party); 4.8.1: APK names carry the version, N9; 4.8.0: party queue, skip intro, two subtitle languages, even loudness, seek previews, slideshow music, heat guard; 4.7.0: subtitles burned in for Chromecasts)</span></span></span>
-      <span class="cb-item"><span class="cb-label">Next</span><span class="cb-value">4.9.2 <span>nothing merged yet</span></span></span>
+      <span class="cb-item"><span class="cb-label">Released</span><span class="cb-value">4.9.2 <span>GitHub release v4.9.2, 1 Dec 2026 (guests' party links play only through the phone, at the address it checked); 4.9.1: (party links checked again right before playing, IPv4 hidden in IPv6 refused, burn-in fallback reloads once the track is ready, exact 24 Hz fit first); 4.9.0: (24 Hz on CastApp TV, burn-in fallback, party links checked by name and redirect); 4.8.2: (fixes from the final review: end counted once, TV keeps its own subtitle look, safer party); 4.8.1: APK names carry the version, N9; 4.8.0: party queue, skip intro, two subtitle languages, even loudness, seek previews, slideshow music, heat guard; 4.7.0: subtitles burned in for Chromecasts)</span></span></span>
+      <span class="cb-item"><span class="cb-label">Next</span><span class="cb-value">4.9.3 <span>nothing merged yet</span></span></span>
     </div>
     <div class="facts">
-      <span>Last updated: <b>2026-12-01</b>, matching CastApp main at <b>release v4.9.1</b> (4.9.1: the final review of 4.9.0, I7, F9, H17; 4.9.0: 24 Hz on CastApp TV H17, burn-in fallback F9, party links checked by name and redirect I7; final-review fixes in I7, F-subtitle look and the end of an item; versioned APK names N9; 4.8.0: party queue with My turn I7, skip intro E8, next on/off E9, even loudness E10, seek previews E11, two subtitle languages F10, slideshow music C9, heat guard G5; 4.7.0: subtitles burned in F9)</span>
+      <span>Last updated: <b>2026-12-01</b>, matching CastApp main at <b>release v4.9.2</b> (4.9.2: guests' links only through the phone, I7; 4.9.1: the final review of 4.9.0, I7, F9, H17; 4.9.0: 24 Hz on CastApp TV H17, burn-in fallback F9, party links checked by name and redirect I7; final-review fixes in I7, F-subtitle look and the end of an item; versioned APK names N9; 4.8.0: party queue with My turn I7, skip intro E8, next on/off E9, even loudness E10, seek previews E11, two subtitle languages F10, slideshow music C9, heat guard G5; 4.7.0: subtitles burned in F9)</span>
       <span>Feature IDs like <b>H9</b> are stable: use them when you add to or check this page.</span>
       <span>Kept current: source <code>docs/feature-map.html</code> in the CastApp repository.</span>
     </div>
     <div class="legend">
-      <span class="item"><span class="pill s-ok">Released</span><span>in 4.9.1 or earlier (the card says which version)</span></span>
-      <span class="item"><span class="pill s-new">Ready for 4.9.2</span><span>merged on main, not released yet</span></span>
+      <span class="item"><span class="pill s-ok">Released</span><span>in 4.9.2 or earlier (the card says which version)</span></span>
+      <span class="item"><span class="pill s-new">Ready for 4.9.3</span><span>merged on main, not released yet</span></span>
       <span class="item"><span class="pill s-later">Later</span><span>planned, not started</span></span>
       <span class="item"><span class="pill s-no">Not in CastApp</span><span>on purpose; another app does it</span></span>
       <span class="item"><span class="pill s-dec">Decided</span><span>your decisions</span></span>
@@ -344,7 +344,7 @@ body.glance-only section.block:not(#glance) { display: none; }
   <div class="filters" role="group" aria-label="Show features by status">
     <button type="button" data-f="all" aria-pressed="true">All</button>
     <button type="button" data-f="ok" aria-pressed="false">Released</button>
-    <button type="button" data-f="new" aria-pressed="false">Ready for 4.9.2</button>
+    <button type="button" data-f="new" aria-pressed="false">Ready for 4.9.3</button>
     <button type="button" data-f="later" aria-pressed="false">Later</button>
     <button type="button" data-f="no" aria-pressed="false">Not in CastApp</button>
     <span class="count" id="fcount" aria-live="polite"></span>
@@ -769,7 +769,8 @@ body.glance-only section.block:not(#glance) { display: none; }
       <p><b>4.8.2:</b> links to the home network (private addresses, localhost, .local, single names) are refused, the 50-video limit counts per guest phone (address) instead of the typed name, and each phone sends one file at a time; files still arriving count against the free space.</p>
       <p><b>4.9.0:</b> a link is read the way the player reads it (no "#@", user name or backslash can hide a home address), its name is looked up and redirects are followed (up to 5) before it joins the queue; any step that leads home is refused.</p>
       <p><b>4.9.1:</b> a guest's link is checked again right before it plays; addresses that hide a home IPv4 inside IPv6 (mapped, NAT64, 6to4, Teredo) are refused; each step has 3 seconds and the whole chain 8; a check that fails refuses the link. The TV's own lookup a few seconds later is the gap left.</p>
-      <div class="files">party/Party.kt (turn) · multi/Peers.kt (turnFor) · party/PartyRules.kt · party/PartyLinkCheck.kt · party/PartyPage.kt · ui/PartyUi.kt</div><div class="ver">4.8.0 · safer 4.8.2, 4.9.0, 4.9.1</div></article>
+      <p><b>4.9.2:</b> that gap is closed: a guest's link plays only through your phone, which looks the name up itself, refuses home addresses and connects to the address it checked (HTTPS by name, where a device at home can't show the right certificate). No redirects. The TV never looks the name up.</p>
+      <div class="files">party/Party.kt (turn) · multi/Peers.kt (turnFor) · party/PartyRules.kt · party/PartyLinkCheck.kt · party/PartyPage.kt · ui/PartyUi.kt</div><div class="ver">4.8.0 · safer 4.8.2, 4.9.0, 4.9.1, 4.9.2</div></article>
   </div></div>
 
   <!-- J: internet TV -->
@@ -1213,7 +1214,7 @@ body.glance-only section.block:not(#glance) { display: none; }
 
 (function () {
   var box = document.getElementById("glanceList");
-  var label = { ok: "Released", "new": "Ready for 4.9.2", later: "Later", no: "Not in CastApp", dec: "Your decision" };
+  var label = { ok: "Released", "new": "Ready for 4.9.3", later: "Later", no: "Not in CastApp", dec: "Your decision" };
   function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
   var html = "";
   document.querySelectorAll("#features .area").forEach(function (area) {
