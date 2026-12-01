@@ -78,7 +78,9 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.9.6)
+## State (version 4.9.7)
+
+4.9.7 (2026-12-01): the user's second Connection report: SEEK didn't help on that Chromecast, 1.25x brought 12.6 s down to 1.4 s, then the TV ran dry and buffered; afterwards the lag read 81.6 s because `mp4SentUs` took the max over all connections after the Chromecast re-requested the stream. Now `mp4SentUs` uses the newest connection (`Mp4Connection.seq`), `LagCatchUp` speeds up above 2.5 s (1.25 above 4 s) and goes back to 1.0 below 1.8 s, jumps are off by default (`jumpAboveS` = infinity). The report keeps all 120 s. The user saw the lag fall while the Connection window was open (still picture) and rise once closed (busy picture): more data than the Chromecast takes over 2.4 GHz; Lower delay is the advice.
 
 4.9.6 (2026-12-01): the casting card's extras (`DevicesScreen.ExtrasRow`) wrap in a `FlowRow` instead of scrolling sideways (user's screenshot: Connection was off screen, scrolling wasn't obvious). The user's first Connection report (Chromecast, 2.4 GHz -48 dBm, phone backlog < 0.1 s) showed Google's player sitting in BUFFERING up to 27 s after each load and then playing 23-29 s behind; restarts made it worse. `LagCatchUp` now never restarts: above 2.5 s it SEEKs to the TV's position + lag - 0.8 s (inside what the TV holds; given up after a jump that didn't help), rate 1.1 above 1 s, 1.25 above 3 s.
 

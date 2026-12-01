@@ -125,7 +125,7 @@ object LiveStats {
      */
     fun report(header: List<String>, diary: List<String>, nowMs: Long = System.currentTimeMillis()): String {
         val s = current(nowMs)
-        val rows = history().takeLast(60)
+        val rows = history()
         return buildString {
             append("CastApp connection test\n")
             header.forEach { append(it).append('\n') }

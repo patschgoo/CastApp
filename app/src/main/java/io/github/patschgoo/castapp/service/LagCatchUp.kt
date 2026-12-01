@@ -10,12 +10,14 @@ package io.github.patschgoo.castapp.service
  *  - a bit behind: play faster ([FAST_RATE] above [speedUpAboveS], [FASTER_RATE] above [fasterAboveS]),
  *    normal again below [normalBelowS].
  * Restarting the stream is never done: on that Chromecast every restart buffered again and ended further behind.
+ * Jumps are off by default ([jumpAboveS] infinite): the user's Chromecast ignored the SEEK (4.9.6). Catching up
+ * stops at about 2 s: at 1.25x it ran dry at 1.4 s behind, buffered and asked for the stream again.
  */
 class LagCatchUp(
-    private val speedUpAboveS: Double = 1.0,
-    private val fasterAboveS: Double = 3.0,
-    private val normalBelowS: Double = 0.6,
-    private val jumpAboveS: Double = 2.5,
+    private val speedUpAboveS: Double = 2.5,
+    private val fasterAboveS: Double = 4.0,
+    private val normalBelowS: Double = 1.8,
+    private val jumpAboveS: Double = Double.POSITIVE_INFINITY,
     private val jumpGapMs: Long = 8_000,
 ) {
     sealed interface Action {

@@ -1,0 +1,4 @@
+CastApp 4.9.7
+• Chromecast: Aufholen hört jetzt bei etwa 2 s Rückstand auf, damit dem Fernseher das Bild nicht ausgeht und er puffert. Das Vorspringen ist weg (es half bei Chromecasts nicht).
+• Die Verzögerung wird beim neuesten Stream gemessen, wenn sich ein Chromecast neu verbindet, und zeigt keine falsche Minute mehr.
+• Verbindung → Kopieren enthält jetzt die letzten 2 Minuten statt 1.

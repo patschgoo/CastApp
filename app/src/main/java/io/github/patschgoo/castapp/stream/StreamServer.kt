@@ -29,18 +29,20 @@ class StreamServer(private val hub: StreamHub, preferredPort: Int) : TokenHttpSe
 
     val activeStreamClients: Int get() = liveClients.size
 
-    private class Mp4Connection(val host: String) {
+    private class Mp4Connection(val host: String, val seq: Long) {
         @Volatile var sentUs = 0L
     }
+    private val mp4Seq = java.util.concurrent.atomic.AtomicLong()
     private val mp4Connections = Collections.synchronizedSet(HashSet<Mp4Connection>())
 
     /**
-     * How much media the MP4 stream to [host] has sent so far (microseconds of its output timeline),
+     * How much media the newest MP4 stream to [host] has sent so far (microseconds of its output timeline),
      * or -1 when it has none open. The TV's play position on the same timeline tells how far behind
-     * the phone its picture is.
+     * the phone its picture is. The newest, because Google's player asks again after it ran dry (each
+     * request starts a fresh timeline at 0) and may keep the old connection open for a while.
      */
     fun mp4SentUs(host: String): Long = synchronized(mp4Connections) {
-        mp4Connections.filter { it.host == host }.maxOfOrNull { it.sentUs } ?: -1L
+        mp4Connections.filter { it.host == host }.maxByOrNull { it.seq }?.sentUs ?: -1L
     }
 
     /** Peak video bitrate announced in the HLS master playlist. */
@@ -178,7 +180,7 @@ class StreamServer(private val hub: StreamHub, preferredPort: Int) : TokenHttpSe
 
         val queue = LiveClientQueue(hub)
         val serializer = Mp4FragmentSerializer(hub.publishedAudioRate)
-        val connection = Mp4Connection(socket.inetAddress?.hostAddress ?: "")
+        val connection = Mp4Connection(socket.inetAddress?.hostAddress ?: "", mp4Seq.incrementAndGet())
         mp4Connections.add(connection)
         liveClients.add(queue)
         hub.subscribe(queue)

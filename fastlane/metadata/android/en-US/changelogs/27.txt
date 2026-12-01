@@ -1,0 +1,4 @@
+CastApp 4.9.7
+• Chromecast: catching up now stops at about 2 s behind, so the TV no longer runs out of picture and buffers. The jump ahead is gone (it didn't help on Chromecasts).
+• The delay is measured on the newest stream when a Chromecast reconnects, so it no longer shows a wrong minute.
+• Connection → Copy now holds the last 2 minutes instead of 1.
