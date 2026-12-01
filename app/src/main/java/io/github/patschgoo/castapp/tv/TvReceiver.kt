@@ -89,6 +89,13 @@ object TvReceiver : RendererBackend, CastAppCommands {
 
     fun startOnBoot(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_BOOT, true)
 
+    /** Switch the TV to the video's frame rate while it plays (4.9.0, off by default). */
+    fun matchFrameRate(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_FRAME_RATE, false)
+
+    fun setMatchFrameRate(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(KEY_FRAME_RATE, on) }
+    }
+
     fun setStartOnBoot(context: Context, on: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(KEY_BOOT, on) }
     }
@@ -348,6 +355,7 @@ object TvReceiver : RendererBackend, CastAppCommands {
     private const val KEY_NAME = "name"
     private const val KEY_UUID = "uuid"
     private const val KEY_BOOT = "start_on_boot"
+    private const val KEY_FRAME_RATE = "match_frame_rate"
     private const val NOTIFICATION_INCOMING = 41
 
     /** How long a stopped screen waits for the next address before it closes. */

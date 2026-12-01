@@ -380,6 +380,7 @@ class TvPlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        runCatching { FrameRateMatch.restore(this) }
         follower?.stop()
         follower = null
         handler.removeCallbacksAndMessages(null)
@@ -604,6 +605,7 @@ class TvPlayerActivity : ComponentActivity() {
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) = reportState()
             override fun onTracksChanged(tracks: Tracks) {
+                matchFrameRate(tracks)
                 checkTracks(tracks)
                 pickTextTrack(tracks)
                 pickAudioTrack(tracks)
@@ -614,6 +616,20 @@ class TvPlayerActivity : ComponentActivity() {
         exo = player
         exoLowLatency = lowLatency
         return player
+    }
+
+    /** The setting "Match the video's frame rate": the screen switches to fit the playing video (4.9.0). */
+    private fun matchFrameRate(tracks: Tracks) {
+        if (!TvReceiver.matchFrameRate(this)) return
+        val fps = tracks.groups.asSequence()
+            .filter { it.type == androidx.media3.common.C.TRACK_TYPE_VIDEO && it.isSelected }
+            .flatMap { g -> (0 until g.length).asSequence().filter { g.isTrackSelected(it) }.map { g.getTrackFormat(it).frameRate } }
+            .firstOrNull { it > 0f } ?: return
+        try {
+            FrameRateMatch.apply(this, fps)
+        } catch (e: Exception) {
+            android.util.Log.w("TvPlayer", "Frame rate not matched", e)
+        }
     }
 
     /**

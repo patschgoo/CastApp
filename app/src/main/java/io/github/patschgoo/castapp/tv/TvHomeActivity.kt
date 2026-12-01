@@ -105,6 +105,7 @@ internal fun TvHome(capabilities: Map<String, Any>? = null) {
     val mode = data.mode ?: guard.mode
     var name by remember { mutableStateOf(TvReceiver.deviceName(context)) }
     var startOnBoot by remember { mutableStateOf(TvReceiver.startOnBoot(context)) }
+    var frameRate by remember { mutableStateOf(TvReceiver.matchFrameRate(context)) }
     var panel by remember { mutableStateOf<HomePanel?>(null) }
 
     // Back from Android's settings: the permission may have been given.
@@ -202,6 +203,10 @@ internal fun TvHome(capabilities: Map<String, Any>? = null) {
                     TvRow(stringResource(R.string.tv_row_boot), checked = startOnBoot) {
                         startOnBoot = !startOnBoot
                         TvReceiver.setStartOnBoot(context, startOnBoot)
+                    }
+                    TvRow(stringResource(R.string.tv_row_frame_rate), hint = stringResource(R.string.tv_row_frame_rate_hint), checked = frameRate) {
+                        frameRate = !frameRate
+                        TvReceiver.setMatchFrameRate(context, frameRate)
                     }
                     TvRow(stringResource(R.string.tv_row_plays), value = playsSummary(caps)) { panel = HomePanel.PLAYS }
                     TvRow(stringResource(R.string.tv_how_title)) { panel = HomePanel.HOW }

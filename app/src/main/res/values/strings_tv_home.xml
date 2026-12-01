@@ -34,4 +34,6 @@
     <string name="tv_track_n">Track %1$d</string>
     <string name="tv_detail_subtitles">Subtitles: %1$s</string>
     <string name="tv_detail_sound">Sound: %1$s</string>
+    <string name="tv_row_frame_rate">Match the video\'s frame rate</string>
+    <string name="tv_row_frame_rate_hint">The TV switches to 24 Hz for films and anime, so pans don\'t judder. Some TVs go black for a second while they switch.</string>
 </resources>

@@ -30,4 +30,6 @@
     <string name="tv_track_n">Spur %1$d</string>
     <string name="tv_detail_subtitles">Untertitel: %1$s</string>
     <string name="tv_detail_sound">Ton: %1$s</string>
+    <string name="tv_row_frame_rate">Bildrate an das Video anpassen</string>
+    <string name="tv_row_frame_rate_hint">Der Fernseher schaltet für Filme und Anime auf 24 Hz, damit Kameraschwenks nicht ruckeln. Manche Fernseher werden beim Umschalten kurz schwarz.</string>
 </resources>
