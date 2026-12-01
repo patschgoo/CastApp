@@ -60,6 +60,7 @@ object SettingsSearch {
     const val AUTO_NEXT = "auto_next"
     const val PREVIEWS = "seek_previews"
     const val SECOND_LANGUAGE = "second_language"
+    const val LOW_DELAY = "low_delay"
 
     val entries: List<SearchableSetting> = listOf(
         SearchableSetting(QUALITY, R.string.set_sec_picture, R.string.set_quality, R.string.polish_search_quality),
@@ -67,6 +68,7 @@ object SettingsSearch {
         SearchableSetting(BITRATE, R.string.set_sec_picture, R.string.set_bitrate),
         SearchableSetting(CODEC, R.string.set_sec_picture, R.string.codec_setting_title, R.string.codec_hevc_desc),
         SearchableSetting(ADAPTIVE, R.string.set_sec_picture, R.string.set_adaptive_title, R.string.set_adaptive_summary),
+        SearchableSetting(LOW_DELAY, R.string.set_sec_picture, R.string.low_delay_title, R.string.low_delay_summary),
         SearchableSetting(PICTURE, R.string.set_sec_picture, R.string.set_picture_shape, R.string.picture_landscape_desc),
         SearchableSetting(AUDIO, R.string.set_sec_sound, R.string.set_audio_title, R.string.set_audio_on),
         SearchableSetting(MICROPHONE, R.string.set_sec_sound, R.string.mic_setting_title, R.string.mic_setting_off),

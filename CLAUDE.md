@@ -78,7 +78,14 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.9.4)
+## State (version 4.9.5)
+
+4.9.5 (2026-12-01): Connection panel while mirroring (user's ask: live test with data to copy). `support/LiveStats.kt` (counters
+fed by `StreamServer` bytes, `StreamHub.countFrames`, `LiveClientQueue` drops/backlog, `CastSession` lag/catch-ups/restarts;
+`tick` once a second, 120 s kept; `report` = English text, addresses masked x.x.x.N) + `ui/ConnectionPanel.kt` (chip on the
+casting card, Copy). CastApp TV's lag from its reported position vs `mp4SentUs`. Setting `lowDelay` (`CastSettings.forMirroring`:
+≤720p, ≤30 fps, 60 % bitrate). `LagCatchUp` tighter (1.0/0.6/3.0 s, checks every 3 s). The user wants nothing paid, so the own
+Cast receiver (US$5 registration) stays off. Not tried on a device.
 
 4.9.4 (2026-12-01): manual updates (user: Check for updates was hard to find, a closed prompt never came back; picked
 "Update button on CastApp TV"). `tv/TvUpdates.kt`: a Check for updates row + `TvPanel` on the TV home (same `Updates`

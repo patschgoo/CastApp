@@ -204,6 +204,14 @@ fun SettingsScreen(
                     SettingItem(stringResource(R.string.set_bitrate), if (s.bitrateMbps == 0) auto else "${s.bitrateMbps} Mbit/s") { dialog = SettingDialog.BITRATE }
                 }
                 anchor(SettingsSearch.CODEC) { VideoCodecSettingItem(s, settings) }
+                anchor(SettingsSearch.LOW_DELAY) {
+                    SwitchItem(
+                        title = stringResource(R.string.low_delay_title),
+                        summary = stringResource(R.string.low_delay_summary),
+                        checked = s.lowDelay,
+                        onChange = { c -> settings.update { it.copy(lowDelay = c) } },
+                    )
+                }
                 anchor(SettingsSearch.ADAPTIVE) {
                     SwitchItem(
                         title = stringResource(R.string.set_adaptive_title),

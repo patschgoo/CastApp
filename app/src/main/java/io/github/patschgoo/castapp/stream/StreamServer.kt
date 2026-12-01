@@ -1,5 +1,6 @@
 package io.github.patschgoo.castapp.stream
 
+import io.github.patschgoo.castapp.support.LiveStats
 import java.io.OutputStream
 import java.net.Socket
 import java.net.SocketException
@@ -92,6 +93,7 @@ class StreamServer(private val hub: StreamHub, preferredPort: Int) : TokenHttpSe
                 val index = subPath.removePrefix("hls/seg").removeSuffix(".m4s").toLongOrNull()
                 val data = index?.let { hls?.segment(it) } ?: return notFound(out)
                 serveBytes(out, data, "video/mp4", head)
+                if (!head) LiveStats.sent(data.size)
             }
             else -> notFound(out)
         }
@@ -113,8 +115,10 @@ class StreamServer(private val hub: StreamHub, preferredPort: Int) : TokenHttpSe
             socket.soTimeout = 0
             while (running && !queue.isClosed) {
                 val item = queue.take(1000) ?: continue
-                out.write(Adts.frame(config, item.sample.data))
+                val frame = Adts.frame(config, item.sample.data)
+                out.write(frame)
                 out.flush()
+                LiveStats.sent(frame.size)
             }
         } catch (_: SocketException) {
         } finally {
@@ -148,6 +152,7 @@ class StreamServer(private val hub: StreamHub, preferredPort: Int) : TokenHttpSe
                 val bytes = muxer.mux(item.sample) ?: continue
                 out.write(bytes)
                 out.flush()
+                LiveStats.sent(bytes.size)
             }
         } catch (_: SocketException) {
         } finally {
@@ -185,6 +190,7 @@ class StreamServer(private val hub: StreamHub, preferredPort: Int) : TokenHttpSe
                 val bytes = serializer.serialize(item.sample, item.discontinuity) ?: continue
                 out.write(bytes)
                 out.flush()
+                LiveStats.sent(bytes.size)
                 connection.sentUs = serializer.sentUs
             }
         } catch (_: SocketException) {

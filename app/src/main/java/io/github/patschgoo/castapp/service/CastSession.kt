@@ -36,6 +36,7 @@ import io.github.patschgoo.castapp.settings.CodecPreference
 import io.github.patschgoo.castapp.settings.PictureMode
 import io.github.patschgoo.castapp.settings.Resolution
 import io.github.patschgoo.castapp.settings.StreamMode
+import io.github.patschgoo.castapp.support.LiveStats
 import io.github.patschgoo.castapp.stream.AdaptiveBitrate
 import io.github.patschgoo.castapp.stream.StreamHub
 import io.github.patschgoo.castapp.stream.StreamServer
@@ -89,7 +90,7 @@ class CastSession(
     @Volatile override var device: CastDevice = device
         private set
 
-    private var settings = settingsFlow.value
+    private var settings = settingsFlow.value.forMirroring()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val ended = AtomicBoolean(false)
@@ -120,6 +121,10 @@ class CastSession(
     private var lagWatch: Job? = null
     private val lagPolicy = LagCatchUp()
     @Volatile private var tvHost: String? = null
+    /** Encoder bitrate for the Connection panel ([LiveStats]). */
+    @Volatile private var statsKbps = 0
+    /** The TV's address as the stream server sees it (for the CastApp TV's delay). */
+    @Volatile private var tvAddress: String? = null
 
     /** Video codec of the stream; HEVC falls back to H.264 when the TV can't play it. */
     @Volatile private var codec = VideoCodec.H264
@@ -190,9 +195,17 @@ class CastSession(
             locks.acquire()
             val h = StreamHub()
             hub = h
+            LiveStats.begin()
+            h.countFrames = !audioOnly
             val s = StreamServer(h, settings.port)
             s.start()
             server = s
+            scope.launch {
+                while (!ended.get()) {
+                    delay(1000)
+                    LiveStats.tick(statsKbps)
+                }
+            }
             codec = chooseCodec()
             journal("Stream server ready on port ${settings.port}; video codec ${codec.label}")
             startCapture(h)
@@ -295,9 +308,12 @@ class CastSession(
 
     private fun installAdaptiveBitrate(h: StreamHub, bitrate: Int) {
         server?.bandwidthHint = bitrate
+        statsKbps = bitrate / 1000
+        if (!audioOnly) LiveStats.video("${settings.resolution.short} ${settings.fps} fps ${codec.label}")
         if (!settings.adaptiveQuality) return
         h.congestionListener = AdaptiveBitrate.forCodec(codec, bitrate) { bps ->
             video?.setBitrate(bps)
+            statsKbps = bps / 1000
             update { it.copy(bitrateKbps = bps / 1000) }
         }
     }
@@ -346,6 +362,8 @@ class CastSession(
         if (tvFailed && settings.videoCodec == CodecPreference.AUTO) HevcMemory.markFailed(context, device.id)
         codec = VideoCodec.H264
         val bitrate = currentBitrate()
+        statsKbps = bitrate / 1000
+        LiveStats.video("${settings.resolution.short} ${settings.fps} fps ${codec.label}")
         update { it.copy(phase = CastPhase.BUFFERING, videoCodec = codec.label, bitrateKbps = bitrate / 1000) }
         loadMutex.withLock {
             withContext(Dispatchers.Main) {
@@ -440,6 +458,11 @@ class CastSession(
                     journal("TV: ${status.state}" + if (status.state == PlayState.PLAYING && !firstPlayLogged) " (${sinceStart()} ms after the start)" else "")
                     if (status.state == PlayState.PLAYING) firstPlayLogged = true
                 }
+                val pos = status.positionMs
+                val addr = tvAddress
+                if (device.isCastAppTv && !audioOnly && pos != null && addr != null) {
+                    server?.let { s -> LagCatchUp.lagSeconds(s.mp4SentUs(addr), pos / 1000.0)?.let { LiveStats.lag(it) } }
+                }
                 when (status.state) {
                     PlayState.PLAYING -> {
                         playing = true
@@ -471,6 +494,7 @@ class CastSession(
         }
         val connectStart = System.currentTimeMillis()
         journal("Connecting to ${device.kind} at ${device.host}:${device.port}")
+        tvAddress = withContext(Dispatchers.IO) { try { InetAddress.getByName(device.host).hostAddress } catch (_: Exception) { null } }
         r.connect()
         journal("Connected in ${System.currentTimeMillis() - connectStart} ms (phone address ${r.localAddress?.hostAddress})")
         urlRenderer = r
@@ -516,7 +540,18 @@ class CastSession(
     }
 
     /** What a URL-playing TV gets for the screen (or the phone's sound). */
-    private suspend fun mirrorMedia(s: StreamServer, local: java.net.InetAddress): RendererMedia = when {
+    private suspend fun mirrorMedia(s: StreamServer, local: java.net.InetAddress): RendererMedia {
+        val kind = device.kind.toString()
+        when {
+            audioOnly -> LiveStats.player("$kind, sound only", R.string.conn_p_sound, kind)
+            device.isCastAppTv -> LiveStats.player("CastApp TV, MP4", R.string.conn_p_castapptv)
+            device.isDlna -> LiveStats.player("DLNA TV, MPEG-TS", R.string.conn_p_dlna)
+            else -> LiveStats.player("$kind, HLS", R.string.conn_p_hls, kind)
+        }
+        return mirrorMediaFor(s, local)
+    }
+
+    private suspend fun mirrorMediaFor(s: StreamServer, local: java.net.InetAddress): RendererMedia = when {
         audioOnly -> RendererMedia(s.urlFor(local, s.audioPath), "audio/aac", "Phone sound", device.name, live = true, lowLatency = device.isCastAppTv)
         device.isCastAppTv -> RendererMedia(s.urlFor(local, s.mp4Path), "video/mp4", TITLE, device.name, live = true, lowLatency = true)
         device.isDlna -> RendererMedia(s.urlFor(local, s.tsPath), "video/mp2t", TITLE, device.name, live = true)
@@ -564,6 +599,7 @@ class CastSession(
                 throw CastException(reply.optString("message", "player error"))
             }
             usingCustomPlayer = true
+            LiveStats.player("Own low-latency player on Google Cast (MP4)", R.string.conn_p_own)
             playing = true
             update { it.copy(phase = CastPhase.LIVE, lowLatencyPlayer = true, compatibilityMode = false) }
             true
@@ -585,6 +621,7 @@ class CastSession(
         update { it.copy(phase = CastPhase.BUFFERING, compatibilityMode = false) }
         val media = CastClient.liveMedia(s.urlFor(local, s.mp4Path), hls = false, title = TITLE, subtitle = device.name)
         journal("Loading the low-latency MP4 stream")
+        LiveStats.player("Google's standard Cast player, MP4 (Low latency mode)", R.string.conn_p_google_mp4)
         val ok = loadMedia(c, a, media)
         if (!ok) {
             scope.launch { fallbackToHls("load failed") }
@@ -617,7 +654,7 @@ class CastSession(
             var rateWorks = true
             var lastLogMs = 0L
             while (!ended.get() && !usingHls && !usingCustomPlayer) {
-                delay(if (fast) 2_000 else 4_000)
+                delay(if (fast) 1_500 else 3_000)
                 if (!playing || loading || reconnecting || primaryDetached) continue
                 val c = client ?: continue
                 val a = app ?: continue
@@ -628,6 +665,7 @@ class CastSession(
                 val status = try { c.mediaCommand(a, id, "GET_STATUS") } catch (_: Exception) { null } ?: continue
                 if (status.optString("playerState") != "PLAYING") continue
                 val lag = LagCatchUp.lagSeconds(s.mp4SentUs(address), status.optDouble("currentTime")) ?: continue
+                LiveStats.lag(lag)
                 val now = System.currentTimeMillis()
                 if (now - lastLogMs >= 60_000) {
                     lastLogMs = now
@@ -638,6 +676,7 @@ class CastSession(
                         val reply = setRate(c, a, id, LagCatchUp.FAST_RATE)
                         if (reply != null && reply.optDouble("playbackRate", 1.0) > 1.0) {
                             fast = true
+                            LiveStats.catchUp()
                         } else {
                             rateWorks = false
                             journal("This TV's player can't play faster; it will be restarted when far behind")
@@ -647,6 +686,7 @@ class CastSession(
                     LagCatchUp.Action.RESTART -> {
                         journal("TV picture ${"%.1f".format(java.util.Locale.US, lag)} s behind: restarting the stream at the newest picture (${policy.restarts}/3)")
                         fast = false
+                        LiveStats.restart()
                         loadMp4()
                         return@launch
                     }
@@ -677,6 +717,7 @@ class CastSession(
         // HEVC needs the master playlist, which names the codec ("hvc1...").
         val path = if (codec == VideoCodec.HEVC) s.hlsMasterPath else s.hlsPath
         val media = CastClient.liveMedia(s.urlFor(local, path), hls = true, title = TITLE, subtitle = device.name)
+        LiveStats.player("Google's standard Cast player, HLS (Compatible mode)", R.string.conn_p_google_hls)
         if (!loadMedia(c, a, media)) {
             if (codec == VideoCodec.HEVC) {
                 scope.launch { if (switchToH264("HLS load failed")) loadHls() else finish(Txt.s(R.string.err_stream_unplayable, device.name)) }
@@ -693,6 +734,7 @@ class CastSession(
         val local = localAddress ?: return
         update { it.copy(phase = CastPhase.BUFFERING) }
         val media = CastClient.liveAudioMedia(s.urlFor(local, s.audioPath), title = "Phone sound", subtitle = device.name)
+        LiveStats.player("Google Cast, sound only", R.string.conn_p_sound, "Google Cast")
         if (!loadMedia(c, a, media)) finish(Txt.s(R.string.err_sound_unplayable, device.name))
     }
 
@@ -924,6 +966,8 @@ class CastSession(
             settings = settings.copy(resolution = res)
             CastApp.get(context).settings.update { it.copy(resolution = res) } // remembered for next time
             val bitrate = currentBitrate()
+            statsKbps = bitrate / 1000
+            LiveStats.video("${res.short} ${settings.fps} fps ${codec.label}")
             update { it.copy(phase = CastPhase.BUFFERING, qualityLabel = res.short, resolution = res.label, bitrateKbps = bitrate / 1000) }
             loadMutex.withLock {
                 withContext(Dispatchers.Main) {
@@ -1022,6 +1066,7 @@ class CastSession(
     private fun teardown(message: String?, stopReceiver: Boolean) {
         watchdog?.cancel()
         lagWatch?.cancel()
+        LiveStats.end()
         audio?.let { a -> journal("Sound sent: ${a.soundSeconds()} s with sound in ${sinceStart() / 1000} s") }
         CastJournal.end(message ?: "stopped (by the user or the phone)")
         val c = client

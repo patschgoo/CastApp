@@ -1,0 +1,4 @@
+CastApp 4.9.5
+• Connection on the casting card while mirroring: live numbers (how far behind the TV is, what is sent, skipped and caught up, the phone's Wi-Fi), and Copy puts the last minute on the clipboard to send it.
+• New setting Lower delay: mirroring at 720p and 30 fps with less data for a busy Wi-Fi.
+• Google's player now catches up sooner (from 1 s behind) and restarts at the newest picture from 3 s.

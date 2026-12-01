@@ -9,9 +9,9 @@ package io.github.patschgoo.castapp.service
  * more often than every [restartGapMs]).
  */
 class LagCatchUp(
-    private val speedUpAboveS: Double = 1.5,
-    private val normalBelowS: Double = 0.8,
-    private val restartAboveS: Double = 4.0,
+    private val speedUpAboveS: Double = 1.0,
+    private val normalBelowS: Double = 0.6,
+    private val restartAboveS: Double = 3.0,
     private val maxRestarts: Int = 3,
     private val restartGapMs: Long = 60_000,
 ) {

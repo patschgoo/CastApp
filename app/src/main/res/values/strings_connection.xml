@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Connection panel while mirroring (live numbers, Copy) and the Lower delay setting. -->
+<resources>
+    <string name="conn_open">Connection</string>
+    <string name="conn_title">Connection</string>
+    <string name="conn_not_running">Nothing is being mirrored right now.</string>
+    <string name="conn_behind">TV behind the phone</string>
+    <string name="conn_behind_value">%1$s s</string>
+    <string name="conn_behind_waiting">Measuring…</string>
+    <string name="conn_behind_unknown">This TV doesn\'t report it</string>
+    <string name="conn_sending">Sending</string>
+    <string name="conn_sending_value">%1$d kbit/s (set to %2$d)</string>
+    <string name="conn_picture">Picture</string>
+    <string name="conn_picture_value">%1$s · %2$d fps now</string>
+    <string name="conn_backlog">Waiting on the phone</string>
+    <string name="conn_backlog_value">%1$d ms</string>
+    <string name="conn_fixes">Catching up</string>
+    <string name="conn_fixes_value">skipped %1$d×, faster %2$d×, restarted %3$d×</string>
+    <string name="conn_wifi">Phone Wi-Fi</string>
+    <string name="conn_wifi_value">%1$d dBm · %2$d Mbit/s · %3$s</string>
+    <string name="conn_wifi_unknown">Not on Wi-Fi</string>
+    <string name="conn_player">Player</string>
+    <string name="conn_hint">Copy puts the last minute on the clipboard. Paste it into a chat or an email.</string>
+    <string name="conn_copy">Copy</string>
+    <string name="conn_copied">Copied</string>
+    <string name="conn_close">Close</string>
+    <string name="conn_p_google_mp4">Google\'s player, MP4 (Low latency)</string>
+    <string name="conn_p_google_hls">Google\'s player, HLS (Compatible)</string>
+    <string name="conn_p_own">Own low-latency player</string>
+    <string name="conn_p_sound">%1$s, sound only</string>
+    <string name="conn_p_castapptv">CastApp TV, MP4</string>
+    <string name="conn_p_dlna">DLNA TV, MPEG-TS</string>
+    <string name="conn_p_hls">%1$s, HLS</string>
+    <string name="low_delay_title">Lower delay</string>
+    <string name="low_delay_summary">Mirroring at most 720p and 30 fps with less data, so a busy Wi-Fi keeps up. Applies the next time you mirror.</string>
+</resources>

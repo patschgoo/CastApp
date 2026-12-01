@@ -105,7 +105,14 @@ data class CastSettings(
     val seekPreviews: Boolean = true,
     /** Lower the quality of converted videos by itself when the phone gets hot. */
     val heatGuard: Boolean = true,
+    /** Mirroring: at most 720p and 30 fps at about 60 % of the usual bitrate, for the least delay on a busy Wi-Fi. */
+    val lowDelay: Boolean = false,
 ) {
+    /** The settings a mirroring session uses: with [lowDelay], capped at 720p and 30 fps. */
+    fun forMirroring(): CastSettings =
+        if (!lowDelay) this
+        else copy(resolution = if (resolution.height > 720) Resolution.P720 else resolution, fps = minOf(fps, 30))
+
     /**
      * Bitrate for [hevc] streams: automatic bitrates are about a third lower for
      * HEVC (the same picture quality); a bitrate the user picked is kept.
@@ -124,7 +131,8 @@ data class CastSettings(
                 Resolution.P1440 -> 12_000_000
                 Resolution.P2160 -> 20_000_000
             }
-            return if (fps > 30) base * 3 / 2 else base
+            val rate = if (fps > 30) base * 3 / 2 else base
+            return if (lowDelay) rate * 3 / 5 else rate
         }
 }
 
@@ -156,6 +164,7 @@ class AppSettings(context: Context) {
             autoSubtitles = prefs.getBoolean("auto_subtitles", d.autoSubtitles),
             videoCodec = enumOr(prefs.getString("video_codec", null), d.videoCodec),
             microphone = prefs.getBoolean("microphone", d.microphone),
+            lowDelay = prefs.getBoolean("low_delay", d.lowDelay),
             micLevel = prefs.getInt("mic_level", d.micLevel).coerceIn(0, 200),
             recentVideos = prefs.getBoolean("recent_videos", d.recentVideos),
             autoNext = prefs.getBoolean("auto_next", d.autoNext),
@@ -186,6 +195,7 @@ class AppSettings(context: Context) {
             putBoolean("auto_subtitles", s.autoSubtitles)
             putString("video_codec", s.videoCodec.name)
             putBoolean("microphone", s.microphone)
+            putBoolean("low_delay", s.lowDelay)
             putInt("mic_level", s.micLevel)
             putBoolean("recent_videos", s.recentVideos)
             putBoolean("auto_next", s.autoNext)

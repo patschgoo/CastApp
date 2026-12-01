@@ -1,0 +1,4 @@
+CastApp 4.9.5
+• Verbindung auf der Wiedergabekarte beim Spiegeln: Live-Werte (wie weit der Fernseher zurück ist, was gesendet, übersprungen und aufgeholt wird, das WLAN des Handys), und Kopieren legt die letzte Minute in die Zwischenablage, um sie zu schicken.
+• Neue Einstellung Weniger Verzögerung: Spiegeln mit 720p und 30 fps und weniger Daten für ein volles WLAN.
+• Googles Player holt jetzt früher auf (ab 1 s Rückstand) und startet ab 3 s beim neuesten Bild neu.

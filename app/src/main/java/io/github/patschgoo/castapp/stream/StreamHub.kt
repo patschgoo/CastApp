@@ -1,5 +1,6 @@
 package io.github.patschgoo.castapp.stream
 
+import io.github.patschgoo.castapp.support.LiveStats
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
@@ -37,6 +38,8 @@ class StreamHub {
     @Volatile private var initSegment: ByteArray? = null
     @Volatile private var initHasAudio = false
     @Volatile var keyFrameRequester: (() -> Unit)? = null
+    /** Mirroring counts its frames for the Connection panel ([LiveStats]). */
+    @Volatile var countFrames = false
 
     /** Shifts audio against video (positive = sound later), for TVs whose sound is off. */
     @Volatile var audioOffsetUs: Long = 0
@@ -168,6 +171,7 @@ class StreamHub {
      * passes its decoding time as [ptsUs] and shows the frame [compositionOffsetUs] later.
      */
     fun pushVideo(data: ByteArray, ptsUs: Long, isKey: Boolean, compositionOffsetUs: Long = 0) {
+        if (countFrames) LiveStats.frame()
         val ready: EncodedSample?
         synchronized(videoLock) {
             val prev = pendingVideo
@@ -324,6 +328,7 @@ class LiveClientQueue(
             notEmpty.signal()
         }
         if (requestKey) {
+            LiveStats.dropped()
             hub.requestKeyFrame()
             hub.congestionListener?.onClientDropped()
         }
@@ -343,6 +348,7 @@ class LiveClientQueue(
             lag = if (queue.isEmpty()) 0 else queue.last().sample.ptsUs - item.sample.ptsUs
         }
         hub.congestionListener?.onClientLag(lag)
+        LiveStats.backlog(lag)
         return item
     }
 

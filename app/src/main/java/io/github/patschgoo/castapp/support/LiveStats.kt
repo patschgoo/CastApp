@@ -1,0 +1,162 @@
+package io.github.patschgoo.castapp.support
+
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Live numbers of the running mirroring session for the Connection panel: what the phone sends, how far
+ * behind the TV is, what had to be skipped. The session calls [tick] once a second; the panel reads
+ * [current] and [history] and [report] makes the text to copy. Nothing leaves the phone by itself.
+ */
+object LiveStats {
+    /** One second of the session. [lagS]: null when the TV didn't say where it is. */
+    data class Second(
+        val atS: Int,
+        val sentKbps: Int,
+        val fps: Int,
+        val backlogMs: Int,
+        val drops: Int,
+        val lagS: Double?,
+        val targetKbps: Int,
+    )
+
+    data class Snapshot(
+        val running: Boolean,
+        val player: String,
+        /** The player's name for the screen: a string resource and its argument (0 = not known yet). */
+        val playerRes: Int,
+        val playerArg: String,
+        val video: String,
+        val seconds: Int,
+        val last: Second?,
+        val lagS: Double?,
+        val lagAgeS: Int?,
+        val drops: Int,
+        val catchUps: Int,
+        val restarts: Int,
+    )
+
+    private const val KEEP_SECONDS = 120
+    private const val LAG_FRESH_MS = 15_000L
+
+    private val bytes = AtomicLong()
+    private val frames = AtomicInteger()
+    private val drops = AtomicInteger()
+    private val dropsTotal = AtomicInteger()
+    private val maxBacklogUs = AtomicLong()
+    private val catchUps = AtomicInteger()
+    private val restarts = AtomicInteger()
+    @Volatile private var lagS: Double? = null
+    @Volatile private var lagAtMs = 0L
+    @Volatile private var startMs = 0L
+    @Volatile private var running = false
+    @Volatile private var player = ""
+    @Volatile private var playerRes = 0
+    @Volatile private var playerArg = ""
+    @Volatile private var video = ""
+    private val history = ArrayDeque<Second>()
+
+    @Synchronized
+    fun begin(nowMs: Long = System.currentTimeMillis()) {
+        bytes.set(0); frames.set(0); drops.set(0); dropsTotal.set(0); maxBacklogUs.set(0)
+        catchUps.set(0); restarts.set(0)
+        lagS = null; lagAtMs = 0; startMs = nowMs; running = true
+        player = ""; playerRes = 0; playerArg = ""; video = ""
+        history.clear()
+    }
+
+    fun end() { running = false }
+
+    /** [english] goes into the copied report, [res] (with [arg]) is shown on the screen. */
+    fun player(english: String, res: Int, arg: String = "") {
+        player = english; playerRes = res; playerArg = arg
+    }
+    fun video(description: String) { video = description }
+    fun sent(count: Int) { if (running) bytes.addAndGet(count.toLong()) }
+    fun frame() { if (running) frames.incrementAndGet() }
+    fun dropped() { if (running) { drops.incrementAndGet(); dropsTotal.incrementAndGet() } }
+    fun backlog(us: Long) { if (running) maxBacklogUs.accumulateAndGet(us) { a, b -> maxOf(a, b) } }
+    fun lag(seconds: Double, nowMs: Long = System.currentTimeMillis()) { lagS = seconds; lagAtMs = nowMs }
+    fun catchUp() { catchUps.incrementAndGet() }
+    fun restart() { restarts.incrementAndGet() }
+
+    /** Closes one second; [targetKbps]: the bitrate the encoder is set to. */
+    @Synchronized
+    fun tick(targetKbps: Int, nowMs: Long = System.currentTimeMillis()) {
+        if (!running) return
+        val lag = lagS?.takeIf { nowMs - lagAtMs <= LAG_FRESH_MS }
+        history.addLast(
+            Second(
+                atS = ((nowMs - startMs) / 1000).toInt(),
+                sentKbps = (bytes.getAndSet(0) * 8 / 1000).toInt(),
+                fps = frames.getAndSet(0),
+                backlogMs = (maxBacklogUs.getAndSet(0) / 1000).toInt(),
+                drops = drops.getAndSet(0),
+                lagS = lag,
+                targetKbps = targetKbps,
+            ),
+        )
+        while (history.size > KEEP_SECONDS) history.removeFirst()
+    }
+
+    @Synchronized
+    fun history(): List<Second> = history.toList()
+
+    @Synchronized
+    fun current(nowMs: Long = System.currentTimeMillis()): Snapshot = Snapshot(
+        running = running,
+        player = player,
+        playerRes = playerRes,
+        playerArg = playerArg,
+        video = video,
+        seconds = if (startMs == 0L) 0 else ((nowMs - startMs) / 1000).toInt(),
+        last = history.lastOrNull(),
+        lagS = lagS,
+        lagAgeS = if (lagS == null) null else ((nowMs - lagAtMs) / 1000).toInt(),
+        drops = dropsTotal.get(),
+        catchUps = catchUps.get(),
+        restarts = restarts.get(),
+    )
+
+    /**
+     * The text to paste into a chat: a header ([header] lines: app, phone, TV, settings, Wi-Fi), the
+     * totals, then one line per second (newest last) and the cast diary's last lines. English, like the debug log.
+     */
+    fun report(header: List<String>, diary: List<String>, nowMs: Long = System.currentTimeMillis()): String {
+        val s = current(nowMs)
+        val rows = history().takeLast(60)
+        return buildString {
+            append("CastApp connection test\n")
+            header.forEach { append(it).append('\n') }
+            append("Player: ").append(s.player.ifEmpty { "?" }).append('\n')
+            if (s.video.isNotEmpty()) append("Video: ").append(s.video).append('\n')
+            append("Running for ").append(s.seconds).append(" s")
+            append(", skipped to catch up ").append(s.drops).append("x")
+            append(", TV sped up ").append(s.catchUps).append("x")
+            append(", restarted ").append(s.restarts).append("x\n")
+            append("TV behind phone: ").append(s.lagS?.let { "%.1f s".format(Locale.US, it) } ?: "not reported by this TV").append('\n')
+            if (rows.isNotEmpty()) {
+                append("Averages (last ").append(rows.size).append(" s): sent ")
+                append(rows.map { it.sentKbps }.average().toInt()).append(" kbit/s, ")
+                append("%.1f".format(Locale.US, rows.map { it.fps }.average())).append(" fps, ")
+                append("worst phone backlog ").append(rows.maxOf { it.backlogMs }).append(" ms\n")
+                append("\nsec  sent kbit/s  target  fps  backlog ms  skips  TV behind\n")
+                for (r in rows) {
+                    append(String.format(Locale.US, "%4d  %11d  %6d  %3d  %10d  %5d  %s\n",
+                        r.atS, r.sentKbps, r.targetKbps, r.fps, r.backlogMs, r.drops,
+                        r.lagS?.let { "%.1f s".format(Locale.US, it) } ?: "-"))
+                }
+            }
+            if (diary.isNotEmpty()) {
+                append("\nCast diary (last lines):\n")
+                diary.takeLast(20).forEach { append(maskAddresses(it)).append('\n') }
+            }
+        }
+    }
+
+    private val IPV4 = Regex("""\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b""")
+
+    /** Home addresses in the diary become x.x.x.42: enough to tell devices apart, nothing more for a chat. */
+    fun maskAddresses(line: String): String = IPV4.replace(line) { "x.x.x.${it.groupValues[4]}" }
+}

@@ -25,6 +25,8 @@ see: screenoff, castingcard
 - Die Schnelleinstellung **Bildschirm spiegeln** startet es von überall.
 - Verzögerung oder Ruckeln: **Qualität** auf der Wiedergabekarte, oder ein CastApp TV für die kleinste Verzögerung.
 - Auf einem Chromecast bleibt das Bild etwa eine Sekunde zurück: Fällt es weiter zurück, lässt CastApp es etwas schneller laufen oder startet es beim neuesten Bild neu. Lass **Einstellungen → Streammodus** auf **Geringe Verzögerung**; **Kompatibel (HLS)** ist ein paar Sekunden hinterher.
+- **Verbindung** auf der Wiedergabekarte zeigt live, wie weit der Fernseher zurück ist, was gesendet wird und das WLAN; **Kopieren** legt die letzte Minute in die Zwischenablage, um sie jemandem zu schicken, der dir hilft.
+- Volles WLAN: **Einstellungen → Weniger Verzögerung** spiegelt mit 720p und 30 fps und weniger Daten.
 
 ## screenoff | Streamen mit ausgeschaltetem Bildschirm
 group: watching

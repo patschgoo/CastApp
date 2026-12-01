@@ -25,6 +25,8 @@ see: screenoff, castingcard
 - The **Mirror screen** quick tile starts it from anywhere.
 - Delay or stutter: **Quality** on the casting card, or a CastApp TV for the lowest delay.
 - On a Chromecast the picture stays about a second behind: when it falls further behind, CastApp lets it play a little faster or restarts it at the newest picture. Keep **Settings → Stream mode** on **Low latency**; **Compatible (HLS)** is a few seconds behind.
+- **Connection** on the casting card shows live how far behind the TV is, what is sent and the Wi-Fi; **Copy** puts the last minute on the clipboard to send to someone helping you.
+- Busy Wi-Fi: **Settings → Lower delay** mirrors at 720p and 30 fps with less data.
 
 ## screenoff | Casting with the screen off
 group: watching

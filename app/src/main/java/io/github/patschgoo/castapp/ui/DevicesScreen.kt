@@ -111,6 +111,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.NetworkCheck
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.SettingsRemote
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -590,6 +591,19 @@ private fun ExtrasRow(state: CastState.Active, actions: DevicesActions) {
                     label = { Text(stringResource(R.string.swap_action)) },
                     leadingIcon = { Icon(Icons.Rounded.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 )
+            }
+            if (state.kind != CastKind.FILE) {
+                var connection by remember { mutableStateOf(false) }
+                AssistChip(
+                    onClick = { connection = true },
+                    label = { Text(stringResource(R.string.conn_open)) },
+                    leadingIcon = { Icon(Icons.Rounded.NetworkCheck, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                )
+                if (connection) {
+                    val context = LocalContext.current
+                    val castSettings = remember { CastApp.get(context).settings.current.forMirroring() }
+                    ConnectionDialog(state, castSettings) { connection = false }
+                }
             }
             if (mirroring) {
                 AssistChip(

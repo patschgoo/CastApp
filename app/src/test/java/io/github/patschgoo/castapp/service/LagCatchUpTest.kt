@@ -9,16 +9,16 @@ class LagCatchUpTest {
     @Test
     fun speedsUpWhenBehindAndBackToNormalWhenClose() {
         val p = LagCatchUp()
-        assertEquals(Action.NONE, p.next(1.0, fast = false, rateWorks = true, nowMs = 0))
-        assertEquals(Action.SPEED_UP, p.next(2.0, fast = false, rateWorks = true, nowMs = 4_000))
-        assertEquals(Action.NONE, p.next(1.2, fast = true, rateWorks = true, nowMs = 6_000))
-        assertEquals(Action.NORMAL, p.next(0.5, fast = true, rateWorks = true, nowMs = 8_000))
+        assertEquals(Action.NONE, p.next(0.8, fast = false, rateWorks = true, nowMs = 0))
+        assertEquals(Action.SPEED_UP, p.next(1.2, fast = false, rateWorks = true, nowMs = 3_000))
+        assertEquals(Action.NONE, p.next(0.9, fast = true, rateWorks = true, nowMs = 4_500))
+        assertEquals(Action.NORMAL, p.next(0.5, fast = true, rateWorks = true, nowMs = 6_000))
     }
 
     @Test
     fun noSpeedUpWhenTheTvRefusedIt() {
         val p = LagCatchUp()
-        assertEquals(Action.NONE, p.next(3.0, fast = false, rateWorks = false, nowMs = 0))
+        assertEquals(Action.NONE, p.next(2.0, fast = false, rateWorks = false, nowMs = 0))
     }
 
     @Test
@@ -34,6 +34,13 @@ class LagCatchUpTest {
         p.next(5.0, fast = false, rateWorks = false, nowMs = 200_000)
         assertEquals(Action.NONE, p.next(5.0, fast = false, rateWorks = false, nowMs = 204_000))
         assertEquals(2, p.restarts)
+    }
+
+    @Test
+    fun threeSecondsBehindTwiceRestarts() {
+        val p = LagCatchUp()
+        p.next(3.5, fast = false, rateWorks = false, nowMs = 0)
+        assertEquals(Action.RESTART, p.next(3.5, fast = false, rateWorks = false, nowMs = 3_000))
     }
 
     @Test

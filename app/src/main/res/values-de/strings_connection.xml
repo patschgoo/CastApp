@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Verbindungsanzeige beim Spiegeln (Live-Werte, Kopieren) und die Einstellung Weniger Verzögerung. -->
+<resources>
+    <string name="conn_open">Verbindung</string>
+    <string name="conn_title">Verbindung</string>
+    <string name="conn_not_running">Gerade wird nichts gespiegelt.</string>
+    <string name="conn_behind">Fernseher hinter dem Handy</string>
+    <string name="conn_behind_value">%1$s s</string>
+    <string name="conn_behind_waiting">Wird gemessen …</string>
+    <string name="conn_behind_unknown">Dieser Fernseher meldet das nicht</string>
+    <string name="conn_sending">Senden</string>
+    <string name="conn_sending_value">%1$d kbit/s (eingestellt %2$d)</string>
+    <string name="conn_picture">Bild</string>
+    <string name="conn_picture_value">%1$s · gerade %2$d fps</string>
+    <string name="conn_backlog">Wartet auf dem Handy</string>
+    <string name="conn_backlog_value">%1$d ms</string>
+    <string name="conn_fixes">Aufholen</string>
+    <string name="conn_fixes_value">übersprungen %1$d×, schneller %2$d×, neu gestartet %3$d×</string>
+    <string name="conn_wifi">WLAN des Handys</string>
+    <string name="conn_wifi_value">%1$d dBm · %2$d Mbit/s · %3$s</string>
+    <string name="conn_wifi_unknown">Nicht im WLAN</string>
+    <string name="conn_player">Player</string>
+    <string name="conn_hint">Kopieren legt die letzte Minute in die Zwischenablage. Füg sie in einen Chat oder eine E-Mail ein.</string>
+    <string name="conn_copy">Kopieren</string>
+    <string name="conn_copied">Kopiert</string>
+    <string name="conn_close">Schließen</string>
+    <string name="conn_p_google_mp4">Googles Player, MP4 (Geringe Verzögerung)</string>
+    <string name="conn_p_google_hls">Googles Player, HLS (Kompatibel)</string>
+    <string name="conn_p_own">Eigener Player mit geringer Verzögerung</string>
+    <string name="conn_p_sound">%1$s, nur Ton</string>
+    <string name="conn_p_castapptv">CastApp TV, MP4</string>
+    <string name="conn_p_dlna">DLNA-Fernseher, MPEG-TS</string>
+    <string name="conn_p_hls">%1$s, HLS</string>
+    <string name="low_delay_title">Weniger Verzögerung</string>
+    <string name="low_delay_summary">Spiegeln mit höchstens 720p und 30 fps und weniger Daten, damit ein volles WLAN mitkommt. Gilt beim nächsten Spiegeln.</string>
+</resources>
