@@ -91,6 +91,14 @@ class ReleaseParsingTest {
         assertTrue(Updates.interpret(403, "{}", "3.1.0") is CheckResult.Failed)
         assertTrue(Updates.interpret(200, "garbage", "3.1.0") is CheckResult.Failed)
     }
+
+    @Test fun foundUpdateStaysUntilInstalled() {
+        assertEquals("4.9.4", Updates.stillNewer("4.9.4", "4.9.3"))
+        assertNull(Updates.stillNewer("4.9.4", "4.9.4"))
+        assertNull(Updates.stillNewer("4.9.3", "4.10.0"))
+        assertNull(Updates.stillNewer(null, "4.9.3"))
+        assertNull(Updates.stillNewer("", "4.9.3"))
+    }
 }
 
 class NetworkCheckTest {

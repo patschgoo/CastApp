@@ -8,6 +8,8 @@ object SupportPrefs {
     const val AUTO_UPDATE_CHECK = "auto_update_check"
     const val LAST_UPDATE_CHECK = "last_update_check"
     const val SKIPPED_VERSION = "skipped_version"
+    /** The newer version the last check found; kept so the banner stays after "Later" or "Skip". */
+    const val FOUND_VERSION = "found_version"
     const val DND_WHILE_MIRRORING = "dnd_while_mirroring"
     const val DND_SAVED_FILTER = "dnd_saved_filter"
     const val DND_SET_FILTER = "dnd_set_filter"

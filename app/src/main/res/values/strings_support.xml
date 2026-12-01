@@ -106,4 +106,16 @@
     <string name="wol_failed">Could not send the signal</string>
     <string name="wol_save">Save</string>
     <string name="wol_remove">Remove</string>
+
+    <!-- Manual updates: banner on the home screen, CastApp TV's update panel (4.9.4) -->
+    <string name="update_found_summary">Update available: %1$s. Tap to install.</string>
+    <string name="update_banner">CastApp %1$s is ready</string>
+    <string name="update_banner_action">Update</string>
+    <string name="tv_update_new">New: %1$s</string>
+    <string name="tv_update_again">Check again</string>
+    <string name="tv_update_norelease">GitHub has no published CastApp release.</string>
+    <string name="tv_update_no_apk">This release has no CastApp.apk file. Install it on the TV with Downloader instead.</string>
+    <string name="tv_update_keeps_running">Casting to this TV keeps working until the installer opens.</string>
+    <string name="tv_update_installer">Android\'s installer opens when the download is done. Pick Update there; CastApp TV starts again by itself.</string>
+    <string name="tv_update_permission">Android needs your permission before CastApp can install the update. In the TV\'s settings, allow CastApp under Security, Unknown sources (or Install unknown apps), come back and pick Download and install.</string>
 </resources>

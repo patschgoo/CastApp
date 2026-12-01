@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.patschgoo.castapp.BuildConfig
 import io.github.patschgoo.castapp.R
 import io.github.patschgoo.castapp.settings.ThemeMode
+import io.github.patschgoo.castapp.support.Updates
 import io.github.patschgoo.castapp.ui.theme.CastAppTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -84,7 +85,7 @@ class TvHomeActivity : ComponentActivity() {
 }
 
 /** The settings that open as a panel on the right. */
-private enum class HomePanel { PROTECT, NAME, PLAYS, HOW }
+private enum class HomePanel { PROTECT, NAME, PLAYS, HOW, UPDATES }
 
 /**
  * One screen, made for the remote: the TV's name on the left, large enough to read from the sofa,
@@ -210,6 +211,10 @@ internal fun TvHome(capabilities: Map<String, Any>? = null) {
                     }
                     TvRow(stringResource(R.string.tv_row_plays), value = playsSummary(caps)) { panel = HomePanel.PLAYS }
                     TvRow(stringResource(R.string.tv_how_title)) { panel = HomePanel.HOW }
+                    TvRow(stringResource(R.string.check_updates_title), value = tvUpdateValue()) {
+                        Updates.checkNow(context)
+                        panel = HomePanel.UPDATES
+                    }
                 }
             }
         }
@@ -229,6 +234,7 @@ internal fun TvHome(capabilities: Map<String, Any>? = null) {
         )
         HomePanel.PLAYS -> PlaysPanel(caps) { panel = null }
         HomePanel.HOW -> HowPanel(name) { panel = null }
+        HomePanel.UPDATES -> TvUpdatePanel { panel = null }
         null -> Unit
     }
 }

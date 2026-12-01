@@ -92,6 +92,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -185,9 +186,11 @@ fun TileHomeContent(
     val peerActivity by Peers.activity.collectAsStateWithLifecycle()
     val peerRemote by Peers.remote.collectAsStateWithLifecycle()
     val showPeers = peers.any { it.casting } || peerActivity != null || peerRemote != null
+    val updateFound by io.github.patschgoo.castapp.support.Updates.found(LocalContext.current).collectAsStateWithLifecycle()
 
     val home: LazyListScope.() -> Unit = {
         item(key = "header") { HomeHeader(actions) }
+        if (updateFound != null) item(key = "update") { io.github.patschgoo.castapp.support.UpdateBanner() }
         item(key = "target") { CastToRow(target, castingToTarget, scanning, onClick = { showPicker = true }) }
         item(key = "quick") {
             QuickActions(

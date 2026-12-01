@@ -58,6 +58,37 @@ object Updates {
     /** The dialog state; null when nothing is to be shown. */
     val ui: StateFlow<UpdateUi?> = _ui.asStateFlow()
 
+    private val _found = MutableStateFlow<String?>(null)
+    @Volatile private var foundLoaded = false
+
+    /**
+     * The newer version a check found, or null. It stays after "Later" and "Skip this version",
+     * so the home screen and Settings keep offering it until it is installed (user, 2026-12-01:
+     * the prompt never came back once it was closed).
+     */
+    fun found(context: Context): StateFlow<String?> {
+        if (!foundLoaded) {
+            foundLoaded = true
+            _found.value = stillNewer(SupportPrefs.of(context).getString(SupportPrefs.FOUND_VERSION, null), BuildConfig.VERSION_NAME)
+        }
+        return _found.asStateFlow()
+    }
+
+    /** Pure: [found] if it is still newer than [current], else null (it was installed meanwhile). */
+    fun stillNewer(found: String?, current: String): String? =
+        found?.takeIf { it.isNotBlank() && Versions.isNewer(it, current) }
+
+    private fun keepFound(context: Context, r: CheckResult) {
+        val version = when (r) {
+            is CheckResult.Newer -> r.release.version
+            is CheckResult.UpToDate -> null
+            else -> return // a failed check says nothing new
+        }
+        foundLoaded = true
+        _found.value = version
+        SupportPrefs.of(context).edit().putString(SupportPrefs.FOUND_VERSION, version).apply()
+    }
+
     fun dismiss(skipVersion: Boolean = false, context: Context? = null) {
         val current = _ui.value
         if (skipVersion && context != null && current is UpdateUi.Available) {
@@ -105,7 +136,9 @@ object Updates {
         _ui.value = UpdateUi.Checking
         scope.launch {
             SupportPrefs.of(app).edit().putLong(SupportPrefs.LAST_UPDATE_CHECK, System.currentTimeMillis()).apply()
-            _ui.value = when (val r = fetchLatest()) {
+            val r = fetchLatest()
+            keepFound(app, r)
+            _ui.value = when (r) {
                 is CheckResult.Newer -> UpdateUi.Available(r.release)
                 is CheckResult.UpToDate -> UpdateUi.UpToDate(r.version)
                 CheckResult.NoRelease -> UpdateUi.NoRelease
@@ -123,7 +156,9 @@ object Updates {
         if (now - prefs.getLong(SupportPrefs.LAST_UPDATE_CHECK, 0L) < DAY_MS) return
         prefs.edit().putLong(SupportPrefs.LAST_UPDATE_CHECK, now).apply()
         scope.launch {
-            val r = fetchLatest() as? CheckResult.Newer ?: return@launch
+            val any = fetchLatest()
+            keepFound(app, any)
+            val r = any as? CheckResult.Newer ?: return@launch
             if (prefs.getString(SupportPrefs.SKIPPED_VERSION, null) == r.release.tag) return@launch
             if (_ui.value == null) _ui.value = UpdateUi.Available(r.release)
         }
@@ -150,11 +185,20 @@ object Updates {
     }
 
     /** Opens the system page where the user allows CastApp to install apps (Android 8+). */
-    fun openInstallPermission(context: Context) {
-        if (Build.VERSION.SDK_INT < 26) return
-        val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try { context.startActivity(intent) } catch (_: Exception) {}
+    fun openInstallPermission(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 26) return false
+        // Some TV boxes have no per-app page for this; their security settings hold "Unknown sources".
+        val pages = listOf(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()),
+            Intent(Settings.ACTION_SECURITY_SETTINGS),
+        )
+        for (intent in pages) {
+            try {
+                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            } catch (_: Exception) {}
+        }
+        return false
     }
 
     private fun download(context: Context, url: String, release: ReleaseInfo): File {

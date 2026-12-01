@@ -1,0 +1,4 @@
+CastApp 4.9.4
+• CastApp TV hat „Nach Updates suchen“ auf dem Startbildschirm: Es lädt die neue Version und öffnet Androids Installationsprogramm, alles mit der Fernbedienung.
+• Ein gefundenes Update verschwindet nach „Später“ oder „Diese Version überspringen“ nicht mehr: Der Startbildschirm zeigt „CastApp … ist bereit“, bis es installiert ist.
+• „Nach Updates suchen“ steht jetzt ganz oben unter Hilfe & Support, und ein Tipp auf die Version unter „Über die App“ sucht ebenfalls.

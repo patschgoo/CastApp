@@ -89,6 +89,7 @@ see: anibox, several, notfound
 - Other apps can cast to it too (it is a standard DLNA TV).
 - **Receive on this phone** makes a phone a receiver as well; **Swap: TV → phone** turns mirroring around.
 - **Match the video's frame rate** (on the TV's home screen, off by default) switches the TV to 24 Hz for anime and films, so pans don't judder.
+- **Check for updates** on the TV's home screen installs a new CastApp with the remote.
 
 ## several | Several screens, join and hand over
 group: tv
@@ -198,4 +199,4 @@ see: notfound, noplay
 > Two buttons that show what goes wrong; nothing is sent unless you send it.
 1. **Settings → Help & support → Test this phone**: checks encoders, capture, notifications, network and more, in plain words.
 2. **Send debug log**: **Share…**, **Save as file…** or **Copy short version**.
-- **Check for updates** looks for a new version.
+- **Check for updates** (first under Help & support, or tap the version under About) looks for a new version. A found update stays on the home screen until it is installed.

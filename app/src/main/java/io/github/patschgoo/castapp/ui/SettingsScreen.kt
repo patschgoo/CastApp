@@ -362,7 +362,9 @@ fun SettingsScreen(
                 SupportSettingsSection(anchor = anchor, onShowTour = onShowTour, onOpenHelp = onOpenHelp)
 
                 SectionTitle(stringResource(R.string.set_sec_about))
+                // Tapping the version checks for a newer one, where people look for it.
                 ListItem(
+                    modifier = Modifier.clickable { io.github.patschgoo.castapp.support.Updates.checkNow(context) },
                     supportingContent = { Text(stringResource(R.string.set_about_text)) },
                     headlineContent = { Text(stringResource(R.string.set_about_version, BuildConfig.VERSION_NAME)) },
                 )

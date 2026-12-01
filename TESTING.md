@@ -288,6 +288,8 @@ For a Shield that holds the drives (Plex Media Server and/or **Transfer files ov
 | Feature | Steps | Expected result | If it fails |
 |---|---|---|---|
 | Check for updates | **Settings → Help & support → Check for updates** after a new release | Shows the new version with release notes; **Install** downloads and starts the installer | Debug log + the release tag |
+| Update on CastApp TV | On the Shield's CastApp TV home, pick **Check for updates** with the remote after a new release | Panel shows the new version and notes; **Download and install** shows progress, then Android's installer; after Update, CastApp TV is ready again by itself. Without the permission: the button opens the right settings page | Photo of the panel + Shield model and Android TV version |
+| Found update stays | On the phone, let the update prompt appear, tap **Later** (or **Skip this version**), reopen the app | Home screen shows "CastApp … is ready"; tapping it offers the update again; the banner is gone after installing | Screenshot |
 | Update over the old app | Install a newer APK over an older one signed with the same key | Settings and remembered devices stay | Android says "App not installed": the signature differs; uninstall once (see "Signing key" in the README) |
 
 ## Reporting results

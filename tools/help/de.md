@@ -89,6 +89,7 @@ see: anibox, several, notfound
 - Andere Apps können auch dorthin streamen (es ist ein normaler DLNA-Fernseher).
 - **Auf diesem Handy empfangen** macht auch ein Handy zum Empfänger; **Tauschen: Fernseher → Handy** dreht das Spiegeln um.
 - **Bildrate an das Video anpassen** (auf dem Startbildschirm des Fernsehers, aus ab Werk) schaltet den Fernseher für Anime und Filme auf 24 Hz, damit Kameraschwenks nicht ruckeln.
+- **Nach Updates suchen** auf dem Startbildschirm des Fernsehers installiert ein neues CastApp mit der Fernbedienung.
 
 ## several | Mehrere Bildschirme, zuschauen und übergeben
 group: tv
@@ -198,4 +199,4 @@ see: notfound, noplay
 > Zwei Knöpfe zeigen, was schiefgeht; es wird nichts geschickt, außer du schickst es.
 1. **Einstellungen → Hilfe & Support → Dieses Handy testen**: prüft Encoder, Aufnahme, Benachrichtigungen, Netz und mehr, in einfachen Worten.
 2. **Fehlerprotokoll senden**: **Teilen …**, **Als Datei speichern …** oder **Kurzfassung kopieren**.
-- **Nach Updates suchen** sucht eine neue Version.
+- **Nach Updates suchen** (ganz oben unter Hilfe & Support, oder auf die Version unter Über die App tippen) sucht eine neue Version. Ein gefundenes Update bleibt auf dem Startbildschirm, bis es installiert ist.
