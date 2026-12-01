@@ -134,7 +134,7 @@ object LiveStats {
             append("Running for ").append(s.seconds).append(" s")
             append(", skipped to catch up ").append(s.drops).append("x")
             append(", TV sped up ").append(s.catchUps).append("x")
-            append(", jumped ahead ").append(s.restarts).append("x\n")
+            append(", player started fresh ").append(s.restarts).append("x\n")
             append("TV behind phone: ").append(s.lagS?.let { "%.1f s".format(Locale.US, it) } ?: "not reported by this TV").append('\n')
             if (rows.isNotEmpty()) {
                 append("Averages (last ").append(rows.size).append(" s): sent ")

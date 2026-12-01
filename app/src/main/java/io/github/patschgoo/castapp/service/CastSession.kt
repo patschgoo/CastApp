@@ -111,6 +111,9 @@ class CastSession(
     @Volatile private var usingCustomPlayer = false
     @Volatile private var loading = false
     @Volatile private var mediaSessionId = -1
+    private var freshStarts = 0
+    private var lastFreshStartMs = Long.MIN_VALUE / 2
+    private var idleReasonLogged = false
     @Volatile private var playing = false
     @Volatile private var volume: Double? = null
     @Volatile private var muted = false
@@ -654,6 +657,7 @@ class CastSession(
             var rate = 1.0
             var rateWorks = true
             var lastLogMs = 0L
+            var farChecks = 0
             while (!ended.get() && !usingHls && !usingCustomPlayer) {
                 delay(if (rate > 1.0) 1_500 else 3_000)
                 if (!playing || loading || reconnecting || primaryDetached) continue
@@ -669,6 +673,14 @@ class CastSession(
                 val lag = LagCatchUp.lagSeconds(s.mp4SentUs(address), position) ?: continue
                 LiveStats.lag(lag)
                 val now = System.currentTimeMillis()
+                // Far behind after a stall: playing faster would take minutes (with fast sound). A freshly
+                // started player only holds a few seconds, so start it again (at most twice, 90 s apart).
+                farChecks = if (lag > FRESH_START_ABOVE_S) farChecks + 1 else 0
+                if (farChecks >= 2 && freshStarts < MAX_FRESH_STARTS && now - lastFreshStartMs >= 90_000) {
+                    val behind = "%.1f".format(java.util.Locale.US, lag)
+                    scope.launch { startPlayerFresh("$behind s behind") }
+                    return@launch
+                }
                 if (now - lastLogMs >= 60_000) {
                     lastLogMs = now
                     journal("TV picture ${"%.1f".format(java.util.Locale.US, lag)} s behind the phone (Google's player, speed $rate)")
@@ -705,6 +717,38 @@ class CastSession(
                 }
             }
         }
+    }
+
+    /**
+     * Closes Google's player on the TV and starts it again before loading the stream. A LOAD into the
+     * player that just stalled made it hold ~30 s before playing (the user's report, 2026-12-01); its
+     * first load of a session held only 3-4 s.
+     */
+    private suspend fun startPlayerFresh(reason: String) {
+        if (ended.get() || reconnecting || usingHls || usingCustomPlayer || audioOnly) return reload()
+        val c = client ?: return
+        freshStarts++
+        lastFreshStartMs = System.currentTimeMillis()
+        lagWatch?.cancel()
+        journal("Starting Google's player on the TV fresh ($reason)")
+        LiveStats.restart()
+        playing = false
+        mediaSessionId = -1
+        app?.let { old -> try { c.stopApp(old) } catch (_: Exception) {} }
+        app = null
+        try {
+            delay(500)
+            val start = System.currentTimeMillis()
+            app = c.launch(CastClient.DEFAULT_MEDIA_RECEIVER)
+            journal("Google's media player started on the TV in ${System.currentTimeMillis() - start} ms")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            journal("Couldn't start Google's player again: ${e.message}")
+            scope.launch { reconnect() }
+            return
+        }
+        loadMp4()
     }
 
     private suspend fun setRate(c: CastClient, a: RunningApp, id: Int, rate: Double): JSONObject? = try {
@@ -882,7 +926,10 @@ class CastSession(
             val first = if (state == "PLAYING" && !firstPlayLogged) " (${sinceStart()} ms after the start)" else ""
             if (state == "PLAYING") firstPlayLogged = true
             journal("TV: $state$idle$first")
+        } else if (state == "IDLE" && status.optString("idleReason").isNotEmpty() && !idleReasonLogged) {
+            journal("TV: IDLE (${status.optString("idleReason")})")
         }
+        idleReasonLogged = state == "IDLE" && status.optString("idleReason").isNotEmpty()
         when (state) {
             "PLAYING" -> {
                 playing = true
@@ -921,6 +968,11 @@ class CastSession(
             reloads > 3 -> primaryFailed(Txt.s(R.string.err_keeps_stopping, device.name))
             // An HEVC stream that never played: don't retry, it's most likely the codec.
             !usingHls && !audioOnly && (reloads > 1 || (codec == VideoCodec.HEVC && !hevcPlayed)) -> fallbackToHls("playback error")
+            // Google's player gets a fresh start: a new LOAD into the stalled one held ~30 s first.
+            !usingHls && !audioOnly && !usingCustomPlayer && !device.isUrlRenderer -> {
+                delay(500)
+                startPlayerFresh("it stopped")
+            }
             else -> {
                 delay(500)
                 reload()
@@ -1242,6 +1294,9 @@ class CastSession(
         private const val TAG = "CastSession"
         private const val TITLE = "Phone screen"
         private const val MP4_START_TIMEOUT_MS = 15_000L
+        /** Behind by more than this on two checks in a row: Google's player is started fresh (see startPlayerFresh). */
+        private const val FRESH_START_ABOVE_S = 10.0
+        private const val MAX_FRESH_STARTS = 2
         private const val RECONNECT_FOR_MS = 120_000L
         /** TV volume (0..1) from which the microphone probably picks up the TV: warn about echo. */
         private const val ECHO_VOLUME = 0.6
