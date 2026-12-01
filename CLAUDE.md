@@ -78,7 +78,9 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.9.5)
+## State (version 4.9.6)
+
+4.9.6 (2026-12-01): the casting card's extras (`DevicesScreen.ExtrasRow`) wrap in a `FlowRow` instead of scrolling sideways (user's screenshot: Connection was off screen, scrolling wasn't obvious).
 
 4.9.5 (2026-12-01): Connection panel while mirroring (user's ask: live test with data to copy). `support/LiveStats.kt` (counters
 fed by `StreamServer` bytes, `StreamHub.countFrames`, `LiveClientQueue` drops/backlog, `CastSession` lag/catch-ups/restarts;

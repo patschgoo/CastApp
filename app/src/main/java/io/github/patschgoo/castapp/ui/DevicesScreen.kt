@@ -531,7 +531,8 @@ private fun LiveControls(state: CastState.Active, actions: DevicesActions) {
     }
 }
 
-/** Quality picker and subtitle helpers under the controls. */
+/** Quality picker and subtitle helpers under the controls; the buttons wrap onto more lines so all are in sight. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExtrasRow(state: CastState.Active, actions: DevicesActions) {
     val mirroring = state.kind != CastKind.FILE && !state.audioOnly
@@ -540,10 +541,11 @@ private fun ExtrasRow(state: CastState.Active, actions: DevicesActions) {
     val findSubtitles = canFindSubtitles(state)
     if (!showQuality && !state.canCreateSubtitles && !writing && !mirroring && !findSubtitles && !state.device.video) return
     Column(Modifier.padding(top = 10.dp)) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        FlowRow(
+            Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             if (showQuality) {
                 var open by remember { mutableStateOf(false) }
