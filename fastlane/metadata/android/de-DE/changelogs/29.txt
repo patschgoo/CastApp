@@ -1,0 +1,4 @@
+CastApp 4.9.9
+• Dolby-Ton (AC-3, E-AC-3) auf einem Chromecast: Web-Links (z. B. eine MKV) werden jetzt auch in AAC umgewandelt und spielen mit Ton.
+• Handys ohne Dolby-Decoder wandeln ihn mit CastApps eigenem, kostenlosem Decoder (FFmpeg) um.
+• Lässt sich der Ton trotzdem nicht umwandeln, sagt CastApp das, statt still zu bleiben.

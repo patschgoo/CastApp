@@ -1,0 +1,4 @@
+CastApp 4.9.9
+• Dolby sound (AC-3, E-AC-3) on a Chromecast: web links (e.g. an MKV) are now converted to AAC too, so they play with sound.
+• Phones without a Dolby decoder convert it with CastApp's own free decoder (FFmpeg).
+• If the sound still can't be converted, CastApp says so instead of staying silent.
