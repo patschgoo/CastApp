@@ -1,0 +1,4 @@
+CastApp 4.9.0
+• CastApp TV can switch the TV to 24 Hz for anime and films, so pans don't judder (off by default, TV home screen).
+• Styled subtitles that can't be burned in now fall back to plain subtitles with a short note instead of vanishing.
+• Party: a link can't hide a home address behind "#@", a user name or a redirect any more.

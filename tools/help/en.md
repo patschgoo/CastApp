@@ -87,6 +87,7 @@ see: anibox, several, notfound
 - It plays MKV, HEVC and styled subtitles itself, so Plex or the phone don't have to convert.
 - Other apps can cast to it too (it is a standard DLNA TV).
 - **Receive on this phone** makes a phone a receiver as well; **Swap: TV → phone** turns mirroring around.
+- **Match the video's frame rate** (on the TV's home screen, off by default) switches the TV to 24 Hz for anime and films, so pans don't judder.
 
 ## several | Several screens, join and hand over
 group: tv

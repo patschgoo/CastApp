@@ -78,7 +78,15 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.8.2)
+## State (version 4.9.0)
+
+4.9.0 (2026-12-01): the cross-check's fixes and ideas. Burn-in fallback: when a styled/picture track was meant to be
+burned in but the item plays without converting, `MediaCastSession.burnFallback` uses a readable embedded track or none, with a
+note (`burn_fallback_plain`/`_off`). Party links: `PartyRules.linkProblem` parses with `java.net.URI` (no `\\`, no user info,
+host checked after parsing) and `party/PartyLinkCheck.kt` resolves the name and follows up to 5 redirects by hand before
+queuing (DNS rebinding after the check stays possible). CastApp TV frame-rate match (`tv/FrameRateMatch.kt`, pref
+`match_frame_rate`, off by default; same size, refresh = fps x1..5 within 0.2 %, restored on close; the same file is in
+AniBox for Android's player). Not tried on a device.
 
 4.8.2 (2026-12-01): fixes from the final review (https://claude.ai/artifact/FgKDJybHpFi1G5QGjpG21j): an item's end is handled once
 (`MediaCastSession.endHandled`: repeated FINISHED, later STOPPED/ERROR ignored), CastApp TV applies only the given parts of

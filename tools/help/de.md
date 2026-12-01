@@ -87,6 +87,7 @@ see: anibox, several, notfound
 - Es spielt MKV, HEVC und gestylte Untertitel selbst, sodass Plex oder das Handy nichts umwandeln müssen.
 - Andere Apps können auch dorthin streamen (es ist ein normaler DLNA-Fernseher).
 - **Auf diesem Handy empfangen** macht auch ein Handy zum Empfänger; **Tauschen: Fernseher → Handy** dreht das Spiegeln um.
+- **Bildrate an das Video anpassen** (auf dem Startbildschirm des Fernsehers, aus ab Werk) schaltet den Fernseher für Anime und Filme auf 24 Hz, damit Kameraschwenks nicht ruckeln.
 
 ## several | Mehrere Bildschirme, zuschauen und übergeben
 group: tv

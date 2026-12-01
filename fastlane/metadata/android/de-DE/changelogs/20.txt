@@ -1,0 +1,4 @@
+CastApp 4.9.0
+• CastApp TV kann den Fernseher für Anime und Filme auf 24 Hz schalten, damit Schwenks nicht ruckeln (aus ab Werk, TV-Startbildschirm).
+• Gestylte Untertitel, die nicht eingebrannt werden können, werden mit kurzem Hinweis zu einfachen Untertiteln, statt zu verschwinden.
+• Party: Ein Link kann keine Adresse zu Hause mehr hinter „#@“, einem Benutzernamen oder einer Weiterleitung verstecken.
