@@ -296,4 +296,16 @@ class PlaybackChecksTest {
         assertTrue(PlaybackChecks.castPassesOnSound("audio/eac3-joc"))
         assertFalse(PlaybackChecks.castPassesOnSound("audio/vnd.dts"))
     }
+
+    @Test
+    fun dolbySoundIsLookedAtForWebLinksToo() {
+        // A video from the phone, a share or a web link (an MKV on a web server), for a Chromecast.
+        assertTrue(PlaybackChecks.castSoundCheck(DeviceKind.CAST, MediaType.VIDEO, live = false, hls = false, fromServer = false))
+        // Not for other TVs, sound or photos, live TV, HLS, or a Plex/Jellyfin file (the server is asked for AAC).
+        assertFalse(PlaybackChecks.castSoundCheck(DeviceKind.DLNA, MediaType.VIDEO, live = false, hls = false, fromServer = false))
+        assertFalse(PlaybackChecks.castSoundCheck(DeviceKind.CAST, MediaType.AUDIO, live = false, hls = false, fromServer = false))
+        assertFalse(PlaybackChecks.castSoundCheck(DeviceKind.CAST, MediaType.VIDEO, live = true, hls = false, fromServer = false))
+        assertFalse(PlaybackChecks.castSoundCheck(DeviceKind.CAST, MediaType.VIDEO, live = false, hls = true, fromServer = false))
+        assertFalse(PlaybackChecks.castSoundCheck(DeviceKind.CAST, MediaType.VIDEO, live = false, hls = false, fromServer = true))
+    }
 }

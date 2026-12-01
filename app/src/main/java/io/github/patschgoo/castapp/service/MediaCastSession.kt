@@ -1132,11 +1132,16 @@ class MediaCastSession(
         if (onlyFrom != null) options = options.dropWhile { it != onlyFrom }.ifEmpty { plan(item) }
         if (guestLink) options = listOf(Delivery.PROXY) // never straight to the TV, never converted from the link
         // Dolby Digital sound on a Chromecast: most only pass it on over HDMI, so convert it to AAC first.
+        // Web links too (a link to an MKV); not a server's file (Plex/Jellyfin are asked for AAC), not live or HLS.
         castSoundConverted = null
-        if (onlyFrom == null && device.kind == DeviceKind.CAST && item.type == MediaType.VIDEO && !item.isWeb && !item.live &&
+        if (onlyFrom == null && PlaybackChecks.castSoundCheck(device.kind, item.type, item.live, item.isHls, item.original != null) &&
             Delivery.CONVERT in options && options.first() != Delivery.CONVERT
         ) {
             val check = try { convertCheck(item) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+            // Dolby sound the phone can't decode at all (not even with FFmpeg): say so rather than stay silent.
+            if (check != null && check.problem == null && PlaybackChecks.castPassesOnSound(check.audioMime)) {
+                check.droppedAudioMime?.let { warnNoSound(item, it) }
+            }
             val moved = PlaybackChecks.castSoundFirst(options, device.kind, check)
             if (moved != options) {
                 Log.i(TAG, "${item.title}: ${check?.audioMime} sound, converting it for the Chromecast")

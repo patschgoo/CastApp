@@ -161,6 +161,14 @@ internal object PlaybackChecks {
     }
 
     /**
+     * Whether an item is looked at for Dolby sound on its way to [kind]: videos for a Chromecast, from the
+     * phone, a share or a web link; not a server's file ([fromServer]: Plex/Jellyfin are asked for AAC),
+     * not live, not HLS.
+     */
+    fun castSoundCheck(kind: DeviceKind, type: MediaType, live: Boolean, hls: Boolean, fromServer: Boolean): Boolean =
+        kind == DeviceKind.CAST && type == MediaType.VIDEO && !live && !hls && !fromServer
+
+    /**
      * [options] for a [DeviceKind.CAST] TV with converting moved first when the sound to play ([check]'s
      * track) is AC-3 / E-AC-3 and the phone can convert the file with its sound: the picture is copied
      * where it can be, the sound becomes AAC, so it plays on every Chromecast. The ways as they were

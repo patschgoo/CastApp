@@ -193,7 +193,7 @@ see: castingcard, debug
 3. Choppy picture: a lower **Quality**, or the router closer.
 4. Lips and sound don't match: Settings → **Sound sync**.
 - Picture broken with HEVC: set the video codec to **H.264** in Settings.
-- No sound on a Chromecast with Dolby (AC-3) sound: CastApp turns that sound into AAC by itself while it plays.
+- No sound on a Chromecast with Dolby (AC-3, E-AC-3) sound: CastApp turns that sound into AAC by itself while it plays, also for web links, and with its own decoder on phones that have none. Not when **Convert videos the TV can't play** is set to Never.
 
 ## debug | Test this phone and send a debug log
 group: fix

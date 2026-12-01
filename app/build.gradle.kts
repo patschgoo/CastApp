@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.patschgoo.castapp"
         minSdk = 25
         targetSdk = 36
-        versionCode = 28
-        versionName = "4.9.8"
+        versionCode = 29
+        versionName = "4.9.9"
 
         // Phones only; keeps the speech-recognition library small.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
@@ -160,6 +160,9 @@ dependencies {
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.exoplayer.dash)
     implementation(libs.media3.ui)
+    // Dolby (AC-3 / E-AC-3) sound on phones without Dolby's decoder, for converting it to AAC: FFmpeg's audio
+    // decoders, Jellyfin's build of Media3's FFmpeg extension (GPL-3.0, like CastApp). Not used by the players.
+    implementation(libs.media3.ffmpeg)
     // Wear OS remote: messages to and from a paired watch (every call is guarded; the app also
     // runs on phones without Google Play services)
     implementation(project(":wear-protocol"))

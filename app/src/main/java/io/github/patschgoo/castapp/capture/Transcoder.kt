@@ -10,6 +10,8 @@ import android.net.Uri
 import android.util.Log
 import io.github.patschgoo.castapp.network.HttpMediaSource
 import io.github.patschgoo.castapp.service.ContentMediaSource
+import io.github.patschgoo.castapp.service.PlaybackChecks
+import androidx.media3.decoder.ffmpeg.CastAppFfmpegAudio
 import io.github.patschgoo.castapp.stream.AudioConfig
 import io.github.patschgoo.castapp.stream.AvcUtils
 import io.github.patschgoo.castapp.stream.FragmentedMp4
@@ -255,6 +257,8 @@ class Transcoder(
             drain?.interrupt()
             try { decoder?.stop() } catch (_: Exception) {}
             try { decoder?.release() } catch (_: Exception) {}
+            try { ffAudio?.close() } catch (_: Throwable) {}
+            ffAudio = null
             try { encoder?.stop() } catch (_: Exception) {}
             try { encoder?.release() } catch (_: Exception) {}
             scaler?.release()
@@ -420,10 +424,24 @@ class Transcoder(
                 selectTrack(track)
                 seekTo(startUs)
             }
-            val dec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
-            dec.configure(format, null, null, 0)
-            dec.start()
-            decoder = dec
+            val mime = format.getString(MediaFormat.KEY_MIME)!!
+            // Dolby sound goes to FFmpeg first: many phones have no Dolby decoder, and some vendors' one only
+            // passes the sound on. Anything else (and Dolby where FFmpeg can't load) goes to the phone's decoder.
+            val ff: CastAppFfmpegAudio? = if (PlaybackChecks.castPassesOnSound(mime)) openFfmpeg(format) else null
+            val dec: MediaCodec? = if (ff != null) null else try {
+                MediaCodec.createDecoderByType(mime).also {
+                    decoder = it
+                    it.configure(format, null, null, 0)
+                    it.start()
+                }
+            } catch (e: Exception) {
+                // No decoder, or one that won't start: FFmpeg's, where it has one.
+                try { decoder?.release() } catch (_: Exception) {}
+                decoder = null
+                null
+            }
+            val ffmpeg = ff ?: if (dec == null) openFfmpeg(format) ?: throw IOException("No decoder for $mime") else null
+            ffAudio = ffmpeg
 
             var rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             var channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
@@ -500,7 +518,39 @@ class Transcoder(
                 }
             }
 
-            while (running && !decodeDone) {
+            if (ffmpeg != null) {
+                // FFmpeg: whole frames from the file in, 16-bit PCM out.
+                var frame = ByteBuffer.allocate(64 * 1024)
+                val times = ArrayList<Long>()
+                while (running) {
+                    val size = try {
+                        extractor.readSampleData(frame, 0)
+                    } catch (e: IllegalArgumentException) {
+                        if (frame.capacity() >= MAX_SAMPLE_BYTES) throw e
+                        frame = ByteBuffer.allocate(frame.capacity() * 2)
+                        continue
+                    }
+                    if (size < 0) break
+                    val bytes = ByteArray(size)
+                    frame.position(0)
+                    frame.limit(size)
+                    frame.get(bytes)
+                    times.clear()
+                    val blocks = ffmpeg.decode(bytes, extractor.sampleTime, times)
+                    extractor.advance()
+                    blocks.forEachIndexed { i, pcm ->
+                        val ptsUs = times.getOrElse(i) { 0L }
+                        if (pcm.isEmpty() || ptsUs < startUs) return@forEachIndexed
+                        rate = ffmpeg.sampleRate()
+                        channels = ffmpeg.channelCount()
+                        if (firstPtsUs < 0) firstPtsUs = ptsUs
+                        appendStereo(ByteBuffer.wrap(pcm).order(ByteOrder.nativeOrder()), channels, false, rate, pending)
+                        feedEncoder(ensureEncoder(), flush = false)
+                    }
+                }
+                decodeDone = true
+            }
+            while (running && !decodeDone && dec != null) {
                 if (!inputDone) {
                     val inIdx = dec.dequeueInputBuffer(10_000)
                     if (inIdx >= 0) {
@@ -548,6 +598,24 @@ class Transcoder(
             try { encoder?.stop() } catch (_: Exception) {}
             try { encoder?.release() } catch (_: Exception) {}
             extractor?.release()
+        }
+    }
+
+    /** The FFmpeg decoder [runAudio] uses, closed when it ends. */
+    private var ffAudio: CastAppFfmpegAudio? = null
+
+    /** FFmpeg's decoder for this sound, or null when it has none or can't load here. */
+    private fun openFfmpeg(format: MediaFormat): CastAppFfmpegAudio? {
+        val mime = format.getString(MediaFormat.KEY_MIME) ?: return null
+        if (!CastAppFfmpegAudio.supports(mime)) return null
+        return try {
+            val csd = listOf("csd-0", "csd-1", "csd-2").mapNotNull { format.bytes(it) }
+            CastAppFfmpegAudio(
+                mime, format.intOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: 2, format.intOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: 48_000, csd,
+            ).also { Log.i(TAG, "Sound ($mime) decoded by FFmpeg") }
+        } catch (e: Throwable) {
+            Log.w(TAG, "FFmpeg can't decode $mime", e)
+            null
         }
     }
 
@@ -681,13 +749,16 @@ class Transcoder(
             )
         }
 
-        /** The same check the sound converter's start amounts to: any decoder for the codec. */
-        private fun hasDecoder(format: MediaFormat): Boolean = try {
-            val mime = format.getString(MediaFormat.KEY_MIME)!!
-            MediaCodec.createDecoderByType(mime).release()
-            true
-        } catch (_: Exception) {
-            false
+        /** The same check the sound converter's start amounts to: any decoder for the codec, the phone's or FFmpeg's. */
+        private fun hasDecoder(format: MediaFormat): Boolean {
+            val mime = format.getString(MediaFormat.KEY_MIME) ?: return false
+            if (PlaybackChecks.castPassesOnSound(mime) && CastAppFfmpegAudio.supports(mime)) return true
+            return try {
+                MediaCodec.createDecoderByType(mime).release()
+                true
+            } catch (_: Exception) {
+                mime.startsWith("audio/") && CastAppFfmpegAudio.supports(mime)
+            }
         }
 
         /**

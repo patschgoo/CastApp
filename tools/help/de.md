@@ -193,7 +193,7 @@ see: castingcard, debug
 3. Ruckelndes Bild: eine niedrigere **Qualität**, oder näher an den Router.
 4. Lippen und Ton passen nicht: Einstellungen → **Tonsynchronisation**.
 - Bild kaputt mit HEVC: in den Einstellungen den Video-Codec auf **H.264** stellen.
-- Kein Ton auf einem Chromecast bei Dolby-Ton (AC-3): CastApp wandelt diesen Ton beim Abspielen von selbst in AAC um.
+- Kein Ton auf einem Chromecast bei Dolby-Ton (AC-3, E-AC-3): CastApp wandelt diesen Ton beim Abspielen von selbst in AAC um, auch bei Web-Links und mit eigenem Decoder auf Handys ohne einen. Nicht, wenn **Videos umwandeln, die der Fernseher nicht abspielen kann** auf Nie steht.
 
 ## debug | Handy testen und Fehlerprotokoll senden
 group: fix
