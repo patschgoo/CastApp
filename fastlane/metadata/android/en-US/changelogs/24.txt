@@ -2,3 +2,4 @@ CastApp 4.9.4
 • CastApp TV has Check for updates on its home screen: it downloads the new version and opens Android's installer, all with the remote.
 • A found update no longer disappears after Later or Skip: the home screen shows "CastApp … is ready" until it is installed.
 • Check for updates is now first under Help & support, and tapping the version under About checks too.
+• Less delay when mirroring to a Chromecast (was planned as 4.9.3): no seconds of picture piling up on a slow Wi-Fi, Google's player catches up when it falls behind, and Compatible (HLS) starts closer to live.
