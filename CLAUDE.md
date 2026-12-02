@@ -78,7 +78,19 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.9.9)
+## State (version 4.9.10)
+
+4.9.10 (2026-12-02): fixes from the full review of AniBox, its Android app and CastApp (thread "Test and fix the whole
+app suite"). `WebProxy.pathFor(url, guest)` marks a guest's path (`g.` before the Base64; decided per request, so a
+late segment request after the queue moved on is still checked) and resolves a guest's HLS lines against the name the
+guest sent, not the pinned IP. `LiveStats.begin()` returns a number and `end(n)` ignores an older cast's teardown.
+`checkAutoLow` resets Auto (`AutoLowDelay.reset`) when the mode leaves AUTO mid-cast. `watchLag` uses `tvAddress`
+(looked up on IO), sets the rate back to 1.0 after 3 checks without a measurable lag, counts a jump only when the TV
+took it; the 4.9.7 fresh-start counters are gone. `Updates`: after a download the state stays `Available` (Android 10+
+drops an activity start from the background), a complete download is reused (`ready.txt` with the tag), a cut-off one
+(`done != total`) is refused. `CastAppFfmpegAudio.finish` queues the end of stream and drains the last PCM.
+`LiveStats.maskAddresses` masks IPv6 (needs "::" or 5 colons, so clock times stay). `WifiNow.weak` ignores -127 dBm.
+Not changed: the web-link Dolby probe has no time limit of its own (blocking read, Transcoder's own timeouts).
 
 4.9.9 (2026-12-01): Dolby sound on Chromecasts, after the user's report (web-link MKV with AC-3, silent). `PlaybackChecks.castSoundCheck` now includes web links (not server files, live or HLS), so `castSoundFirst` converts their AC-3/E-AC-3 to AAC too. The converter decodes AC-3/E-AC-3 with FFmpeg first (Jellyfin's `media3-ffmpeg-decoder` 1.9.0+1, GPL-3.0, all ABIs; Java shim `androidx/media3/decoder/ffmpeg/CastAppFfmpegAudio.java`, copied from AniBox for Android), the phone's decoder otherwise; other sound falls back to FFmpeg when the phone has no decoder. Not used by the players (no extension renderer mode). Dolby the phone still can't decode = the `convert_no_sound` note. Not tried on a device.
 

@@ -108,6 +108,13 @@ Any device you've cast to once is **remembered**. If its IP address changes, Cas
 
 - **Low delay**, under a second with Google's standard player.
 - An optional own **low-latency TV player** gets it to about 0.3 s (see below).
+- **Lower delay: Off / On / Auto** (on the casting card and in Settings). On sends 720p at 30 fps with less data;
+  Auto starts at full quality and lowers the data by itself when the TV stalls, falls more than 3 s behind or
+  the phone is on a weak 2.4 GHz Wi-Fi, and goes back after a minute without problems.
+- A Chromecast that falls behind plays a little faster until it has caught up, and Google's player is
+  reloaded when it sits buffering for more than 6 s.
+- **Connection** (chip on the casting card while mirroring): live numbers of what the phone sends, how far
+  behind the TV is, dropped frames and stalls, with **Copy** for a report (home addresses are masked).
 - **Automatic quality**: when the Wi-Fi can't keep up, the bitrate drops; when the connection is good again, it rises.
 - **Picture shape**:
   - *Fit*: black bars where the shapes differ.
@@ -372,6 +379,8 @@ In **Settings → Help & support**:
 - **Test this phone** checks encoders (H.264, HEVC, AAC), screen and app-sound capture, notifications, battery optimization, infrared, Bluetooth keyboard mode, Wi-Fi/VPN, multicast, the receiver port and speech models, explains each result in plain words and adds it to the debug log. See [TESTING.md](TESTING.md) for a real-device test checklist.
 - **Battery optimization**: CastApp asks to be left alone and shows tips for your phone's brand.
 - **Check for updates** looks at the GitHub releases. For a private repository it only shows a message.
+  A newer version a check found stays as a banner on the home screen and in Settings until it's installed; on
+  CastApp TV the home list has its own **Check for updates** row.
 - **Do Not Disturb while mirroring** and **Wake-on-LAN** for remembered TVs (the Samsung MAC address is filled in automatically).
 
 ## How it works

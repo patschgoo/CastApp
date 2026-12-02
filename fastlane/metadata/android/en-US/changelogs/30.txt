@@ -1,0 +1,5 @@
+CastApp 4.9.10
+• Fixes from a full review: party guests' web videos stay checked for every part of the stream; guest HLS over http plays again.
+• Lower delay: Auto to On/Off mid-cast works at once; the TV no longer stays fast when the delay can't be measured.
+• Updates: a download finished in the background installs when you come back; a cut-off download is refused.
+• Converted Dolby sound plays to the end; reports mask IPv6 too.

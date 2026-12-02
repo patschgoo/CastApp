@@ -1,0 +1,5 @@
+CastApp 4.9.10
+• Korrekturen aus einer Prüfung: Web-Videos von Party-Gästen bleiben für den ganzen Stream geprüft; Gast-HLS über http spielt wieder.
+• Weniger Verzögerung: Auto zu An/Aus wirkt sofort; der Fernseher bleibt nicht schneller, wenn nichts messbar ist.
+• Updates: Ein im Hintergrund fertiger Download installiert sich beim Zurückkommen; abgebrochene werden abgelehnt.
+• Umgewandelter Dolby-Ton spielt bis zum Ende; Berichte verdecken auch IPv6.
