@@ -10,13 +10,16 @@ import android.net.wifi.WifiManager
  */
 data class WifiNow(val rssi: Int, val linkMbps: Int, val band: String, val channel: Int, val apTail: String?) {
     /** 2.4 GHz with a weak signal: the band where a busy picture stalls a Chromecast first. */
-    val weak: Boolean get() = band == "2.4 GHz" && rssi < WEAK_24_DBM
+    val weak: Boolean get() = band == "2.4 GHz" && rssi > UNKNOWN_RSSI && rssi < WEAK_24_DBM
 
     fun describe(): String = "$rssi dBm, link $linkMbps Mbit/s, $band" +
         (if (channel > 0) ", channel $channel" else "") + (apTail?.let { ", access point ..:$it" } ?: "")
 
     companion object {
         const val WEAK_24_DBM = -65
+
+        /** What Android 13+ may report without location access: not a reading. */
+        const val UNKNOWN_RSSI = -127
 
         fun channelOf(mhz: Int): Int = when {
             mhz == 2484 -> 14

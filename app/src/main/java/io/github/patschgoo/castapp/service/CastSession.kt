@@ -120,8 +120,6 @@ class CastSession(
     private var bufferingWatch: Job? = null
     private var bufferReloads = 0
     private var lastBufferReloadMs = Long.MIN_VALUE / 2
-    private var freshStarts = 0
-    private var lastFreshStartMs = Long.MIN_VALUE / 2
     private var idleReasonLogged = false
     @Volatile private var playing = false
     @Volatile private var volume: Double? = null
@@ -138,6 +136,8 @@ class CastSession(
     @Volatile private var statsKbps = 0
     /** The TV's address as the stream server sees it (for the CastApp TV's delay). */
     @Volatile private var tvAddress: String? = null
+    /** This cast's turn in [LiveStats], so an old cast's teardown can't switch off the new cast's numbers. */
+    @Volatile private var statsRun = 0
 
     /** Video codec of the stream; HEVC falls back to H.264 when the TV can't play it. */
     @Volatile private var codec = VideoCodec.H264
@@ -208,7 +208,7 @@ class CastSession(
             locks.acquire()
             val h = StreamHub()
             hub = h
-            LiveStats.begin()
+            statsRun = LiveStats.begin()
             h.countFrames = !audioOnly
             val s = StreamServer(h, settings.port)
             s.start()
@@ -341,7 +341,16 @@ class CastSession(
 
     /** Lower delay Auto: checked every 3 s while mirroring (see [AutoLowDelay]). */
     private fun checkAutoLow() {
-        if (audioOnly || settings.lowDelayMode != LowDelayMode.AUTO || fullBps <= 0 || ended.get()) return
+        if (audioOnly || fullBps <= 0 || ended.get()) return
+        if (settings.lowDelayMode != LowDelayMode.AUTO) {
+            // Switched from Auto to On/Off while Auto had lowered the data: back to what the mode says.
+            if (autoLow.low) {
+                autoLow.reset()
+                journal("Lower delay Auto switched off: back to full quality")
+                applyAutoLow()
+            }
+            return
+        }
         val snap = LiveStats.current()
         val lag = snap.lagS?.takeIf { (snap.lagAgeS ?: Int.MAX_VALUE) <= 5 }
         val stalled = stalledSinceCheck
@@ -695,8 +704,14 @@ class CastSession(
         lagWatch?.cancel()
         val policy = lagPolicy
         lagWatch = scope.launch {
-            val address = tvHost?.let { h -> try { InetAddress.getByName(h).hostAddress } catch (_: Exception) { null } } ?: return@launch
+            val address = tvAddress ?: tvHost?.let { h ->
+                withContext(Dispatchers.IO) { try { InetAddress.getByName(h).hostAddress } catch (_: Exception) { null } }
+            } ?: run {
+                journal("Delay check off: the TV's address couldn't be looked up")
+                return@launch
+            }
             var session = -1
+            var unknownLag = 0
             var rate = 1.0
             var rateWorks = true
             var lastLogMs = 0L
@@ -712,7 +727,16 @@ class CastSession(
                 val status = try { c.mediaCommand(a, id, "GET_STATUS") } catch (_: Exception) { null } ?: continue
                 if (status.optString("playerState") != "PLAYING") continue
                 val position = status.optDouble("currentTime")
-                val lag = LagCatchUp.lagSeconds(s.mp4SentUs(address), position) ?: continue
+                val lag = LagCatchUp.lagSeconds(s.mp4SentUs(address), position)
+                if (lag == null) {
+                    // The delay can't be measured any more (new connection, far behind): don't leave the TV fast.
+                    if (rate > 1.0 && ++unknownLag >= 3) {
+                        if (setRate(c, a, id, 1.0) != null) rate = 1.0
+                        unknownLag = 0
+                    }
+                    continue
+                }
+                unknownLag = 0
                 LiveStats.lag(lag)
                 val now = System.currentTimeMillis()
                 if (now - lastLogMs >= 60_000) {
@@ -729,8 +753,7 @@ class CastSession(
                         } catch (_: Exception) {
                             null
                         }
-                        if (reply == null) journal("The TV refused the jump")
-                        LiveStats.restart()
+                        if (reply == null) journal("The TV refused the jump") else LiveStats.restart()
                     }
                     is LagCatchUp.Action.Rate -> {
                         val reply = setRate(c, a, id, action.rate)
@@ -761,8 +784,6 @@ class CastSession(
     private suspend fun startPlayerFresh(reason: String) {
         if (ended.get() || reconnecting || usingHls || usingCustomPlayer || audioOnly) return reload()
         val c = client ?: return
-        freshStarts++
-        lastFreshStartMs = System.currentTimeMillis()
         lagWatch?.cancel()
         journal("Starting Google's player on the TV fresh ($reason)")
         LiveStats.restart()
@@ -1194,7 +1215,7 @@ class CastSession(
     private fun teardown(message: String?, stopReceiver: Boolean) {
         watchdog?.cancel()
         lagWatch?.cancel()
-        LiveStats.end()
+        LiveStats.end(statsRun)
         audio?.let { a -> journal("Sound sent: ${a.soundSeconds()} s with sound in ${sinceStart() / 1000} s") }
         CastJournal.end(message ?: "stopped (by the user or the phone)")
         val c = client

@@ -22,6 +22,14 @@ class AutoLowDelay(
     private var goodSinceMs = -1L
     private var lastUpMs = Long.MIN_VALUE / 2
 
+    /** Back to full quality, e.g. when the mode is switched away from Auto mid-cast. */
+    fun reset() {
+        low = false
+        stuck = false
+        behindChecks = 0
+        goodSinceMs = -1
+    }
+
     /** One check; returns the reason when it just went low, "" when it just went back up, null when nothing changed. */
     fun check(nowMs: Long, lagS: Double?, stalled: Boolean, weakWifi: Boolean): String? {
         behindChecks = if (lagS != null && lagS > behindS) behindChecks + 1 else 0

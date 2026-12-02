@@ -37,14 +37,20 @@ class WebProxy(private val server: MediaServer, @Volatile var headers: Map<Strin
         server.addPrefixRoute(PREFIX) { request, socket, out -> handle(request, socket, out) }
     }
 
-    /** Path on our server that serves [url] through the proxy. */
-    fun pathFor(url: String): String {
+    /**
+     * Path on our server that serves [url] through the proxy. A guest's path carries its own mark ([GUEST]), so a
+     * segment or range request that arrives after the queue moved on to the host's item is still checked (4.9.10).
+     */
+    fun pathFor(url: String, guest: Boolean = publicOnly): String {
         val name = url.substringBefore('?').substringAfterLast('/').let(MediaServer::safeName).take(60)
-        return "/${server.token}/$PREFIX" + ENCODER.encode(url.toByteArray()) + "/" + name
+        return "/${server.token}/$PREFIX" + (if (guest) GUEST else "") + ENCODER.encode(url.toByteArray()) + "/" + name
     }
 
     private fun handle(request: TokenHttpServer.Request, socket: java.net.Socket, out: OutputStream) {
-        val encoded = request.path.substringAfter("/$PREFIX").substringBefore('/')
+        val raw = request.path.substringAfter("/$PREFIX").substringBefore('/')
+        // Decided by the request, never by the current item: a guest's late segment request stays a guest's.
+        val guest = raw.startsWith(GUEST)
+        val encoded = raw.removePrefix(GUEST)
         val target = try { String(DECODER.decode(encoded)) } catch (_: Exception) { null }
         if (target == null || !(target.startsWith("http://") || target.startsWith("https://"))) {
             server.writeResponseHead(out, 404, "Not Found", "text/plain", 0, emptyMap())
@@ -52,7 +58,6 @@ class WebProxy(private val server: MediaServer, @Volatile var headers: Map<Strin
         }
         socket.soTimeout = 0
         var conn: HttpURLConnection? = null
-        val guest = publicOnly
         try {
             val opened = if (guest) openPublic(target) else URL(target).openConnection() as HttpURLConnection
             if (opened == null) {
@@ -79,14 +84,16 @@ class WebProxy(private val server: MediaServer, @Volatile var headers: Map<Strin
             val type = conn.contentType
             if (code in 200..299 && HlsRewriter.isPlaylist(target, type)) {
                 var text = conn.inputStream.use { readLimited(it, 4 * 1024 * 1024) }.toString(Charsets.UTF_8)
-                val base = URI(conn.url.toString())
+                // A guest's plain-http link was fetched from the pinned address: resolve relative lines against the
+                // name the guest sent, so the segments keep their Host (name-based hosting, CDNs).
+                val base = if (guest) URI(target) else URI(conn.url.toString())
                 if (HlsVariants.isMaster(text)) {
                     val variants = HlsVariants.parse(text, base)
                     onVariants?.invoke(variants)
                     val keep = variantUrl
                     if (keep != null && variants.any { it.url == keep }) text = HlsVariants.keepOnly(text, base, keep)
                 }
-                val rewritten = HlsRewriter.rewrite(text, base) { pathFor(it) }.toByteArray()
+                val rewritten = HlsRewriter.rewrite(text, base) { pathFor(it, guest) }.toByteArray()
                 server.writeResponseHead(out, 200, "OK", "application/vnd.apple.mpegurl", rewritten.size.toLong(), emptyMap())
                 if (!request.isHead) out.write(rewritten)
                 out.flush()
@@ -140,6 +147,9 @@ class WebProxy(private val server: MediaServer, @Volatile var headers: Map<Strin
 
     companion object {
         const val PREFIX = "p/"
+
+        /** Marks a guest's path; '.' never appears in URL-safe Base64. */
+        const val GUEST = "g."
 
         /** [uri] (plain http) with its host replaced by [ip], the address that was checked. */
         fun pinnedUrl(uri: URI, ip: java.net.InetAddress): String {

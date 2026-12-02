@@ -53,4 +53,23 @@ class LiveStatsTest {
         val normal = CastSettings(resolution = Resolution.P1080, fps = 60)
         assertEquals(normal, normal.forMirroring())
     }
+
+    /** 4.9.10: IPv6 addresses are masked too; clock times stay. */
+    @Test
+    fun masksIpv6ButNotTimes() {
+        assertEquals("TV x.x.x.42 at 12:30:45", LiveStats.maskAddresses("TV 192.168.1.42 at 12:30:45"))
+        assertEquals("TV x:…:7 found", LiveStats.maskAddresses("TV 2001:db8:1:2:3:4:5:7 found"))
+        assertEquals("TV x:…:1 found", LiveStats.maskAddresses("TV fe80::1%wlan0 found"))
+    }
+
+    /** 4.9.10: an old cast's late teardown leaves the new cast's numbers running. */
+    @Test
+    fun oldEndDoesNotStopNewCount() {
+        val old = LiveStats.begin(nowMs = 0)
+        val new = LiveStats.begin(nowMs = 0)
+        LiveStats.end(old)
+        assertTrue(LiveStats.current().running)
+        LiveStats.end(new)
+        assertFalse(LiveStats.current().running)
+    }
 }

@@ -63,9 +63,37 @@ public final class CastAppFfmpegAudio implements AutoCloseable {
         return out;
     }
 
-    private void drain(List<byte[]> out, List<Long> times) throws FfmpegDecoderException {
+    /**
+     * Ends the stream: the decoder works on its own thread, so the last frames' PCM may still be inside it. Queues
+     * the end and returns what was left (with times), waiting at most about two seconds.
+     */
+    public List<byte[]> finish(List<Long> times) throws FfmpegDecoderException {
+        List<byte[]> out = new ArrayList<>();
+        DecoderInputBuffer input = decoder.dequeueInputBuffer();
+        int waited = 0;
+        while (input == null && waited < 2000) {
+            drain(out, times);
+            try { Thread.sleep(1); } catch (InterruptedException e) { Thread.currentThread().interrupt(); return out; }
+            waited++;
+            input = decoder.dequeueInputBuffer();
+        }
+        if (input == null) return out;
+        input.setFlags(androidx.media3.common.C.BUFFER_FLAG_END_OF_STREAM);
+        decoder.queueInputBuffer(input);
+        waited = 0;
+        while (!drain(out, times) && waited < 2000) {
+            try { Thread.sleep(1); } catch (InterruptedException e) { Thread.currentThread().interrupt(); return out; }
+            waited++;
+        }
+        return out;
+    }
+
+    /** Takes every ready block; true once the end of the stream came out. */
+    private boolean drain(List<byte[]> out, List<Long> times) throws FfmpegDecoderException {
+        boolean ended = false;
         SimpleDecoderOutputBuffer buffer;
         while ((buffer = decoder.dequeueOutputBuffer()) != null) {
+            if (buffer.isEndOfStream()) ended = true;
             try {
                 ByteBuffer data = buffer.data;
                 if (!buffer.isEndOfStream() && data != null && data.remaining() > 0) {
@@ -78,6 +106,7 @@ public final class CastAppFfmpegAudio implements AutoCloseable {
                 buffer.release();
             }
         }
+        return ended;
     }
 
     @Override

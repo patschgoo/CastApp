@@ -97,6 +97,17 @@ class WebProxyTest {
         assertTrue(get(proxy.pathFor("http://127.0.0.1:${upstream.localPort}/live/seg1.ts")).first.startsWith("HTTP/1.1 200"))
     }
 
+    /** 4.9.10: a guest's path stays a guest's after the queue moved on to the host's item (flag back to false). */
+    @Test
+    fun guestPathsStayCheckedAfterTheFlagFlips() {
+        val proxy = WebProxy(server)
+        proxy.publicOnly = true
+        val guestPath = proxy.pathFor("http://127.0.0.1:${upstream.localPort}/live/seg1.ts")
+        proxy.publicOnly = false
+        assertTrue(get(guestPath).first.startsWith("HTTP/1.1 403"))
+        assertTrue(proxy.pathFor("http://x.example/a.ts", guest = true).contains("/p/" + WebProxy.GUEST))
+    }
+
     @Test
     fun pinnedUrlKeepsPathPortAndQuery() {
         val ip4 = java.net.InetAddress.getByName("203.0.113.7")

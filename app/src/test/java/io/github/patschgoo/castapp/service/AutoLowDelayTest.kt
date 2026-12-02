@@ -59,4 +59,15 @@ class AutoLowDelayTest {
 
     @Test
     fun lowIsSixtyPercent() = assertEquals(2_700_000, AutoLowDelay.lowBps(4_500_000))
+
+    /** 4.9.10: switching away from Auto puts it back to full. */
+    @Test
+    fun resetGoesBackToFull() {
+        val a = AutoLowDelay()
+        a.check(0, null, stalled = true, weakWifi = false)
+        assertTrue(a.low)
+        a.reset()
+        assertFalse(a.low)
+        assertFalse(a.stuck)
+    }
 }

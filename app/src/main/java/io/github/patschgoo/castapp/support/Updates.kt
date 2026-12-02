@@ -52,6 +52,7 @@ object Updates {
     const val LATEST_URL = "https://api.github.com/repos/$OWNER/$REPO/releases/latest"
     const val RELEASES_PAGE = "https://github.com/$OWNER/$REPO/releases"
     private const val DAY_MS = 24L * 60 * 60 * 1000
+    private const val READY_MARK = "ready.txt"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _ui = MutableStateFlow<UpdateUi?>(null)
@@ -175,8 +176,11 @@ object Updates {
         _ui.value = UpdateUi.Downloading(release, 0, release.apkSize)
         scope.launch {
             try {
-                val file = download(app, url, release)
-                _ui.value = null
+                val file = readyFile(app, release) ?: download(app, url, release)
+                // Android 10+ drops an activity start from an app in the background (the TV panel was closed
+                // and the user went elsewhere). Keep the offer up: back in CastApp, Update installs the file
+                // already downloaded, without fetching it again (4.9.10).
+                _ui.value = UpdateUi.Available(release)
                 app.startActivity(installIntent(app, file))
             } catch (e: Exception) {
                 _ui.value = UpdateUi.Failed(Txt.s(R.string.err_update_failed, e.message ?: e.javaClass.simpleName))
@@ -231,9 +235,22 @@ object Updates {
                 }
             }
             if (done == 0L) error(Txt.s(R.string.err_update_empty))
+            // A connection closed early ends like a finished one: never hand a cut-off APK to the installer.
+            if (total > 0 && done != total) error(Txt.s(R.string.err_update_failed, "$done of $total bytes"))
         } finally {
             conn.disconnect()
         }
+        File(file.parentFile, READY_MARK).writeText(release.tag)
+        return file
+    }
+
+    /** The APK of [release] downloaded earlier and complete, or null. */
+    private fun readyFile(context: Context, release: ReleaseInfo): File? {
+        val dir = File(context.cacheDir, "support/updates")
+        val file = File(dir, ReleaseInfo.APK_NAME)
+        val tag = try { File(dir, READY_MARK).readText() } catch (_: Exception) { return null }
+        if (tag != release.tag || !file.isFile || file.length() <= 0) return null
+        if (release.apkSize > 0 && file.length() != release.apkSize) return null
         return file
     }
 

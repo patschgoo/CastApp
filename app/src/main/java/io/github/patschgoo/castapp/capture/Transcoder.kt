@@ -522,6 +522,17 @@ class Transcoder(
                 // FFmpeg: whole frames from the file in, 16-bit PCM out.
                 var frame = ByteBuffer.allocate(64 * 1024)
                 val times = ArrayList<Long>()
+                fun useFfmpegBlocks(blocks: List<ByteArray>) {
+                    blocks.forEachIndexed { i, pcm ->
+                        val ptsUs = times.getOrElse(i) { 0L }
+                        if (pcm.isEmpty() || ptsUs < startUs) return@forEachIndexed
+                        rate = ffmpeg.sampleRate()
+                        channels = ffmpeg.channelCount()
+                        if (firstPtsUs < 0) firstPtsUs = ptsUs
+                        appendStereo(ByteBuffer.wrap(pcm).order(ByteOrder.nativeOrder()), channels, false, rate, pending)
+                        feedEncoder(ensureEncoder(), flush = false)
+                    }
+                }
                 while (running) {
                     val size = try {
                         extractor.readSampleData(frame, 0)
@@ -538,15 +549,12 @@ class Transcoder(
                     times.clear()
                     val blocks = ffmpeg.decode(bytes, extractor.sampleTime, times)
                     extractor.advance()
-                    blocks.forEachIndexed { i, pcm ->
-                        val ptsUs = times.getOrElse(i) { 0L }
-                        if (pcm.isEmpty() || ptsUs < startUs) return@forEachIndexed
-                        rate = ffmpeg.sampleRate()
-                        channels = ffmpeg.channelCount()
-                        if (firstPtsUs < 0) firstPtsUs = ptsUs
-                        appendStereo(ByteBuffer.wrap(pcm).order(ByteOrder.nativeOrder()), channels, false, rate, pending)
-                        feedEncoder(ensureEncoder(), flush = false)
-                    }
+                    useFfmpegBlocks(blocks)
+                }
+                // The decoder runs on its own thread: the last frames' sound is still inside it (4.9.10).
+                if (running) {
+                    times.clear()
+                    useFfmpegBlocks(ffmpeg.finish(times))
                 }
                 decodeDone = true
             }

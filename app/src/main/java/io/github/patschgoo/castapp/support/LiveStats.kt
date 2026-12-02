@@ -64,16 +64,22 @@ object LiveStats {
     @Volatile private var video = ""
     private val history = ArrayDeque<Second>()
 
+    private var run = 0
+
+    /** Starts a new count; returns its number for [end]. */
     @Synchronized
-    fun begin(nowMs: Long = System.currentTimeMillis()) {
+    fun begin(nowMs: Long = System.currentTimeMillis()): Int {
         bytes.set(0); frames.set(0); drops.set(0); dropsTotal.set(0); maxBacklogUs.set(0)
         catchUps.set(0); restarts.set(0); autoLows.set(0); stalls.set(0); autoLow = false
         lagS = null; lagAtMs = 0; startMs = nowMs; running = true
         player = ""; playerRes = 0; playerArg = ""; video = ""
         history.clear()
+        return ++run
     }
 
-    fun end() { running = false }
+    /** Ends count [which]; an older cast's late teardown leaves a newer count running. */
+    @Synchronized
+    fun end(which: Int = run) { if (which == run) running = false }
 
     /** [english] goes into the copied report, [res] (with [arg]) is shown on the screen. */
     fun player(english: String, res: Int, arg: String = "") {
@@ -173,5 +179,15 @@ object LiveStats {
     private val IPV4 = Regex("""\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b""")
 
     /** Home addresses in the diary become x.x.x.42: enough to tell devices apart, nothing more for a chat. */
-    fun maskAddresses(line: String): String = IPV4.replace(line) { "x.x.x.${it.groupValues[4]}" }
+    private val IPV6 = Regex("""(?<![\w:.])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?:%\w+)?(?![\w:])""")
+
+    /**
+     * Home addresses in the diary become x.x.x.42 (IPv6: x:…:42): enough to tell devices apart, nothing more for a
+     * chat. An IPv6 address needs "::" or at least five colons, so clock times (12:30:45) stay as they are.
+     */
+    fun maskAddresses(line: String): String = IPV6.replace(IPV4.replace(line) { "x.x.x.${it.groupValues[4]}" }) { m ->
+        val text = m.value.substringBefore('%')
+        if (!text.contains("::") && text.count { it == ':' } < 5) m.value
+        else "x:…:" + text.substringAfterLast(':').ifEmpty { "0" }
+    }
 }
