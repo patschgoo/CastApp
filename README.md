@@ -110,7 +110,8 @@ Any device you've cast to once is **remembered**. If its IP address changes, Cas
 - An optional own **low-latency TV player** gets it to about 0.3 s (see below).
 - **Lower delay: Off / On / Auto** (on the casting card and in Settings). On sends 720p at 30 fps with less data;
   Auto starts at full quality and lowers the data by itself when the TV stalls, falls more than 3 s behind or
-  the phone is on a weak 2.4 GHz Wi-Fi, and goes back after a minute without problems.
+  the phone is on a weak 2.4 GHz Wi-Fi, and goes back after a minute without problems. Auto only acts on
+  Chromecasts and CastApp TV; other TVs get the quality you picked. A change of the mode takes effect at once.
 - A Chromecast that falls behind plays a little faster until it has caught up, and Google's player is
   reloaded when it sits buffering for more than 6 s.
 - **Connection** (chip on the casting card while mirroring): live numbers of what the phone sends, how far
