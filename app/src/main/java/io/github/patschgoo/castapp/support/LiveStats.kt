@@ -19,6 +19,10 @@ object LiveStats {
         val drops: Int,
         val lagS: Double?,
         val targetKbps: Int,
+        /** The phone's Wi-Fi signal this second (dBm), null when Android didn't give a reading. */
+        val wifiDbm: Int? = null,
+        /** Lower delay Auto had lowered the data this second. */
+        val autoLowered: Boolean = false,
     )
 
     data class Snapshot(
@@ -97,9 +101,9 @@ object LiveStats {
     fun stall() { if (running) stalls.incrementAndGet() }
     fun autoLow(low: Boolean) { if (low && !autoLow) autoLows.incrementAndGet(); autoLow = low }
 
-    /** Closes one second; [targetKbps]: the bitrate the encoder is set to. */
+    /** Closes one second; [targetKbps]: the bitrate the encoder is set to, [wifiDbm]: the phone's Wi-Fi signal. */
     @Synchronized
-    fun tick(targetKbps: Int, nowMs: Long = System.currentTimeMillis()) {
+    fun tick(targetKbps: Int, nowMs: Long = System.currentTimeMillis(), wifiDbm: Int? = null) {
         if (!running) return
         val lag = lagS?.takeIf { nowMs - lagAtMs <= LAG_FRESH_MS }
         history.addLast(
@@ -111,6 +115,8 @@ object LiveStats {
                 drops = drops.getAndSet(0),
                 lagS = lag,
                 targetKbps = targetKbps,
+                wifiDbm = wifiDbm,
+                autoLowered = autoLow,
             ),
         )
         while (history.size > KEEP_SECONDS) history.removeFirst()
@@ -162,11 +168,12 @@ object LiveStats {
                 append(rows.map { it.sentKbps }.average().toInt()).append(" kbit/s, ")
                 append("%.1f".format(Locale.US, rows.map { it.fps }.average())).append(" fps, ")
                 append("worst phone backlog ").append(rows.maxOf { it.backlogMs }).append(" ms\n")
-                append("\nsec  sent kbit/s  target  fps  backlog ms  skips  TV behind\n")
+                append("\nsec  sent kbit/s  target  fps  backlog ms  skips  TV behind  Wi-Fi dBm  Auto lowered\n")
                 for (r in rows) {
-                    append(String.format(Locale.US, "%4d  %11d  %6d  %3d  %10d  %5d  %s\n",
+                    append(String.format(Locale.US, "%4d  %11d  %6d  %3d  %10d  %5d  %9s  %9s  %s\n",
                         r.atS, r.sentKbps, r.targetKbps, r.fps, r.backlogMs, r.drops,
-                        r.lagS?.let { "%.1f s".format(Locale.US, it) } ?: "-"))
+                        r.lagS?.let { "%.1f s".format(Locale.US, it) } ?: "-",
+                        r.wifiDbm?.toString() ?: "-", if (r.autoLowered) "yes" else "no"))
                 }
             }
             if (diary.isNotEmpty()) {

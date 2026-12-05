@@ -257,8 +257,7 @@ class Transcoder(
             drain?.interrupt()
             try { decoder?.stop() } catch (_: Exception) {}
             try { decoder?.release() } catch (_: Exception) {}
-            try { ffAudio?.close() } catch (_: Throwable) {}
-            ffAudio = null
+            // ffAudio belongs to the audio thread: it closes it itself (B9).
             try { encoder?.stop() } catch (_: Exception) {}
             try { encoder?.release() } catch (_: Exception) {}
             scaler?.release()
@@ -521,6 +520,7 @@ class Transcoder(
             if (ffmpeg != null) {
                 // FFmpeg: whole frames from the file in, 16-bit PCM out.
                 var frame = ByteBuffer.allocate(64 * 1024)
+                var reachedEnd = false
                 val times = ArrayList<Long>()
                 fun useFfmpegBlocks(blocks: List<ByteArray>) {
                     blocks.forEachIndexed { i, pcm ->
@@ -541,7 +541,7 @@ class Transcoder(
                         frame = ByteBuffer.allocate(frame.capacity() * 2)
                         continue
                     }
-                    if (size < 0) break
+                    if (size < 0) { reachedEnd = true; break }
                     val bytes = ByteArray(size)
                     frame.position(0)
                     frame.limit(size)
@@ -552,7 +552,8 @@ class Transcoder(
                     useFfmpegBlocks(blocks)
                 }
                 // The decoder runs on its own thread: the last frames' sound is still inside it (4.9.10).
-                if (running) {
+                // Also when the picture thread ended first and cleared `running`: the file's end was reached.
+                if (reachedEnd) {
                     times.clear()
                     useFfmpegBlocks(ffmpeg.finish(times))
                 }
@@ -605,6 +606,8 @@ class Transcoder(
             try { decoder?.release() } catch (_: Exception) {}
             try { encoder?.stop() } catch (_: Exception) {}
             try { encoder?.release() } catch (_: Exception) {}
+            try { ffAudio?.close() } catch (_: Throwable) {}
+            ffAudio = null
             extractor?.release()
         }
     }

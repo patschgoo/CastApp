@@ -78,7 +78,9 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.9.10)
+## State (version 4.9.11)
+
+4.9.11 (2026-12-05): fixes from the review of 5 Dec (thread "Review everything and plan next steps", https://claude.ai/artifact/TzpYjbDdiQ8fQa98XGmbAt). `checkAutoLow` reads `settingsFlow.value.lowDelayMode` live (so the 4.9.10 reset really runs); `AutoLowDelay.appliesTo`: Auto only for Google Cast and CastApp TV (other TVs unchanged, as the rule above says); `WebProxy.headersFor`: guest paths never get the current item's headers; `Transcoder` closes the FFmpeg audio decoder in the audio thread and drains it whenever the file's end was reached; Connection report rows carry Wi-Fi dBm and Auto lowered. `build.yml`: a release fails without the signing secrets, checks both APKs' certificates with apksigner (not the committed test key, must start 50c0d1fe), and is made as a draft, filled, then published (a rerun fills missing APKs). TESTING.md has rows for 4.6-4.9.
 
 4.9.10 (2026-12-02): fixes from the full review of AniBox, its Android app and CastApp (thread "Test and fix the whole
 app suite"). `WebProxy.pathFor(url, guest)` marks a guest's path (`g.` before the Base64; decided per request, so a

@@ -72,4 +72,24 @@ class LiveStatsTest {
         LiveStats.end(new)
         assertFalse(LiveStats.current().running)
     }
+
+    /** D9: the report has the Wi-Fi signal and the Auto-lowered flag of every second. */
+    @Test
+    fun reportRowsCarryWifiAndAutoLowered() {
+        LiveStats.begin(nowMs = 0)
+        LiveStats.tick(4500, nowMs = 1_000, wifiDbm = -48)
+        LiveStats.autoLow(true)
+        LiveStats.tick(2700, nowMs = 2_000, wifiDbm = null)
+        val rows = LiveStats.history()
+        assertEquals(-48, rows[0].wifiDbm)
+        assertFalse(rows[0].autoLowered)
+        assertNull(rows[1].wifiDbm)
+        assertTrue(rows[1].autoLowered)
+        val text = LiveStats.report(emptyList(), emptyList(), nowMs = 2_000)
+        assertTrue(text, text.contains("Wi-Fi dBm  Auto lowered"))
+        val lines = text.lines().filter { it.trimStart().startsWith("1 ") || it.trimStart().startsWith("2 ") }
+        assertTrue(text, lines[0].contains("-48") && lines[0].trimEnd().endsWith("no"))
+        assertTrue(text, lines[1].trimEnd().endsWith("yes"))
+        LiveStats.end()
+    }
 }

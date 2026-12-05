@@ -116,4 +116,12 @@ class WebProxyTest {
         val ip6 = java.net.InetAddress.getByName("2001:db8::7")
         assertTrue(WebProxy.pinnedUrl(java.net.URI("http://videos.example/v.mp4"), ip6).startsWith("http://[2001:db8:"))
     }
+
+    /** B8: the host's item headers (cookies, referer, tokens) never go to a guest's link. */
+    @Test
+    fun guestPathsGetNoItemHeaders() {
+        val item = mapOf("Cookie" to "session=1", "Referer" to "https://site.example/page")
+        assertEquals(emptyMap<String, String>(), WebProxy.headersFor(true, item))
+        assertEquals(item, WebProxy.headersFor(false, item))
+    }
 }

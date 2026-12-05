@@ -131,10 +131,16 @@ jobs:
           CASTAPP_KEY_ALIAS: ${{ secrets.CASTAPP_KEY_ALIAS }}
           CASTAPP_KEY_PASSWORD: ${{ secrets.CASTAPP_KEY_PASSWORD }}
         run: |
+          is_release=false
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ "${{ inputs.release }}" = "true" ]; then is_release=true; fi
+          case "${GITHUB_REF}" in refs/tags/v*) is_release=true ;; esac
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/castapp-release.jks"
             export CASTAPP_KEYSTORE_FILE="$RUNNER_TEMP/castapp-release.jks"
             echo "Signing with the key from the repository secrets."
+          elif [ "$is_release" = "true" ]; then
+            echo "::error::A release must be signed with the repository's own key (secret CASTAPP_KEYSTORE_BASE64 is empty); refusing to publish with the committed test key."
+            exit 1
           else
             echo "No signing secrets set: signing with the committed key."
           fi
@@ -153,6 +159,29 @@ jobs:
           cp "CastApp-wear-${version}.apk" CastApp-wear.apk
           echo "APK_VERSION=${version}" >> "$GITHUB_ENV"
 
+      # Releases only: the APKs must carry the user's certificate (SHA-256 starts 50c0d1fe) and never the
+      # committed test key (b292cebc...), whose digest is computed here from app/castapp.keystore.
+      - name: Check the signing certificate
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release)
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+          test_key=$(keytool -list -v -keystore app/castapp.keystore -storepass castapp 2>/dev/null \
+            | sed -n 's/.*SHA256: //p' | head -n1 | tr -d ':' | tr 'A-F' 'a-f')
+          if [ -z "$test_key" ]; then echo "::error::Could not read the test key's certificate digest."; exit 1; fi
+          for apk in CastApp-${APK_VERSION}.apk CastApp-wear-${APK_VERSION}.apk; do
+            "$apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs.txt"
+            digest=$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | head -n1 | tr -d ':' | tr 'A-F' 'a-f')
+            if [ -z "$digest" ]; then echo "::error::$apk has no readable signing certificate."; exit 1; fi
+            if [ "$digest" = "$test_key" ]; then
+              echo "::error::$apk is signed with the committed test key; refusing to publish."
+              exit 1
+            fi
+            case "$digest" in
+              50c0d1fe*) ;;
+              *) echo "::error::$apk certificate ${digest} is not the expected 50c0d1fe... key."; exit 1 ;;
+            esac
+          done
+
       - uses: actions/upload-artifact@v7
         with:
           name: CastApp-${{ env.APK_VERSION }}
@@ -163,33 +192,35 @@ jobs:
           name: CastApp-wear-${{ env.APK_VERSION }}
           path: CastApp-wear-${{ env.APK_VERSION }}.apk
 
+      # The release is made as a draft, gets all four APKs, and is published last, so nobody sees a release
+      # with missing files. A rerun fills in assets that are missing (existing ones are kept) and publishes.
       - name: Attach APK to release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v3
-        with:
-          files: |
-            CastApp-${{ env.APK_VERSION }}.apk
-            CastApp-wear-${{ env.APK_VERSION }}.apk
-            CastApp.apk
-            CastApp-wear.apk
-          generate_release_notes: true
-          draft: false
-          prerelease: false
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --draft --verify-tag --title "$TAG" --generate-notes
+          fi
+          have=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          for f in "CastApp-${APK_VERSION}.apk" "CastApp-wear-${APK_VERSION}.apk" CastApp.apk CastApp-wear.apk; do
+            if echo "$have" | grep -qxF "$f"; then echo "$f is already attached."; else gh release upload "$TAG" "$f"; fi
+          done
+          gh release edit "$TAG" --draft=false
 
       # A manual run with "release": creates the tag v<versionName> on this commit and the release.
       - name: Publish release
         if: github.event_name == 'workflow_dispatch' && inputs.release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          target_commitish: ${{ github.sha }}
-          name: CastApp ${{ env.RELEASE_TAG }}
-          body_path: ${{ env.RELEASE_NOTES }}
-          files: |
-            CastApp-${{ env.APK_VERSION }}.apk
-            CastApp-wear-${{ env.APK_VERSION }}.apk
-            CastApp.apk
-            CastApp-wear.apk
-          generate_release_notes: true
-          draft: false
-          prerelease: false
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --draft --target "$GITHUB_SHA" --title "CastApp $RELEASE_TAG" \
+              --notes-file "$RELEASE_NOTES" --generate-notes
+          fi
+          have=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')
+          for f in "CastApp-${APK_VERSION}.apk" "CastApp-wear-${APK_VERSION}.apk" CastApp.apk CastApp-wear.apk; do
+            if echo "$have" | grep -qxF "$f"; then echo "$f is already attached."; else gh release upload "$RELEASE_TAG" "$f"; fi
+          done
+          gh release edit "$RELEASE_TAG" --draft=false

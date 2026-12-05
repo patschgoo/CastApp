@@ -70,4 +70,14 @@ class AutoLowDelayTest {
         assertFalse(a.low)
         assertFalse(a.stuck)
     }
+
+    /** B7: a weak 2.4 GHz signal alone must not lower DLNA, AirPlay or Roku casts. */
+    @Test
+    fun autoOnlyForCastAndCastAppTv() {
+        val kinds = io.github.patschgoo.castapp.discovery.DeviceKind.entries
+        assertTrue(AutoLowDelay.appliesTo(io.github.patschgoo.castapp.discovery.DeviceKind.CAST, false))
+        assertTrue(AutoLowDelay.appliesTo(io.github.patschgoo.castapp.discovery.DeviceKind.DLNA, true))
+        assertFalse(AutoLowDelay.appliesTo(io.github.patschgoo.castapp.discovery.DeviceKind.DLNA, false))
+        assertTrue(kinds.filter { it != io.github.patschgoo.castapp.discovery.DeviceKind.CAST }.none { AutoLowDelay.appliesTo(it, false) })
+    }
 }

@@ -217,7 +217,8 @@ class CastSession(
                 var ticks = 0
                 while (!ended.get()) {
                     delay(1000)
-                    LiveStats.tick(statsKbps)
+                    val dbm = WifiNow.read(context)?.rssi?.takeIf { it > WifiNow.UNKNOWN_RSSI }
+                    LiveStats.tick(statsKbps, wifiDbm = dbm)
                     if (++ticks % 3 == 0) checkAutoLow()
                 }
             }
@@ -342,7 +343,10 @@ class CastSession(
     /** Lower delay Auto: checked every 3 s while mirroring (see [AutoLowDelay]). */
     private fun checkAutoLow() {
         if (audioOnly || fullBps <= 0 || ended.get()) return
-        if (settings.lowDelayMode != LowDelayMode.AUTO) {
+        // Read live: the session's `settings` is a snapshot from the start (B6). Auto only for Google Cast
+        // and CastApp TV (B7): a weak 2.4 GHz signal alone must not lower DLNA, AirPlay or Roku casts.
+        val autoApplies = AutoLowDelay.appliesTo(device.kind, device.isCastAppTv)
+        if (settingsFlow.value.lowDelayMode != LowDelayMode.AUTO || !autoApplies) {
             // Switched from Auto to On/Off while Auto had lowered the data: back to what the mode says.
             if (autoLow.low) {
                 autoLow.reset()

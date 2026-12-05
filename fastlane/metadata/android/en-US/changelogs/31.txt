@@ -1,0 +1,6 @@
+CastApp 4.9.11
+• Lower delay: switching Auto, On or Off during a cast now takes effect at once. Auto only lowers the picture for Chromecasts and CastApp TV; other TVs stay as they were.
+• Connection report: each second shows the Wi-Fi strength and whether Auto lowered the picture.
+• Party: a guest's video never gets the log-in details of the host's IPTV item.
+• Dolby conversion: the decoder is always closed and the last sound plays.
+• Releases are checked for the right signing key before they go out.

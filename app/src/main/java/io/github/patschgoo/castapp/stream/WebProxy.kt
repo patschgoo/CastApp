@@ -73,7 +73,8 @@ class WebProxy(private val server: MediaServer, @Volatile var headers: Map<Strin
                 readTimeout = 30_000
                 instanceFollowRedirects = !guest
                 requestMethod = if (request.isHead) "HEAD" else "GET"
-                for ((k, v) in headers) setRequestProperty(k, v)
+                // The host's item headers (cookies, referer, tokens) never go to a guest's link (B8).
+                for ((k, v) in headersFor(guest, headers)) setRequestProperty(k, v)
                 request.headers["range"]?.let { setRequestProperty("Range", it) }
             }
             val code = conn.responseCode
@@ -150,6 +151,10 @@ class WebProxy(private val server: MediaServer, @Volatile var headers: Map<Strin
 
         /** Marks a guest's path; '.' never appears in URL-safe Base64. */
         const val GUEST = "g."
+
+        /** The headers sent upstream: the current item's for the host's paths, none for a guest's. */
+        fun headersFor(guest: Boolean, itemHeaders: Map<String, String>): Map<String, String> =
+            if (guest) emptyMap() else itemHeaders
 
         /** [uri] (plain http) with its host replaced by [ip], the address that was checked. */
         fun pinnedUrl(uri: URI, ip: java.net.InetAddress): String {

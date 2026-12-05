@@ -1,0 +1,6 @@
+CastApp 4.9.11
+• Geringere Verzögerung: Auto, An oder Aus wirkt während des Castens sofort. Auto senkt das Bild nur für Chromecasts und CastApp TV; andere Fernseher bleiben wie sie waren.
+• Verbindungsbericht: jede Sekunde zeigt die WLAN-Stärke und ob Auto das Bild gesenkt hat.
+• Party: das Video eines Gasts bekommt nie die Anmeldedaten des IPTV-Eintrags des Gastgebers.
+• Dolby-Umwandlung: der Decoder wird immer geschlossen und der letzte Ton spielt.
+• Releases werden vor der Veröffentlichung auf den richtigen Signaturschlüssel geprüft.

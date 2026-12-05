@@ -259,6 +259,24 @@ For a Shield that holds the drives (Plex Media Server and/or **Transfer files ov
 | Plain TVs stay plain | Cast to a Chromecast/DLNA TV without CastApp on any other phone | Everything works exactly as before | Debug log |
 | Widget and tiles | Add the home-screen widget; use the **Cast screen** tile | Quick cast and stop work; long-press opens the app | Debug log |
 
+## Added in 4.6 to 4.9 (not tried on devices yet)
+
+| Feature | Steps | Expected result | If it fails |
+|---|---|---|---|
+| Lower delay Off / On / Auto | **Settings → Picture → Lower delay**: mirror to a Chromecast with each of the three | On: 720p, 30 fps, about 60 % of the bitrate. Off: your own settings. Auto: starts at full quality; on a weak 2.4 GHz signal or a stall it lowers the data and goes back after about a minute. Auto does nothing on DLNA, AirPlay and Roku TVs | Connection report (Copy) + TV model + Wi-Fi band |
+| Connection panel + Copy | While mirroring, tap **Connection**, wait a minute, tap **Copy**, paste into a chat | Lag, sent kbit/s, fps, backlog and skips per second; each row has the Wi-Fi signal (dBm) and whether Auto had lowered the data; addresses end in x.x.x.N | The pasted text + Android version |
+| Party queue + My turn | Start a video, **Party → Start party**, scan the QR code with a second phone, add a link and send a video file; then tap **My turn** on that phone | Both appear in the play list with the guest's name; with the remote allowed the guest controls play/pause; **My turn** hands the TV over (or asks you); the sent video is gone from the phone after the cast ends; a link to a home address is refused | Debug log from both phones |
+| Skip intro | Play an MKV with an Opening chapter, or a Plex/Jellyfin episode with intro markers | A **Skip intro** button shows during the opening and jumps to its end | Debug log + the file's chapter names |
+| Next plays by itself | Switch on **Next video plays by itself**, queue three videos you picked yourself, let the first end | The second starts without a tap; with the switch off CastApp waits; folders never add videos by themselves | Debug log |
+| Even loudness | **Settings → Sound → Even loudness** on, play a video with quiet and loud scenes on CastApp TV and on a Chromecast | CastApp TV levels the sound itself; the Chromecast gets a converted video with even sound; no clicks or pumping | Debug log + TV model |
+| Second subtitle language | Pick a **Second subtitle language**, play a video with two subtitle tracks | Second language at the top, normal subtitles at the bottom; the switch in the picker goes back to one | Screenshot of the TV + the file's tracks |
+| Seek previews | Drag the progress bar on the casting card | A small picture of that spot shows while dragging | Debug log + the video type |
+| Slideshow with music | Cast photos, tap **Add music**, pick songs | CastApp TV plays the songs itself; other TVs play them on the phone; **No music** stops them | Debug log + TV model |
+| Heat guard | Convert a long video (or mirror in 4K) on a warm phone | When the phone gets hot the quality goes one step down instead of stuttering | Debug log + phone model |
+| Dolby sound to AAC | Cast a web-link MKV with AC-3 or E-AC-3 sound to a Chromecast | Picture and sound play (the sound is converted to AAC); on a phone with no Dolby decoder FFmpeg does it; if neither can, the "no sound" note shows | Debug log + the file's audio format |
+| Burned-in subtitles | Cast an MKV with ASS/SSA or picture subtitles (PGS, VobSub) to a Chromecast and pick that track | The subtitle is part of the picture, in time with the speech; if burning isn't possible a readable track or none is used, with a note | Debug log + screenshot |
+| Match frame rate (CastApp TV) | On the Shield turn on the frame-rate matching, play 23.976 fps and 25 fps videos | The TV switches refresh rate for the video and back when it closes; off by default | Photo of the TV + TV model |
+
 ## Automation and Wear OS
 
 | Feature | Steps | Expected result | If it fails |

@@ -57,6 +57,10 @@ class AutoLowDelay(
     }
 
     companion object {
+        /** Auto only works for Google Cast and CastApp TV; DLNA, AirPlay and Roku casts are left alone (B7). */
+        fun appliesTo(kind: io.github.patschgoo.castapp.discovery.DeviceKind, isCastAppTv: Boolean): Boolean =
+            kind == io.github.patschgoo.castapp.discovery.DeviceKind.CAST || isCastAppTv
+
         /** The bitrate while low: the same share as Lower delay On. */
         fun lowBps(fullBps: Int): Int = fullBps * 3 / 5
     }
