@@ -78,7 +78,20 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.9.12)
+## State (version 4.10.0)
+
+4.10.0 (2026-12-07): the user's Play on TV report (thread "Fix casting control from the phone": AniBox for Android cast Digimon
+Adventure, German dub `.ts` files, to a Chromecast: no sound, no control from the phone, the video came back after unplugging).
+`PlaybackChecks.castRemuxFirst`/`castCantTakeContainer`: on a Chromecast MPEG-TS, AVI, MPEG-PS, FLV, WMV (by mime or ending) are
+converted first in AUTO (picture copied where it can be), the file as it is stays the fallback; `Transcoder(freshSound)` then
+encodes the sound fresh (TV recordings' AAC changes its channel layout). Reconnect after a drop: `CastRenderer.rejoinSession`
++ `CastRejoin.stillRunning`: the receiver is only joined again when GET_STATUS still lists the old session; otherwise
+`TvSessionGoneException` ends the cast (failed `connection_lost`, `err_tv_closed_video`) instead of relaunching Google's player
+on a TV that was unplugged. Owner controls: `AutomationParser.parseOwnerControl` + `AppReports.owner()` (ReportBinding's bound
+target): STOP, PLAY_PAUSE, PLAY, PAUSE, NEXT, PREVIOUS, SEEK, VOLUME_*, MUTE from the queue's own app with its request_id
+(>= 16 characters; Android 14+ shared identity must be report_to), no switch or secret; new action `SEEK` (`position_ms` /
+`by_ms`, `CastService.ACTION_SEEK_BY`). AUTOMATION.md "Controlling your own play list". AniBox for Android 0.73.0 uses it.
+Not tried on a device.
 
 4.9.12 (2026-12-07): screen review item 11 (thread "Show every screen on every device", page https://claude.ai/artifact/NhERj25boq3Rq9bJwYPgMA): `TvRow` with both a `hint` and a `value` stacks the value under the hint as a small outlined pill (`stacked`), so the "Start playing while another app is open" row on CastApp TV's home no longer squeezes its label into a narrow column. Seen only in the CI screenshot `tv_home/tv_dark_en`.
 
