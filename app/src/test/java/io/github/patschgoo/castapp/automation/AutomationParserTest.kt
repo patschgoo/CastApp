@@ -267,7 +267,7 @@ class AutomationParserTest {
         // Needs-extras actions get valid ones; all must produce a command, none the "Unknown action" error.
         val extras = mapOf(
             Api.EXTRA_URL to "https://example.com/a.mp4", Api.EXTRA_URI to "content://x/1", Api.EXTRA_LEVEL to 10, Api.EXTRA_QUALITY to "720p",
-            Api.EXTRA_QUEUE to """["https://example.com/a.mp4"]""",
+            Api.EXTRA_QUEUE to """["https://example.com/a.mp4"]""", Api.EXTRA_BY_MS to 10_000L,
         )
         for (action in Api.ALL_ACTIONS) accepted(action, extras)
     }
