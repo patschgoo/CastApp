@@ -1,0 +1,4 @@
+CastApp 4.10.0
+• Chromecast: TV recordings (.ts) and AVI/MPG/FLV/WMV files are converted first, so they play with sound (a .ts played as it was stayed silent).
+• A Chromecast that comes back after being unplugged or switched off no longer starts the video again by itself; the cast ends.
+• Apps that started a play list (AniBox) can pause, seek, skip and stop it from their own screen. New SEEK action.

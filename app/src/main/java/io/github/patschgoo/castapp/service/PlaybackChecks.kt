@@ -43,13 +43,15 @@ internal object PlaybackChecks {
             item.isWeb -> when (convert) {
                 ConvertMode.ALWAYS -> listOf(Delivery.CONVERT)
                 ConvertMode.OFF -> direct + Delivery.PROXY
-                ConvertMode.AUTO -> direct + Delivery.PROXY + Delivery.CONVERT
+                ConvertMode.AUTO -> if (castRemuxFirst(item, target)) listOf(Delivery.CONVERT) + direct + Delivery.PROXY
+                    else direct + Delivery.PROXY + Delivery.CONVERT
             }
             item.type == MediaType.AUDIO -> listOf(Delivery.SERVE)
             else -> when (convert) {
                 ConvertMode.ALWAYS -> listOf(Delivery.CONVERT)
                 ConvertMode.OFF -> listOf(Delivery.SERVE)
-                ConvertMode.AUTO -> listOf(Delivery.SERVE, Delivery.CONVERT)
+                ConvertMode.AUTO -> if (castRemuxFirst(item, target)) listOf(Delivery.CONVERT, Delivery.SERVE)
+                    else listOf(Delivery.SERVE, Delivery.CONVERT)
             }
         } + last
         // A quality or sound track picked by hand: convert to it (the original is the fallback).
@@ -59,6 +61,37 @@ internal object PlaybackChecks {
             base
         }
     }
+
+    /**
+     * 4.10.0: a video in a container Google's player on a Chromecast doesn't take as a plain file: MPEG-TS
+     * (TV recordings, `.ts`), AVI, MPEG program streams, FLV, WMV. A `.ts` file played as it is showed the
+     * picture without any sound on the user's Chromecast (AniBox "Play on TV", German dub). These are
+     * converted first (picture copied where it can be, the sound made into plain AAC, [freshSound]);
+     * the file as it is stays the fallback. Only for Chromecasts: CastApp TV and DLNA TVs play them.
+     */
+    fun castRemuxFirst(item: MediaItem, target: CastDevice): Boolean =
+        target.kind == DeviceKind.CAST && item.type == MediaType.VIDEO && !item.isHls && !item.live && castCantTakeContainer(item.mimeType, item.title, item.uri)
+
+    /** The container test of [castRemuxFirst], by type or by the file name's ending. */
+    fun castCantTakeContainer(mime: String, title: String, uri: String): Boolean {
+        val m = mime.lowercase().substringBefore(';').trim()
+        if (m in REMUX_MIMES) return true
+        val ends = listOf(title, uri.substringBefore('?')).map { it.substringAfterLast('/').substringAfterLast('.', "").lowercase() }
+        return ends.any { it in REMUX_ENDINGS }
+    }
+
+    /**
+     * The sound of a conversion is made fresh (decoded and encoded as AAC) instead of copied: for the
+     * containers of [castCantTakeContainer]. AAC from TV recordings changes its channel layout mid-way
+     * (stereo, then 5.1 or two mono tracks), which a copied track can't follow.
+     */
+    fun freshSound(mime: String, title: String, uri: String): Boolean = castCantTakeContainer(mime, title, uri)
+
+    private val REMUX_MIMES = setOf(
+        "video/mp2t", "video/mpeg", "video/x-msvideo", "video/avi", "video/msvideo", "video/x-flv", "video/x-ms-wmv",
+        "video/x-ms-asf", "video/mp2p", "video/vnd.dlna.mpeg-tts",
+    )
+    private val REMUX_ENDINGS = setOf("ts", "m2ts", "mts", "avi", "mpg", "mpeg", "vob", "flv", "wmv", "asf")
 
     /**
      * What an added screen tries: the way the first screen got the item ([used]), then the screen's own

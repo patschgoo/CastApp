@@ -1,0 +1,4 @@
+CastApp 4.10.0
+• Chromecast: TV-Aufnahmen (.ts) und AVI/MPG/FLV/WMV-Dateien werden zuerst umgewandelt, damit sie mit Ton laufen (eine .ts so wie sie ist blieb stumm).
+• Ein Chromecast, der nach dem Ausstecken oder Ausschalten wiederkommt, startet das Video nicht mehr von selbst neu; das Streamen endet.
+• Apps, die eine Wiedergabeliste gestartet haben (AniBox), können sie aus ihrem eigenen Bildschirm pausieren, spulen, überspringen und stoppen. Neue Aktion SEEK.

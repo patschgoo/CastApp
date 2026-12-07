@@ -55,6 +55,8 @@ class Transcoder(
     private val burner: io.github.patschgoo.castapp.subtitles.SubtitleBurner? = null,
     /** Even loudness ([Leveler]): the sound is always converted then, never copied. */
     private val evenLoudness: Boolean = false,
+    /** 4.10.0: the sound is always decoded and encoded fresh, never copied (TV recordings, [io.github.patschgoo.castapp.service.PlaybackChecks.freshSound]). */
+    private val freshSound: Boolean = false,
 ) {
     @Volatile private var running = false
     private val threads = ArrayList<Thread>()
@@ -110,7 +112,7 @@ class Transcoder(
         copying = route == Remux.VideoRoute.Copy
         Log.i(TAG, "Picture: " + if (copying) "copied as it is" else "converted (${(route as Remux.VideoRoute.Convert).why})")
         // The sound is copied too where it's AAC the TV plays, but only next to a copied picture.
-        val copyAudio = copying && !evenLoudness && audioFormat != null && Remux.canCopyAudio(
+        val copyAudio = copying && !evenLoudness && !freshSound && audioFormat != null && Remux.canCopyAudio(
             audioFormat.getString(MediaFormat.KEY_MIME), audioFormat.bytes("csd-0"),
             audioFormat.intOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: 0, audioFormat.intOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: 0,
         )

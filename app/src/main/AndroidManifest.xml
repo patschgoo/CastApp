@@ -353,6 +353,7 @@
                 <action android:name="io.github.patschgoo.castapp.automation.VOLUME_DOWN" />
                 <action android:name="io.github.patschgoo.castapp.automation.MUTE" />
                 <action android:name="io.github.patschgoo.castapp.automation.QUALITY" />
+                <action android:name="io.github.patschgoo.castapp.automation.SEEK" />
                 <action android:name="io.github.patschgoo.castapp.automation.RECEIVE" />
                 <action android:name="io.github.patschgoo.castapp.automation.OPEN_REMOTE" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -375,6 +376,7 @@
                 <action android:name="io.github.patschgoo.castapp.automation.VOLUME_DOWN" />
                 <action android:name="io.github.patschgoo.castapp.automation.MUTE" />
                 <action android:name="io.github.patschgoo.castapp.automation.QUALITY" />
+                <action android:name="io.github.patschgoo.castapp.automation.SEEK" />
                 <action android:name="io.github.patschgoo.castapp.automation.RECEIVE" />
                 <action android:name="io.github.patschgoo.castapp.automation.OPEN_REMOTE" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -399,6 +401,7 @@
                 <action android:name="io.github.patschgoo.castapp.automation.VOLUME_DOWN" />
                 <action android:name="io.github.patschgoo.castapp.automation.MUTE" />
                 <action android:name="io.github.patschgoo.castapp.automation.QUALITY" />
+                <action android:name="io.github.patschgoo.castapp.automation.SEEK" />
                 <action android:name="io.github.patschgoo.castapp.automation.RECEIVE" />
                 <action android:name="io.github.patschgoo.castapp.automation.OPEN_REMOTE" />
                 <action android:name="io.github.patschgoo.castapp.automation.CAST_QUEUE" />

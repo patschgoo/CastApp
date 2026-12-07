@@ -21,6 +21,16 @@ class CastRenderer(override val device: CastDevice) : MediaRenderer {
 
     override val localAddress: InetAddress? get() = client?.localAddress
 
+    /** The receiver session of this connection (to rejoin it after a drop), null before [connect]. */
+    val sessionId: String? get() = app?.sessionId
+
+    /**
+     * 4.10.0: set before [connect] when connecting again after a drop: only rejoin when the TV still runs
+     * this receiver session. A TV that was unplugged or switched off (or closed the video) has none, and
+     * starting Google's player on it again would bring back a video the user had ended there.
+     */
+    @Volatile var rejoinSession: String? = null
+
     override suspend fun connect() {
         val c = CastClient(device.host, device.port)
         c.listener = object : CastClient.Listener {
@@ -50,6 +60,13 @@ class CastRenderer(override val device: CastDevice) : MediaRenderer {
         } catch (e: Exception) {
             c.close()
             throw CastException(Txt.s(R.string.err_cant_reach, device.name, device.host))
+        }
+        rejoinSession?.let { wanted ->
+            val running = try { c.getReceiverStatus() } catch (_: Exception) { null }
+            if (running != null && !CastRejoin.stillRunning(running, wanted)) {
+                c.close()
+                throw TvSessionGoneException()
+            }
         }
         client = c
         app = c.launch(CastClient.DEFAULT_MEDIA_RECEIVER)
@@ -162,5 +179,20 @@ class CastRenderer(override val device: CastDevice) : MediaRenderer {
             val position = if (status.has("currentTime")) status.optDouble("currentTime", 0.0) else null
             return RendererStatus(state, position?.let { (it * 1000).toLong() }, duration?.let { (it * 1000).toLong() })
         }
+    }
+}
+
+/** 4.10.0: the TV came back, but without the receiver session that played (restarted, switched off, video closed there). */
+class TvSessionGoneException : Exception("The TV no longer runs the video")
+
+/** Pure part of [CastRenderer.rejoinSession], tested on the JVM. */
+object CastRejoin {
+    /** Whether the receiver [status] (GET_STATUS's "status") still lists the app session [sessionId]. */
+    fun stillRunning(status: JSONObject, sessionId: String): Boolean {
+        val apps = status.optJSONArray("applications") ?: return false
+        for (i in 0 until apps.length()) {
+            if (apps.optJSONObject(i)?.optString("sessionId") == sessionId) return true
+        }
+        return false
     }
 }

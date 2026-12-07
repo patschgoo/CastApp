@@ -84,6 +84,7 @@ class CastService : Service() {
             ACTION_REWIND -> (session as? MediaCastSession)?.seekBy(-MediaCastSession.REWIND_MS)
             ACTION_FORWARD -> (session as? MediaCastSession)?.seekBy(MediaCastSession.FORWARD_MS)
             ACTION_SEEK -> (session as? MediaCastSession)?.seekTo(intent.getLongExtra(EXTRA_POSITION, 0))
+            ACTION_SEEK_BY -> (session as? MediaCastSession)?.seekBy(intent.getLongExtra(EXTRA_POSITION, 0))
             ACTION_NEXT -> (session as? MediaCastSession)?.next()
             ACTION_PREVIOUS -> (session as? MediaCastSession)?.previous()
             ACTION_SUBTITLES -> (session as? MediaCastSession)?.toggleSubtitles()
@@ -457,6 +458,7 @@ class CastService : Service() {
         const val ACTION_REWIND = "io.github.patschgoo.castapp.action.REWIND"
         const val ACTION_FORWARD = "io.github.patschgoo.castapp.action.FORWARD"
         const val ACTION_SEEK = "io.github.patschgoo.castapp.action.SEEK"
+        const val ACTION_SEEK_BY = "io.github.patschgoo.castapp.action.SEEK_BY"
         const val ACTION_DARK_SCREEN = "io.github.patschgoo.castapp.action.DARK_SCREEN"
         const val ACTION_NEXT = "io.github.patschgoo.castapp.action.NEXT"
         const val ACTION_PREVIOUS = "io.github.patschgoo.castapp.action.PREVIOUS"
@@ -476,7 +478,7 @@ class CastService : Service() {
         const val EXTRA_QUALITY = "quality"
         const val EXTRA_LEVEL = "level"
         private const val EXTRA_INDEX = "index"
-        private const val EXTRA_POSITION = "position"
+        const val EXTRA_POSITION = "position"
         private const val EXTRA_ON = "on"
         private const val CHANNEL_ID = "casting"
         private const val NOTIFICATION_ID = 1

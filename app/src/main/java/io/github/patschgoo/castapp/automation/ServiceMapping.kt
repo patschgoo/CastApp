@@ -46,6 +46,13 @@ object ServiceMapping {
             }
             AutomationCommand.Mute -> needsCast(active) { call(CastService.ACTION_TOGGLE_MUTE) }
 
+            is AutomationCommand.Seek -> needsFile(active) {
+                when {
+                    command.positionMs != null -> call(CastService.ACTION_SEEK, mapOf(CastService.EXTRA_POSITION to command.positionMs))
+                    else -> call(CastService.ACTION_SEEK_BY, mapOf(CastService.EXTRA_POSITION to (command.byMs ?: 0L)))
+                }
+            }
+
             is AutomationCommand.Quality -> needsCast(active) {
                 if (it.qualityOptions.isEmpty()) {
                     answer(AutomationResult.unsupported("This cast has no quality setting"))

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_tv_closed_video">%1$s ist wieder da, spielt das Video aber nicht mehr, daher endet das Streamen</string>
+</resources>

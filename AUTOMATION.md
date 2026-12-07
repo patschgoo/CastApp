@@ -64,6 +64,7 @@ All extras are optional unless marked **required**. Numbers may be sent as numbe
 | `VOLUME_SET` | **`level`** 0 to 100 | Set the TV volume. |
 | `VOLUME_UP`, `VOLUME_DOWN` | `amount` 1 to 100 | Change the volume by `amount` percentage points; one remote step (5) if left out. |
 | `MUTE` | | Mute or unmute the TV. |
+| `SEEK` | **`position_ms`** or **`by_ms`** | Jump to `position_ms` (from the start of the playing item) or by `by_ms` from where it plays (negative = back). Videos and music. |
 | `QUALITY` | **`quality`** | Picture quality, one the running cast offers: `480p`, `720p`, `1080p` for mirroring and converted files, `Original`, or the levels of an HLS stream (`Auto`, ...). |
 | `RECEIVE` | `enabled` | Turn "Receive on this phone" on or off; switches if `enabled` is left out. |
 | `OPEN_REMOTE` | `device` | Open the TV remote (activity only). |
@@ -188,6 +189,23 @@ then sees a short note).
 To cast without asking, send the same Intent to `AutomationActivity` (by class name) or to
 `AutomationReceiver`: then the switch and the secret apply as for every other action, and Android
 12+ may answer `needs_activity` from the background.
+
+## Controlling your own play list
+
+The app that started the playing list with `CAST_QUEUE` and `report_to` may control it with
+`STOP`, `PLAY_PAUSE`, `PLAY`, `PAUSE`, `NEXT`, `PREVIOUS`, `SEEK`, `VOLUME_SET`, `VOLUME_UP`, `VOLUME_DOWN`
+and `MUTE`, sent as broadcasts to `AutomationReceiver`, **without** the automation switch and without
+the secret. The key is the `request_id` of that `CAST_QUEUE` (make it unguessable, at least 16
+characters): send it as `request_id` with every control. On Android 14 and newer, a sender that shares
+its identity must be the `report_to` app. Anything else (another key, no list playing, another action)
+goes through the usual rules above. AniBox for Android uses this for its "Playing on TV" controls.
+
+```kotlin
+sendBroadcast(Intent("io.github.patschgoo.castapp.automation.SEEK")
+    .setClassName("io.github.patschgoo.castapp", "io.github.patschgoo.castapp.automation.AutomationReceiver")
+    .putExtra("request_id", requestIdOfTheQueue)
+    .putExtra("by_ms", -10_000L))
+```
 
 ## Hearing how it plays
 

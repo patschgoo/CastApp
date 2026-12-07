@@ -23,6 +23,8 @@ object AutomationApi {
     const val ACTION_QUALITY = PREFIX + "QUALITY"
     const val ACTION_RECEIVE = PREFIX + "RECEIVE"
     const val ACTION_OPEN_REMOTE = PREFIX + "OPEN_REMOTE"
+    /** 4.10.0: jump to [EXTRA_POSITION_MS], or by [EXTRA_BY_MS] (negative = back), in the playing item. */
+    const val ACTION_SEEK = PREFIX + "SEEK"
 
     /**
      * A whole play list in one request ([EXTRA_QUEUE]). Sent to [AutomationActivity] or
@@ -40,7 +42,17 @@ object AutomationApi {
     val ALL_ACTIONS: List<String> = listOf(
         ACTION_MIRROR, ACTION_CAST_URL, ACTION_CAST_FILE, ACTION_STOP, ACTION_PLAY_PAUSE, ACTION_PLAY, ACTION_PAUSE,
         ACTION_NEXT, ACTION_PREVIOUS, ACTION_VOLUME_SET, ACTION_VOLUME_UP, ACTION_VOLUME_DOWN, ACTION_MUTE,
-        ACTION_QUALITY, ACTION_RECEIVE, ACTION_OPEN_REMOTE, ACTION_CAST_QUEUE,
+        ACTION_QUALITY, ACTION_RECEIVE, ACTION_OPEN_REMOTE, ACTION_CAST_QUEUE, ACTION_SEEK,
+    )
+
+    /**
+     * 4.10.0: the controls the app that started the running play list ([EXTRA_REPORT_TO]) may send for it
+     * without the automation switch or the secret: its [EXTRA_REQUEST_ID] is the key (see AUTOMATION.md,
+     * "Controlling your own play list").
+     */
+    val OWNER_ACTIONS: Set<String> = setOf(
+        ACTION_STOP, ACTION_PLAY_PAUSE, ACTION_PLAY, ACTION_PAUSE, ACTION_NEXT, ACTION_PREVIOUS,
+        ACTION_VOLUME_SET, ACTION_VOLUME_UP, ACTION_VOLUME_DOWN, ACTION_MUTE, ACTION_SEEK,
     )
 
     // ---- extras the callers send --------------------------------------------------------------
@@ -61,6 +73,10 @@ object AutomationApi {
     /** VOLUME_UP / VOLUME_DOWN: percentage points (default: one step). */
     const val EXTRA_AMOUNT = "amount"
     const val EXTRA_QUALITY = "quality"
+    /** SEEK: where to go, in ms from the item's start. */
+    const val EXTRA_POSITION_MS = "position_ms"
+    /** SEEK: how far to jump from where it plays, in ms (negative = back). */
+    const val EXTRA_BY_MS = "by_ms"
     /** RECEIVE: true / false; left out it switches. */
     const val EXTRA_ENABLED = "enabled"
     /** Echoed in the result so a script can match answers to requests. */

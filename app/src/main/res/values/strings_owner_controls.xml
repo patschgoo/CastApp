@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_tv_closed_video">%1$s is back but no longer plays the video, so casting ended</string>
+</resources>

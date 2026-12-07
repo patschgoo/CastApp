@@ -195,6 +195,7 @@ class ReportBinding(
     private var pendingAt = 0L
     private var session: Any? = null
     private var reporter: PlaybackReporter? = null
+    private var bound: ReportTarget? = null
 
     /** Nothing announced and nothing bound: the session's calls cost nothing. */
     val idle: Boolean @Synchronized get() = pending == null && session == null
@@ -217,6 +218,7 @@ class ReportBinding(
             reporter?.close()
             this.session = session
             reporter = newReporter(p)
+            bound = p
             pending = null
         } else if (this.session === session) {
             unbind()
@@ -225,6 +227,9 @@ class ReportBinding(
 
     @Synchronized fun reporterFor(session: Any): PlaybackReporter? = if (this.session === session) reporter else null
 
+    /** 4.10.0: the app whose play list plays now (it may control it, [AutomationParser.parseOwnerControl]). */
+    @Synchronized fun owner(): ReportTarget? = if (session != null) bound else null
+
     @Synchronized fun ended(session: Any) {
         if (this.session === session) unbind()
     }
@@ -232,6 +237,7 @@ class ReportBinding(
     private fun unbind() {
         reporter?.close()
         reporter = null
+        bound = null
         session = null
     }
 }
@@ -253,6 +259,9 @@ object AppReports {
     }
 
     fun cancel(target: ReportTarget) = binding.cancel(target)
+
+    /** 4.10.0: the app that started the playing play list, if it asked for reports. */
+    fun owner(): ReportTarget? = binding.owner()
 
     // ---- called by MediaCastSession ---------------------------------------------------------------
 

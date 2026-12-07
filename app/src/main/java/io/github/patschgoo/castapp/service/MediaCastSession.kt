@@ -317,9 +317,10 @@ class MediaCastSession(
         }
     }
 
-    private suspend fun connect() {
+    private suspend fun connect(rejoin: String? = null) {
         val r = MediaRenderer.create(device)
         r.listener = listenerFor(r)
+        (r as? io.github.patschgoo.castapp.render.CastRenderer)?.rejoinSession = rejoin
         r.connect()
         renderer = r
     }
@@ -539,6 +540,7 @@ class MediaCastSession(
             Transcoder(
                 context, inputFor(item), startMs * 1000, queue, maxHeight = height, audioTrackOrdinal = audio,
                 allowCopy = item.uri !in copyRefused, burner = burner, evenLoudness = settings.evenLoudness,
+                freshSound = PlaybackChecks.freshSound(item.mimeType, item.title, item.uri),
             )
         } catch (_: IOException) {
             server.writeResponseHead(out, 500, "Conversion failed", "text/plain", 0, emptyMap())
@@ -2198,6 +2200,8 @@ class MediaCastSession(
         val resumeAt = (CastController.state.value as? CastState.Active)?.positionNow(SystemClock.elapsedRealtime()) ?: 0
         val wasPaused = (CastController.state.value as? CastState.Active)?.paused == true
         update { it.copy(phase = CastPhase.RECONNECTING) }
+        // 4.10.0: a Chromecast is only joined again while it still runs this video (not after it was unplugged)
+        val oldSession = (renderer as? io.github.patschgoo.castapp.render.CastRenderer)?.sessionId
         renderer?.close()
         val deadline = System.currentTimeMillis() + 120_000
         var attempt = 0
@@ -2211,13 +2215,19 @@ class MediaCastSession(
                 }
             }
             try {
-                connect()
+                connect(rejoin = oldSession)
                 reconnecting = false
                 playIndex(index, resumeAt, onlyFrom = delivery)
                 if (wasPaused) pause()
                 return
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: io.github.patschgoo.castapp.render.TvSessionGoneException) {
+                Log.i(TAG, "${device.name} is back but no longer plays the video: the cast ends")
+                reconnecting = false
+                AppReports.failed(this, current, AutomationApi.REASON_CONNECTION_LOST)
+                finish(Txt.s(R.string.err_tv_closed_video, device.name))
+                return
             } catch (e: Exception) {
                 Log.i(TAG, "Reconnect attempt $attempt failed: ${e.message}")
             }

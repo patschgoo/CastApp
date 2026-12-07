@@ -69,7 +69,8 @@ object Callers {
 /** What both entry points do: check, run, and answer the caller. */
 object AutomationDispatcher {
     fun handle(context: Context, intent: Intent, interactive: Boolean, caller: CallerEvidence = CallerEvidence.NONE): AutomationResult {
-        val result = AutomationParser.parse(intent.action, IntentExtras(intent), AutomationSettings.get(context).current, caller)
+        // 4.10.0: the app that started the playing list controls it without the switch (its request_id is the key).
+        val result = AutomationParser.parseOwnerControl(intent.action, IntentExtras(intent), AppReports.owner(), caller) ?: AutomationParser.parse(intent.action, IntentExtras(intent), AutomationSettings.get(context).current, caller)
         return when (result) {
             is ParsedRequest.Rejected -> result.result
             is ParsedRequest.Accepted -> try {

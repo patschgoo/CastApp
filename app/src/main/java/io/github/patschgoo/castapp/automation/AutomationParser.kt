@@ -57,6 +57,9 @@ sealed interface AutomationCommand {
     data object Mute : AutomationCommand
     data class Quality(val label: String) : AutomationCommand
 
+    /** 4.10.0: [positionMs] from the start, else [byMs] from where it plays. */
+    data class Seek(val positionMs: Long?, val byMs: Long?) : AutomationCommand
+
     /** [enabled] null: switch. */
     data class Receive(val enabled: Boolean?) : AutomationCommand
     data class OpenRemote(val device: DeviceRef) : AutomationCommand
@@ -104,6 +107,29 @@ object AutomationParser {
             rejected(AutomationResult.invalid(e.message ?: "Invalid request"))
         }
     }
+
+    /**
+     * 4.10.0: a control for the running play list from the app that started it ([owner]: its report_to
+     * and request_id), accepted without the switch and the secret. Null when it isn't one (then the usual
+     * rules apply). The request_id must match exactly (an unguessable value only CastApp and that app know);
+     * on Android 14+ a sender that shares its identity must also be that app.
+     */
+    fun parseOwnerControl(action: String?, extras: ExtrasSource, owner: ReportTarget?, caller: CallerEvidence = CallerEvidence.NONE): ParsedRequest? {
+        if (action == null || action !in AutomationApi.OWNER_ACTIONS || owner == null) return null
+        val key = owner.requestId?.takeIf { it.length >= MIN_OWNER_KEY } ?: return null
+        val given = (extras[AutomationApi.EXTRA_REQUEST_ID] as? CharSequence)?.toString() ?: return null
+        if (!MessageDigest.isEqual(key.toByteArray(Charsets.UTF_8), given.toByteArray(Charsets.UTF_8))) return null
+        val sender = caller.sharedIdentity
+        if (sender != null && sender != owner.packageName) return null
+        return try {
+            ParsedRequest.Accepted(build(action, extras))
+        } catch (e: BadRequest) {
+            rejected(AutomationResult.invalid(e.message ?: "Invalid request"))
+        }
+    }
+
+    /** A request_id shorter than this is no key (AniBox sends 32 hex digits). */
+    const val MIN_OWNER_KEY = 16
 
     /** report_to: only to the caller itself (see [ReportRules]). */
     private fun checked(command: AutomationCommand, caller: CallerEvidence, secretVerified: Boolean): ParsedRequest {
@@ -158,6 +184,13 @@ object AutomationParser {
         AutomationApi.ACTION_RECEIVE -> AutomationCommand.Receive(flag(x, AutomationApi.EXTRA_ENABLED))
         AutomationApi.ACTION_OPEN_REMOTE -> AutomationCommand.OpenRemote(deviceRef(x))
         AutomationApi.ACTION_CAST_QUEUE -> AutomationCommand.CastQueue(deviceRef(x), queueRequest(x))
+        AutomationApi.ACTION_SEEK -> {
+            val to = longNumber(x, AutomationApi.EXTRA_POSITION_MS)
+            val by = longNumber(x, AutomationApi.EXTRA_BY_MS)
+            if (to == null && by == null) throw BadRequest("SEEK needs \"${AutomationApi.EXTRA_POSITION_MS}\" or \"${AutomationApi.EXTRA_BY_MS}\"")
+            if (to != null && to < 0) throw BadRequest("\"${AutomationApi.EXTRA_POSITION_MS}\" must be 0 or more")
+            AutomationCommand.Seek(to, if (to == null) by else null)
+        }
         else -> throw BadRequest("Unknown action: $action")
     }
 
