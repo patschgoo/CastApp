@@ -1,0 +1,2 @@
+CastApp 4.9.12
+• CastApp TV: Eine Zeile mit langer Erklärung (Wiedergabe starten, während eine andere App geöffnet ist) nutzt wieder die ganze Breite; ihr Erlauben steht unter dem Text.

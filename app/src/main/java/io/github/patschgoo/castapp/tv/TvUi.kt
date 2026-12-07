@@ -3,6 +3,7 @@ package io.github.patschgoo.castapp.tv
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -126,12 +127,22 @@ internal fun TvRow(
     ) {
         if (selected != null) RadioButton(selected = selected, onClick = null)
         if (attention) Box(Modifier.size(12.dp).clip(CircleShape).background(Color(0xFFFFA000)))
+        // 4.9.12 (screen review C14): a row with a long hint keeps the whole width for its words; its value moves under
+        // the hint as a small button instead of squeezing the label into a narrow column.
+        val stacked = hint != null && value != null && checked == null
         Column(Modifier.weight(1f)) {
             Text(label, style = tvText(TvSize.label, FontWeight.SemiBold))
             if (hint != null) Text(hint, style = tvText(TvSize.value), color = scheme.onSurfaceVariant)
+            if (stacked) Text(
+                value!!,
+                style = tvText(TvSize.value, FontWeight.SemiBold),
+                modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(percent = 50))
+                    .border(1.dp, scheme.outline, RoundedCornerShape(percent = 50)).padding(horizontal = 14.dp, vertical = 4.dp),
+            )
         }
         when {
             checked != null -> Switch(checked = checked, onCheckedChange = null)
+            stacked -> Unit
             value != null -> Text(
                 value,
                 style = tvText(TvSize.value),

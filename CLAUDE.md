@@ -78,7 +78,9 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.9.11)
+## State (version 4.9.12)
+
+4.9.12 (2026-12-07): screen review item 11 (thread "Show every screen on every device", page https://claude.ai/artifact/NhERj25boq3Rq9bJwYPgMA): `TvRow` with both a `hint` and a `value` stacks the value under the hint as a small outlined pill (`stacked`), so the "Start playing while another app is open" row on CastApp TV's home no longer squeezes its label into a narrow column. Seen only in the CI screenshot `tv_home/tv_dark_en`.
 
 4.9.11 (2026-12-05): fixes from the review of 5 Dec (thread "Review everything and plan next steps", page deleted 6 Dec; source /mnt/project-files/review/review-2026-12-05.html). `checkAutoLow` reads `settingsFlow.value.lowDelayMode` live (so the 4.9.10 reset really runs); `AutoLowDelay.appliesTo`: Auto only for Google Cast and CastApp TV (other TVs unchanged, as the rule above says); `WebProxy.headersFor`: guest paths never get the current item's headers; `Transcoder` closes the FFmpeg audio decoder in the audio thread and drains it whenever the file's end was reached; Connection report rows carry Wi-Fi dBm and Auto lowered. `build.yml`: a release fails without the signing secrets, checks both APKs' certificates with apksigner (not the committed test key, must start 50c0d1fe), and is made as a draft, filled, then published (a rerun fills missing APKs). TESTING.md has rows for 4.6-4.9.
 

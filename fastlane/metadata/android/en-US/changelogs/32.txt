@@ -1,0 +1,2 @@
+CastApp 4.9.12
+• CastApp TV: a row with a long explanation (Start playing while another app is open) uses the whole width again; its Allow sits under the text.
