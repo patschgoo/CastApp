@@ -1762,12 +1762,20 @@ class MediaCastSession(
 
     // ---- skip intro ------------------------------------------------------------------------------
 
-    private val intros = java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<Intro>>()
+    private val intros = java.util.concurrent.ConcurrentHashMap<String, List<Intro>>()
 
-    /** Finds the opening of [item] once: Plex / Jellyfin intro marks, else the MKV file's chapters ([SkipIntro]). */
+    /**
+     * Finds the opening of [item] once: the parts the app that cast it sent (4.12.0, CAST_QUEUE `skip`: also endings,
+     * recaps, previews), else Plex / Jellyfin intro marks, else the MKV file's chapters ([SkipIntro]).
+     */
     private fun loadIntro(item: MediaItem) {
         if (item.type != MediaType.VIDEO || item.live || intros.containsKey(item.uri)) return
-        intros[item.uri] = java.util.Optional.empty()
+        if (item.skipParts.isNotEmpty()) {
+            intros[item.uri] = item.skipParts
+            Log.i(TAG, "${item.title}: ${item.skipParts.size} part(s) to skip from the app that cast it")
+            return
+        }
+        intros[item.uri] = emptyList()
         scope.launch(Dispatchers.IO) {
             val found = try {
                 val ref = io.github.patschgoo.castapp.mediaservers.ItemRef.decode(item.serverRef)
@@ -1783,7 +1791,7 @@ class MediaCastSession(
             }
             if (found != null) {
                 Log.i(TAG, "${item.title}: opening ${found.startMs / 1000}–${found.endMs / 1000} s")
-                intros[item.uri] = java.util.Optional.of(found)
+                intros[item.uri] = listOf(found)
                 if (current.uri == item.uri) refreshExtras()
             }
         }
@@ -2046,7 +2054,7 @@ class MediaCastSession(
             canPickSubtitles = media && options.size > 1,
             secondLanguage = if (media) secondLanguageName(item) else null,
             secondOn = secondOn,
-            intro = intros[item.uri]?.orElse(null),
+            skips = intros[item.uri].orEmpty(),
         )
     }
 

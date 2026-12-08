@@ -58,4 +58,23 @@ class SkipIntroTest {
         assertEquals(listOf(0L, 2_000L, 4_500L), chapters.map { it.startMs })
         assertEquals(4_500L, chapters[1].endMs)
     }
+
+    @Test
+    fun theButtonFollowsThePartPlayingNow() {
+        val parts = listOf(Intro(0, 90_000), Intro(1_300_000, 1_380_000, SkipIntro.ENDING), Intro(1_380_000, 1_420_000, SkipIntro.PREVIEW))
+        assertEquals(SkipIntro.OPENING, SkipIntro.partAt(parts, 30_000)?.kind)
+        assertNull(SkipIntro.partAt(parts, 600_000))
+        assertEquals(SkipIntro.ENDING, SkipIntro.partAt(parts, 1_310_000)?.kind)
+        assertEquals(SkipIntro.PREVIEW, SkipIntro.partAt(parts, 1_400_000)?.kind)
+        assertEquals(90_000L, SkipIntro.skipTo(parts[0], 1_420_000))
+        // a part that runs to the end: a second before it (the next item comes)
+        assertEquals(1_419_000L, SkipIntro.skipTo(parts[2], 1_420_000))
+        assertEquals(1_380_000L, SkipIntro.skipTo(parts[1], 0))
+    }
+
+    @Test
+    fun skipPartsAreKeptWithTheItem() {
+        val item = MediaItem("Ep 1", "https://media.example/1.ts", "video/mp2t", skipParts = listOf(Intro(0, 90_000), Intro(1_300_000, 1_380_000, SkipIntro.ENDING)))
+        assertEquals(item.skipParts, MediaItem.fromJson(item.toJson()).skipParts)
+    }
 }

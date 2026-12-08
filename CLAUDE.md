@@ -78,7 +78,9 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.11.1)
+## State (version 4.12.0)
+
+4.12.0 (2026-12-08): skip times from another app's play list (thread "Add skip buttons for dubs and TV casting"; the user's Digimon .ts files had no Skip buttons anywhere: CastApp only knew openings from MKV chapters or Plex/Jellyfin). CAST_QUEUE items take `skip` (≤ 8 `{kind, start_ms, end_ms}`, kinds opening/ending/recap/preview, `QueueRequest.skips`, strict like the other fields) → `MediaItem.skipParts` (kept in the queue JSON as `skips`) → `MediaCastSession.loadIntro` uses them before Plex/Jellyfin/chapters; `Intro` has a `kind`, `PlaybackHub.tracks.skips` is a list, the casting card shows Skip intro/ending/recap/preview (`SkipIntro.partAt`, `skipTo`: a part that runs to the end jumps to the last second). AniBox for Android 0.81.0 sends them (it finds openings/endings by sound itself). AUTOMATION.md row `skip`. Not tried on a device.
 
 4.11.1 (2026-12-08): the user's Digimon .ts files were still silent on a Chromecast (through CastApp and through AniBox), but had sound when CastApp mirrored the screen. Cause: `StreamHub.awaitInitSegment` started a converted stream without a sound track when the sound's AAC configuration came > 2.5 s after the (copied) picture's; with `freshSound` over a slow share that's normal. Now file conversions wait `StreamHub.FILE_AUDIO_GRACE_MS` (15 s; `MediaCastSession` and `HlsTranscode`), `hub.audioEnded()` (Transcoder audio threads' finally) starts at once when the sound gave up, `Transcoder.audioError`, a cast diary line per converted stream ("with sound" / "WITHOUT sound (reason)"). `TokenHttpServer.serve` catches InterruptedException (`stop()`'s shutdownNow crashed AniBox's copy of this code). Not tried on a device.
 

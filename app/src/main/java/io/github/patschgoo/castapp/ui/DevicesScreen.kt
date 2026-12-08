@@ -452,12 +452,20 @@ private fun PlaybackControls(state: CastState.Active, actions: DevicesActions) {
             },
             enabled = duration > 0,
         )
-        // Skip intro: while the opening plays (MKV chapters, Plex / Jellyfin intro marks).
+        // Skip intro: while the opening plays (MKV chapters, Plex / Jellyfin intro marks); 4.12.0: also the ending,
+        // recap or preview the app that cast it sent.
         val tracks by io.github.patschgoo.castapp.service.PlaybackHub.tracks.collectAsStateWithLifecycle()
-        val intro = tracks.intro
-        if (!dragging && intro != null && io.github.patschgoo.castapp.service.SkipIntro.showsAt(intro, position)) {
+        val part = if (dragging) null else io.github.patschgoo.castapp.service.SkipIntro.partAt(tracks.skips, position)
+        if (part != null) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                FilledTonalButton(onClick = { actions.onSeek(intro.endMs) }) { Text(stringResource(R.string.skip_intro)) }
+                FilledTonalButton(onClick = { actions.onSeek(io.github.patschgoo.castapp.service.SkipIntro.skipTo(part, duration)) }) {
+                    Text(stringResource(when (part.kind) {
+                        io.github.patschgoo.castapp.service.SkipIntro.ENDING -> R.string.skip_ending
+                        io.github.patschgoo.castapp.service.SkipIntro.RECAP -> R.string.skip_recap
+                        io.github.patschgoo.castapp.service.SkipIntro.PREVIEW -> R.string.skip_preview
+                        else -> R.string.skip_intro
+                    }))
+                }
             }
         }
         Row(Modifier.clearAndSetSemantics { }) {

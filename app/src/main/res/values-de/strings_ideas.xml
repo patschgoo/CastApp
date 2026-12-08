@@ -27,6 +27,9 @@
 
     <!-- Skip intro -->
     <string name="skip_intro">Intro überspringen</string>
+    <string name="skip_ending">Ending überspringen</string>
+    <string name="skip_recap">Rückblick überspringen</string>
+    <string name="skip_preview">Vorschau überspringen</string>
 
     <!-- Slideshow with music -->
     <string name="slideshow_music_add">Musik hinzufügen</string>

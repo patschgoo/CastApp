@@ -39,8 +39,8 @@ data class TracksView(
     val secondLanguage: String? = null,
     /** The second language shows at the top now (the switch in the subtitle picker). */
     val secondOn: Boolean = true,
-    /** Where the opening is (Skip intro), or null. */
-    val intro: Intro? = null,
+    /** Where the opening is (Skip intro), and since 4.12.0 the ending, recap and preview an app sent; empty when none. */
+    val skips: List<Intro> = emptyList(),
 )
 
 /** "Resumed at 12:34 · Start over" */

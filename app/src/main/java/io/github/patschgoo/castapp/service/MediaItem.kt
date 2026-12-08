@@ -66,6 +66,8 @@ data class MediaItem(
      * inside the file to show when no subtitle file goes with it ([PlaybackChecks.subtitleTrackFor]).
      */
     val subtitleTrack: String? = null,
+    /** 4.12.0: openings, endings, recaps and previews the app that cast it sent (CAST_QUEUE `skip`), for Skip buttons. */
+    val skipParts: List<Intro> = emptyList(),
 ) {
     val type: MediaType
         get() = when {
@@ -109,6 +111,9 @@ data class MediaItem(
         .also { o -> artUri?.let { o.put("art", it) } }
         .also { o -> audioTrack?.let { o.put("audioTrack", it) } }
         .also { o -> subtitleTrack?.let { o.put("subTrack", it) } }
+        .also { o ->
+            if (skipParts.isNotEmpty()) o.put("skips", JSONArray(skipParts.map { JSONObject().put("k", it.kind).put("s", it.startMs).put("e", it.endMs) }))
+        }
 
     companion object {
         fun fromJson(o: JSONObject): MediaItem {
@@ -138,6 +143,12 @@ data class MediaItem(
                 artUri = o.optString("art").ifEmpty { null },
                 audioTrack = o.optString("audioTrack").ifEmpty { null },
                 subtitleTrack = o.optString("subTrack").ifEmpty { null },
+                skipParts = o.optJSONArray("skips")?.let { a ->
+                    (0 until a.length()).mapNotNull { i ->
+                        a.optJSONObject(i)?.let { p -> Intro(p.optLong("s"), p.optLong("e"), p.optString("k", SkipIntro.OPENING)) }
+                            ?.takeIf { it.endMs > it.startMs && it.kind in SkipIntro.KINDS }
+                    }
+                }.orEmpty(),
             )
         }
 

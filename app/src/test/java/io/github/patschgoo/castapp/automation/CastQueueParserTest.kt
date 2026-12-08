@@ -379,4 +379,29 @@ class CastQueueParserTest {
         val r = refused("""["file:///x"]""", mapOf(Api.EXTRA_SECRET to "s3cret"), config = locked)
         assertFalse(r.message.contains("s3cret"))
     }
+
+    // ---- 4.12.0: parts to skip --------------------------------------------------------------------
+
+    @Test
+    fun skipPartsComeSortedWithTheirKind() {
+        val q = queue("""[{"url": "https://media.example/1.ts", "skip": [
+            {"kind": "ending", "start_ms": 1300000, "end_ms": 1390000},
+            {"kind": "opening", "start_ms": 0, "end_ms": 89500}]}]""").queue
+        val parts = q.items[0].skip
+        assertEquals(listOf("opening", "ending"), parts.map { it.kind })
+        assertEquals(89_500L, parts[0].endMs)
+        assertEquals(parts, QueueMapping.toMediaItem(q.items[0]).skipParts)
+        assertTrue(queue("""[{"url": "https://media.example/2.ts"}]""").queue.items[0].skip.isEmpty())
+    }
+
+    @Test
+    fun badSkipPartsRefuseTheRequest() {
+        refused("""[{"url": "https://media.example/1.ts", "skip": {"kind": "opening"}}]""")
+        refused("""[{"url": "https://media.example/1.ts", "skip": [{"kind": "credits", "start_ms": 0, "end_ms": 9000}]}]""")
+        refused("""[{"url": "https://media.example/1.ts", "skip": [{"kind": "opening", "start_ms": 5000, "end_ms": 5500}]}]""")
+        refused("""[{"url": "https://media.example/1.ts", "skip": [{"kind": "opening", "start_ms": -1, "end_ms": 9000}]}]""")
+        refused("""[{"url": "https://media.example/1.ts", "skip": [{"kind": "opening", "start_ms": "0", "end_ms": 9000}]}]""")
+        val nine = (0 until 9).joinToString(",") { """{"kind": "recap", "start_ms": ${it * 10000}, "end_ms": ${it * 10000 + 5000}}""" }
+        refused("""[{"url": "https://media.example/1.ts", "skip": [$nine]}]""")
+    }
 }

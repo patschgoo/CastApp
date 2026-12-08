@@ -27,6 +27,8 @@ data class QueueItem(
     val audioLanguage: String? = null,
     /** The subtitles to show first, a language code, or [QueueParser.OFF] for none. */
     val subtitleLanguage: String? = null,
+    /** 4.12.0: parts to skip (opening, ending, recap, preview): [MediaItem.skipParts]. */
+    val skip: List<io.github.patschgoo.castapp.service.Intro> = emptyList(),
 ) {
     val isContent: Boolean get() = isContentUri(url)
 }
@@ -60,6 +62,7 @@ object QueueParser {
     const val MAX_TITLE = 300
     const val MAX_ID = 200
     const val MAX_SUBTITLES = 20
+    const val MAX_SKIP = 8
     const val MAX_LABEL = 100
     /** What [MediaItem.pictureAddress] takes: longer is rather inline data than a picture's address. */
     const val MAX_ART = 4096
@@ -133,7 +136,34 @@ object QueueParser {
             },
             audioLanguage = language(o, "audio_language", "$where: \"audio_language\"", offAllowed = false),
             subtitleLanguage = language(o, "subtitle_language", "$where: \"subtitle_language\"", offAllowed = true),
+            skip = skips(o.value("skip"), where),
         )
+    }
+
+    /** 4.12.0: `"skip": [{"kind": "opening", "start_ms": 0, "end_ms": 89500}, …]`. */
+    private fun skips(value: Any?, where: String): List<io.github.patschgoo.castapp.service.Intro> {
+        val list = when (value) {
+            null -> return emptyList()
+            is JSONArray -> value
+            else -> throw BadRequest("$where: \"skip\" must be an array")
+        }
+        if (list.length() > MAX_SKIP) throw BadRequest("$where has more than $MAX_SKIP parts to skip")
+        return (0 until list.length()).map { k ->
+            val at = "$where, skip $k"
+            val o = list.opt(k) as? JSONObject ?: throw BadRequest("$at must be an object with \"kind\", \"start_ms\" and \"end_ms\"")
+            val kind = text(o, "kind", "$at: \"kind\"") ?: throw BadRequest("$at has no \"kind\"")
+            if (kind !in io.github.patschgoo.castapp.service.SkipIntro.KINDS) throw BadRequest("$at: \"kind\" must be opening, ending, recap or preview")
+            fun ms(key: String): Long {
+                val v = o.value(key) ?: throw BadRequest("$at has no \"$key\"")
+                val n = (v as? Number)?.toDouble() ?: throw BadRequest("$at: \"$key\" must be a number of milliseconds")
+                if (n.isNaN() || n < 0 || n > MAX_START_POSITION_MS) throw BadRequest("$at: \"$key\" is out of range")
+                return n.toLong()
+            }
+            val start = ms("start_ms")
+            val end = ms("end_ms")
+            if (end - start < 1_000) throw BadRequest("$at: \"end_ms\" must be at least a second after \"start_ms\"")
+            io.github.patschgoo.castapp.service.Intro(start, end, kind)
+        }.sortedBy { it.startMs }
     }
 
     /** A language code field; "off" (any case) too where [offAllowed]. */
@@ -329,6 +359,7 @@ object QueueMapping {
                 // With subtitle files the wanted one goes first; else the TV looks inside the file.
                 else -> if (item.subtitles.isEmpty()) TextTrackHint(language = language).encode() else null
             },
+            skipParts = item.skip,
         )
     }
 

@@ -2,8 +2,11 @@ package io.github.patschgoo.castapp.service
 
 import io.github.patschgoo.castapp.capture.Chapter
 
-/** Where a video's opening is, in milliseconds. */
-data class Intro(val startMs: Long, val endMs: Long)
+/**
+ * Where a part to skip is, in milliseconds: the opening, or (4.12.0, sent by the app that cast it) an ending,
+ * a recap or the next episode's preview.
+ */
+data class Intro(val startMs: Long, val endMs: Long, val kind: String = SkipIntro.OPENING)
 
 /**
  * Skip intro: a button on the casting card while the opening plays. The opening comes from the file's
@@ -39,4 +42,20 @@ object SkipIntro {
     /** The button shows at [positionMs]. */
     fun showsAt(intro: Intro?, positionMs: Long): Boolean =
         intro != null && positionMs >= intro.startMs && positionMs < intro.endMs - HIDE_BEFORE_END_MS
+
+    /** 4.12.0: the part of [parts] whose button shows at [positionMs], or null. */
+    fun partAt(parts: List<Intro>, positionMs: Long): Intro? = parts.firstOrNull { showsAt(it, positionMs) }
+
+    /**
+     * Where Skip jumps to: the part's end, or a second before the video's end when the part runs to it (an ending or
+     * preview at the end: the next item comes, as after playing to the end).
+     */
+    fun skipTo(part: Intro, durationMs: Long): Long =
+        if (durationMs > 0 && part.endMs >= durationMs - 1_000) maxOf(0L, durationMs - 1_000) else part.endMs
+
+    const val OPENING = "opening"
+    const val ENDING = "ending"
+    const val RECAP = "recap"
+    const val PREVIEW = "preview"
+    val KINDS = setOf(OPENING, ENDING, RECAP, PREVIEW)
 }

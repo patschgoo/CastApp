@@ -1,0 +1,2 @@
+CastApp 4.12.0
+• Wiedergabelisten anderer Apps (wie AniBox) können Sprungzeiten mitschicken: Die Wiedergabekarte zeigt dann Intro, Ending, Rückblick und Vorschau überspringen, auch bei .ts- und MP4-Dateien.

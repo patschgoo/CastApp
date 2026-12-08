@@ -27,6 +27,9 @@
 
     <!-- Skip intro -->
     <string name="skip_intro">Skip intro</string>
+    <string name="skip_ending">Skip ending</string>
+    <string name="skip_recap">Skip recap</string>
+    <string name="skip_preview">Skip preview</string>
 
     <!-- Slideshow with music -->
     <string name="slideshow_music_add">Add music</string>

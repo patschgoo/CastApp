@@ -1,0 +1,2 @@
+CastApp 4.12.0
+• Play lists from other apps (like AniBox) can carry skip times: the casting card then shows Skip intro, Skip ending, Skip recap and Skip preview, also for .ts and MP4 files.
