@@ -81,12 +81,14 @@ object AutomationParser {
     fun parse(action: String?, extras: ExtrasSource, config: AutomationConfig, caller: CallerEvidence = CallerEvidence.NONE): ParsedRequest {
         // The switch and the secret come before anything else, so a closed door says nothing about the API.
         if (!config.enabled) return rejected(AutomationResult.DISABLED)
+        // 4.11.0 (risk check R9): no secret, no entry. Settings makes one when the switch goes on.
+        if (config.secret.isEmpty()) return rejected(AutomationResult.UNAUTHORIZED)
         if (!secretMatches(config.secret, extras[AutomationApi.EXTRA_SECRET])) return rejected(AutomationResult.UNAUTHORIZED)
         if (action == null || action !in AutomationApi.ALL_ACTIONS) {
             return rejected(AutomationResult.invalid("Unknown action: ${action ?: "(none)"}"))
         }
         return try {
-            checked(build(action, extras), caller, secretVerified = config.secret.isNotEmpty())
+            checked(build(action, extras), caller, secretVerified = true)
         } catch (e: BadRequest) {
             rejected(AutomationResult.invalid(e.message ?: "Invalid request"))
         }
@@ -137,9 +139,9 @@ object AutomationParser {
         return ReportRules.check(reportTo, caller, secretVerified)?.let(::rejected) ?: ParsedRequest.Accepted(command)
     }
 
-    /** No secret set in Settings: anything goes. Otherwise exact match, compared in constant time. */
+    /** Exact match, compared in constant time. An empty secret in Settings matches nothing (4.11.0, R9). */
     fun secretMatches(expected: String, given: Any?): Boolean {
-        if (expected.isEmpty()) return true
+        if (expected.isEmpty()) return false
         val g = (given as? CharSequence)?.toString() ?: given?.toString() ?: return false
         return MessageDigest.isEqual(expected.toByteArray(Charsets.UTF_8), g.toByteArray(Charsets.UTF_8))
     }

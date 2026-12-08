@@ -159,4 +159,15 @@ class PartyRulesTest {
         // Every error the server can answer for "My turn" has words on the page.
         for (code in listOf("no_castapp", "busy", "not_casting")) assertTrue(code, html.contains("$code:"))
     }
+
+    @Test
+    fun onlyKnownVideoSitesSkipTheHostsOk() {
+        assertTrue(PartyRules.knownVideoSite(PartyRules.hostOf("https://ia800.us.archive.org/1/items/x/x.mp4")))
+        assertTrue(PartyRules.knownVideoSite(PartyRules.hostOf("https://player.vimeo.com/video/1")))
+        assertTrue(PartyRules.knownVideoSite("Archive.org."))
+        assertFalse(PartyRules.knownVideoSite(PartyRules.hostOf("https://example.com/a.mp4")))
+        assertFalse(PartyRules.knownVideoSite(PartyRules.hostOf("https://notarchive.org/a.mp4")))
+        assertFalse(PartyRules.knownVideoSite(PartyRules.hostOf("https://archive.org.evil.example/a.mp4")))
+        assertFalse(PartyRules.knownVideoSite(null))
+    }
 }

@@ -1,0 +1,4 @@
+CastApp 4.11.0
+• Party: a guest's link from an unknown site waits for your OK (your phone fetches it from your connection).
+• Automation always needs a secret now; one is made when you switch it on.
+• CastApp TV asks before a new device casts (paired phones cast straight away). Picked "Anyone"? That stays.

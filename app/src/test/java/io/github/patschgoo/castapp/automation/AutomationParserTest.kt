@@ -7,11 +7,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AutomationParserTest {
-    private val open = AutomationConfig(enabled = true, secret = "")
+    private val open = AutomationConfig(enabled = true, secret = "k3y")
+    /** Callers of [open] send its secret unless a test sends its own. */
+    private fun withKey(extras: Map<String, Any?>, config: AutomationConfig) =
+        if (config === open && Api.EXTRA_SECRET !in extras) extras + (Api.EXTRA_SECRET to "k3y") else extras
     private val locked = AutomationConfig(enabled = true, secret = "s3cret")
 
     private fun parse(action: String?, extras: Map<String, Any?> = emptyMap(), config: AutomationConfig = open, data: String? = null) =
-        AutomationParser.parse(action, MapExtras(extras, data), config)
+        AutomationParser.parse(action, MapExtras(withKey(extras, config), data), config)
 
     private fun accepted(action: String, extras: Map<String, Any?> = emptyMap(), config: AutomationConfig = open, data: String? = null): AutomationCommand {
         val p = parse(action, extras, config, data)
@@ -63,9 +66,12 @@ class AutomationParserTest {
     }
 
     @Test
-    fun withoutASecretInSettingsNothingHasToBeSent() {
-        assertEquals(AutomationCommand.Stop, accepted(Api.ACTION_STOP))
-        assertEquals(AutomationCommand.Stop, accepted(Api.ACTION_STOP, mapOf(Api.EXTRA_SECRET to "whatever")))
+    fun anEmptySecretInSettingsLetsNobodyIn() {
+        val empty = AutomationConfig(enabled = true, secret = "")
+        assertEquals(AutomationResult.CODE_UNAUTHORIZED, rejectedWith(parse(Api.ACTION_STOP, config = empty)).code)
+        assertEquals(AutomationResult.CODE_UNAUTHORIZED, rejectedWith(parse(Api.ACTION_STOP, mapOf(Api.EXTRA_SECRET to ""), empty)).code)
+        assertEquals(AutomationResult.CODE_UNAUTHORIZED, rejectedWith(parse(Api.ACTION_STOP, mapOf(Api.EXTRA_SECRET to "whatever"), empty)).code)
+        assertFalse(AutomationParser.secretMatches("", ""))
     }
 
     @Test

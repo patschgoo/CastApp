@@ -54,6 +54,21 @@ fun PartyChip() {
         FilterChip(selected = true, onClick = { open = true }, label = { Text(stringResource(R.string.party_chip_on)) }, leadingIcon = icon)
     }
     if (open) PartyDialog(onDismiss = { open = false })
+    PartyLinkAsk()
+}
+
+/** R7 (4.11.0): a guest's link from an unknown site plays only after the host's OK. */
+@Composable
+private fun PartyLinkAsk() {
+    val asks by Party.asks.collectAsStateWithLifecycle()
+    val ask = asks.firstOrNull() ?: return
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text(stringResource(R.string.party_link_ask_title)) },
+        text = { Text(stringResource(R.string.party_link_ask_text, ask.guest, ask.site)) },
+        confirmButton = { TextButton(onClick = { Party.answerLink(ask.id, true) }) { Text(stringResource(R.string.party_link_allow)) } },
+        dismissButton = { TextButton(onClick = { Party.answerLink(ask.id, false) }) { Text(stringResource(R.string.party_link_decline)) } },
+    )
 }
 
 @Composable

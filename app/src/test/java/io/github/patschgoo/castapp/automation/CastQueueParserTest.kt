@@ -11,7 +11,10 @@ import org.junit.Test
 
 /** CAST_QUEUE: the JSON, its limits, content:// grants, the "Play on TV" sheet path and report_to. */
 class CastQueueParserTest {
-    private val open = AutomationConfig(enabled = true, secret = "")
+    private val open = AutomationConfig(enabled = true, secret = "k3y")
+    /** Callers of [open] send its secret unless a test sends its own. */
+    private fun withKey(extras: Map<String, Any?>, config: AutomationConfig) =
+        if (config === open && Api.EXTRA_SECRET !in extras) extras + (Api.EXTRA_SECRET to "k3y") else extras
     private val locked = AutomationConfig(enabled = true, secret = "s3cret")
     private val off = AutomationConfig(enabled = false, secret = "")
 
@@ -20,7 +23,7 @@ class CastQueueParserTest {
         config: AutomationConfig = open,
         granted: Set<String> = emptySet(),
         caller: CallerEvidence = CallerEvidence.NONE,
-    ) = AutomationParser.parse(Api.ACTION_CAST_QUEUE, MapExtras(extras, grantedUris = granted), config, caller)
+    ) = AutomationParser.parse(Api.ACTION_CAST_QUEUE, MapExtras(withKey(extras, config), grantedUris = granted), config, caller)
 
     private fun queue(json: String, more: Map<String, Any?> = emptyMap(), granted: Set<String> = emptySet(), config: AutomationConfig = open, caller: CallerEvidence = CallerEvidence.NONE): AutomationCommand.CastQueue {
         val p = parse(mapOf(Api.EXTRA_QUEUE to json) + more, config, granted, caller)

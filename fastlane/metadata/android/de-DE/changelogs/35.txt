@@ -1,0 +1,4 @@
+CastApp 4.11.0
+• Party: Ein Link eines Gasts von einer unbekannten Seite wartet auf dein OK (dein Handy lädt ihn über deinen Anschluss).
+• Automatisierung braucht jetzt immer ein Geheimwort; beim Einschalten wird eines erstellt.
+• CastApp TV fragt, bevor ein neues Gerät castet (gekoppelte Handys casten sofort). „Alle“ gewählt? Das bleibt.

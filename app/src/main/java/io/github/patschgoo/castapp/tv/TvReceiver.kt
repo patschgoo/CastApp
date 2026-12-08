@@ -47,13 +47,14 @@ object TvReceiver : RendererBackend, CastAppCommands {
     }
 
     /**
-     * Who may cast here. TVs default to "anyone on the network" (as before), phones that
-     * "receive on this phone" to "ask first". Call [init] before.
+     * Who may cast here. Since 4.11.0 (risk check R9) TVs default to "ask first" too, like phones that
+     * "receive on this phone": paired CastApp phones cast straight away, any other device needs one Allow
+     * on the TV (Allow always remembers it). A TV where the owner picked "anyone" keeps it. Call [init] before.
      */
     val guard: ReceiverGuard by lazy {
         ReceiverGuard(
             PrefsGuardStore(appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)),
-            if (isTv(appContext)) ProtectionMode.ANYONE else ProtectionMode.ASK,
+            ProtectionMode.ASK,
         ).also { g -> g.onAttention = { ReceiverPrompt.attention(appContext, g) } }
     }
 

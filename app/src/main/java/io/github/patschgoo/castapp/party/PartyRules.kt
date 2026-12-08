@@ -16,6 +16,28 @@ object PartyRules {
 
     enum class LinkProblem { NOT_HTTP, YOUTUBE, TOO_LONG, LOCAL }
 
+    /** Links the host has not said OK to yet, at most this many at once (all guests together). */
+    const val MAX_WAITING_LINKS = 5
+
+    /**
+     * 4.11.0 (risk check R7): a guest's link is fetched by the host's phone, from the host's internet address.
+     * Links from these well-known video sites go straight into the queue; any other site waits for the
+     * host's OK (once per site and party).
+     */
+    val KNOWN_VIDEO_SITES = listOf(
+        "archive.org", "vimeo.com", "vimeocdn.com", "dailymotion.com", "dmcdn.net",
+        "wikimedia.org", "commondatastorage.googleapis.com", "twitch.tv", "ttvnw.net",
+    )
+
+    /** The link's host name in lower case, or null. */
+    fun hostOf(url: String): String? = try { java.net.URI(url.trim()).host?.lowercase()?.trimEnd('.') } catch (_: Exception) { null }
+
+    /** Is [host] one of [KNOWN_VIDEO_SITES] or below one (player.vimeo.com, ia800.us.archive.org)? */
+    fun knownVideoSite(host: String?): Boolean {
+        val h = host?.lowercase()?.trimEnd('.') ?: return false
+        return KNOWN_VIDEO_SITES.any { h == it || h.endsWith(".$it") }
+    }
+
     /** Why a link can't go in the queue, or null when it can. */
     fun linkProblem(url: String): LinkProblem? {
         if (url.length > 2048) return LinkProblem.TOO_LONG

@@ -44,6 +44,16 @@ object Party {
         val added: Int,
     )
 
+    /** A guest's link from a site that isn't a known video site, waiting for the host's OK (R7). */
+    data class LinkAsk(val id: Long, val guest: String, val site: String, internal val item: MediaItem, internal val from: String)
+
+    private val _asks = MutableStateFlow<List<LinkAsk>>(emptyList())
+    /** Links waiting for the host's Allow / Decline, oldest first. */
+    val asks: StateFlow<List<LinkAsk>> = _asks
+    /** Sites the host allowed during this party. */
+    private val allowedSites = ConcurrentHashMap.newKeySet<String>()
+    private val nextAsk = java.util.concurrent.atomic.AtomicLong(1)
+
     private val _info = MutableStateFlow<Info?>(null)
     /** The running party, or null. */
     val info: StateFlow<Info?> = _info
@@ -102,6 +112,29 @@ object Party {
         perGuest.clear()
         uploading.clear()
         checking.clear()
+        allowedSites.clear()
+        _asks.value = emptyList()
+    }
+
+    /** The host's answer to a waiting link: Allow adds it (and every later link from that site this party). */
+    @Synchronized
+    fun answerLink(id: Long, allow: Boolean) {
+        val ask = _asks.value.firstOrNull { it.id == id } ?: return
+        _asks.value = _asks.value.filter { it.id != id }
+        if (!allow) return
+        allowedSites += ask.site
+        val session = PlaybackHub.session ?: return
+        if (!mayAdd(ask.from)) return
+        noteAdded(session.queueAdd(listOf(ask.item)), ask.guest, ask.from)
+    }
+
+    /** True when the link was put aside for the host's OK, false when the waiting list is full. */
+    @Synchronized
+    private fun askHost(guest: String, site: String, item: MediaItem, from: String): Boolean {
+        val now = _asks.value
+        if (now.size >= PartyRules.MAX_WAITING_LINKS || now.any { it.from == from }) return false
+        _asks.value = now + LinkAsk(nextAsk.getAndIncrement(), guest.ifBlank { "A guest" }, site, item, from)
+        return true
     }
 
     /** The cast ended: the party ends and the uploaded videos go. */
@@ -212,6 +245,11 @@ object Party {
             val mime = MediaItem.mimeForUrl(link).takeIf { it.startsWith("video/") || it.startsWith("audio/") || it.contains("mpegurl") }
                 ?: "video/mp4"
             val item = MediaItem(PartyRules.cleanTitle(body.optString("title"), url), link, mime)
+            // R7: other sites wait for the host's OK, since the phone fetches them from the host's address
+            val site = PartyRules.hostOf(link) ?: return error("bad_link")
+            if (!PartyRules.knownVideoSite(site) && site !in allowedSites) {
+                return if (askHost(guest, site, item, from)) JSONObject().put("ok", true).put("waiting", true) else error("busy")
+            }
             noteAdded(session.queueAdd(listOf(item)), guest, from)
             return ok
         }

@@ -10,9 +10,9 @@ The one exception is [Play on TV](#play-on-tv-the-user-picks-the-tv): an app can
 
 ## Security
 
-- Set a **secret** (Settings > Automation > Secret) and pass it as the extra `secret` with every call.
-  Without a secret, **every app on the phone** can start casts, change the volume and stop what you
-  watch while the switch is on.
+- Pass the **secret** (Settings > Automation > Secret) as the extra `secret` with every call. Since 4.11.0
+  CastApp makes a random secret when you switch automation on, and there is no "no secret" mode any more:
+  a call without the right secret is always refused.
 - Calls with a missing or wrong secret are refused (`unauthorized`) before anything else is looked at.
 - The secret is stored in CastApp's private settings. Treat it like a password; anything that can read
   your Tasker or Home Assistant configuration can read it.
@@ -221,7 +221,7 @@ into another one. It accepts `report_to` when
 - on Android 11 and newer, also with a plain `startActivity` (Android records who started it);
 - on Android 14 and newer, when you share your identity (`ActivityOptions.setShareIdentityEnabled(true)`,
   for a broadcast `BroadcastOptions.setShareIdentityEnabled(true)`);
-- or when you send the right `secret` (a secret must be set in CastApp). A broadcast does not say who
+- or when you send the right `secret`. A broadcast does not say who
   sent it, so before Android 14 it needs the secret.
 
 Otherwise the request is refused with `unauthorized`, and nothing is cast.

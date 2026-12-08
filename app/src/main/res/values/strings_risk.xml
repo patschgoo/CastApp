@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 4.11.0: fixes from the risk check (R7) -->
+    <string name="party_link_ask_title">Allow this link?</string>
+    <string name="party_link_ask_text">%1$s wants to add a video from %2$s. Your phone fetches it from your internet connection. Allow links from this site for this party?</string>
+    <string name="party_link_allow">Allow</string>
+    <string name="party_link_decline">Decline</string>
+</resources>

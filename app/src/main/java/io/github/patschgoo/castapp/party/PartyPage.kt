@@ -67,7 +67,7 @@ function poll(){fetch('state').then(r=>r.json()).then(render).catch(()=>say('The
 document.querySelectorAll('#remote button').forEach(b=>b.onclick=()=>post('control',{action:b.dataset.a}).then(r=>{if(!r.ok)say(errors[r.error]||'Didn\'t work.');poll()}));
 ${'$'}('turn').onclick=()=>post('turn',{name:${'$'}('name').value}).then(r=>say(r.ok?turnSaid[r.result]:(errors[r.error]||'Didn\'t work.')));
 ${'$'}('addLink').onclick=()=>{const url=${'$'}('url').value.trim();if(!url)return;
- post('add',{url,name:${'$'}('name').value}).then(r=>{say(r.ok?'Added.':(errors[r.error]||'Didn\'t work.'));if(r.ok)${'$'}('url').value='';poll()})};
+ post('add',{url,name:${'$'}('name').value}).then(r=>{say(r.ok?(r.waiting?'Sent to the host. It goes in the list once they say OK.':'Added.'):(errors[r.error]||'Didn\'t work.'));if(r.ok)${'$'}('url').value='';poll()})};
 ${'$'}('send').onclick=()=>{const f=${'$'}('file').files[0];if(!f)return;const x=new XMLHttpRequest();x.open('POST','upload');
  x.setRequestHeader('X-File-Name',encodeURIComponent(f.name));x.setRequestHeader('X-Guest',encodeURIComponent(${'$'}('name').value));
  ${'$'}('upbar').hidden=false;${'$'}('send').disabled=true;say('Sending …');

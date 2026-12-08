@@ -51,7 +51,6 @@ fun AutomationSettingsItem() {
                     stringResource(
                         when {
                             !config.enabled -> R.string.automation_summary_off
-                            config.secret.isEmpty() -> R.string.automation_summary_open
                             else -> R.string.automation_summary_secret
                         },
                     ),
@@ -109,12 +108,11 @@ private fun SecretDialog(initial: String, onGenerate: () -> String, onSave: (Str
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = { text = onGenerate() }) { Text(stringResource(R.string.automation_secret_generate)) }
                     TextButton(onClick = { copy(context, text) }, enabled = text.isNotEmpty()) { Text(stringResource(R.string.automation_secret_copy)) }
-                    TextButton(onClick = { text = "" }, enabled = text.isNotEmpty()) { Text(stringResource(R.string.automation_secret_remove)) }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(text); onDismiss() }) { Text(stringResource(R.string.automation_secret_save)) }
+            TextButton(onClick = { onSave(text); onDismiss() }, enabled = text.isNotEmpty()) { Text(stringResource(R.string.automation_secret_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
