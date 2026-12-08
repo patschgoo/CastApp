@@ -1,0 +1,5 @@
+CastApp 4.10.1
+• Spulen mit gedrückter Taste bei umgewandelten Videos lädt nur noch einmal neu, an der gewünschten Stelle.
+• Bricht eine Umwandlung mittendrin ab, wird die Datei wie sie ist ab dort versucht, bevor sie übersprungen wird.
+• Fällt der Ton bei der Umwandlung aus, zeigt CastApp einen Hinweis.
+• Kleinere Korrekturen bei SEEK, geteilten Dateien und Dateiendungen.

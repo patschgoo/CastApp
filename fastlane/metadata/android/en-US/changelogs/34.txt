@@ -1,0 +1,5 @@
+CastApp 4.10.1
+• Holding rewind/fast-forward on converted videos reloads only once, at the final position.
+• If a conversion breaks mid-play, the file is tried as it is from there before it is skipped.
+• If the sound drops out during conversion, CastApp now shows a note.
+• Smaller fixes for SEEK, shared files and file endings.

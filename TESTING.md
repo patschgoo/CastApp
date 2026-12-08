@@ -275,6 +275,8 @@ For a Shield that holds the drives (Plex Media Server and/or **Transfer files ov
 | Heat guard | Convert a long video (or mirror in 4K) on a warm phone | When the phone gets hot the quality goes one step down instead of stuttering | Debug log + phone model |
 | Dolby sound to AAC | Cast a web-link MKV with AC-3 or E-AC-3 sound to a Chromecast | Picture and sound play (the sound is converted to AAC); on a phone with no Dolby decoder FFmpeg does it; if neither can, the "no sound" note shows | Debug log + the file's audio format |
 | Burned-in subtitles | Cast an MKV with ASS/SSA or picture subtitles (PGS, VobSub) to a Chromecast and pick that track | The subtitle is part of the picture, in time with the speech; if burning isn't possible a readable track or none is used, with a note | Debug log + screenshot |
+| Hold to scrub (converted) | Cast a `.ts` or AVI to a Chromecast, send SEEK_BY repeatedly for 5 s (AniBox: hold the skip button) | One reload shortly after you let go, at the final position; no queue of reloads | Debug log + cast diary |
+| Conversion breaks mid-play | Cast a damaged `.ts` to a Chromecast | The file is tried as it is from that position once, then the item is skipped with a message; if only the sound breaks, a "sound stopped" note shows | Debug log |
 | Match frame rate (CastApp TV) | On the Shield turn on the frame-rate matching, play 23.976 fps and 25 fps videos | The TV switches refresh rate for the video and back when it closes; off by default | Photo of the TV + TV model |
 
 ## Automation and Wear OS

@@ -78,7 +78,10 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.10.0)
+## State (version 4.10.1)
+
+4.10.1 (2026-12-08): fixes from the review of 4.10.0. Hold-to-scrub in converted mode: `service/SeekCoalescer.kt` keeps the newest wanted position, `MediaCastSession.reloadSoon` reloads the stream once after 600 ms of quiet (no queue of 45 s reloads), `seekBy` adds to the pending target, `seekTo` clamps to duration - 1 s, `SeekCoalescer.add` is overflow-safe. `recoverFromError`: a conversion chosen by `castRemuxFirst` that breaks mid-play is tried once as the file as it is (`remuxRefused`, filtered out of the plan in `playIndex`) before the item is skipped. `Transcoder.onAudioFailed` + note `convert_audio_failed` when the sound conversion breaks off (was silent), channel count/sample rate defaults when missing. `castCantTakeContainer` strips `#fragment` and prefers the uri's ending over the title's; `CastRenderer` rethrows CancellationException around getReceiverStatus; `CastFileActivity.sharedUris` refuses file:// and CastApp's own content providers. Not tried on a device, not compiled (no SDK in that session).
+
 
 4.10.0 (2026-12-07): the user's Play on TV report (thread "Fix casting control from the phone": AniBox for Android cast Digimon
 Adventure, German dub `.ts` files, to a Chromecast: no sound, no control from the phone, the video came back after unplugging).

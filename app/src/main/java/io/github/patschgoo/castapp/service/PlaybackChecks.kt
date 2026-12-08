@@ -76,7 +76,7 @@ internal object PlaybackChecks {
     fun castCantTakeContainer(mime: String, title: String, uri: String): Boolean {
         val m = mime.lowercase().substringBefore(';').trim()
         if (m in REMUX_MIMES) return true
-        val ends = listOf(title, uri.substringBefore('?')).map { it.substringAfterLast('/').substringAfterLast('.', "").lowercase() }
+        val ends = listOf(uri.substringBefore('#').substringBefore('?'), title).map { it.substringAfterLast('/').substringAfterLast('.', "").lowercase() }
         return ends.any { it in REMUX_ENDINGS }
     }
 

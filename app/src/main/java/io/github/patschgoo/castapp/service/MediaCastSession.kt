@@ -174,6 +174,8 @@ class MediaCastSession(
     @Volatile private var conversionCopies: Pair<String, () -> Boolean>? = null
     /** Files whose copied picture didn't play on this TV: converted in full from then on. */
     private val copyRefused: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    /** 4.10.1: files whose first-choice conversion (castRemuxFirst) broke mid-play: play them as they are. */
+    private val remuxRefused: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val variantCache = ConcurrentHashMap<String, List<HlsVariant>>()
     private val generated = ConcurrentHashMap<String, List<Cue>>()
     private val generatedDone: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -546,6 +548,7 @@ class MediaCastSession(
             server.writeResponseHead(out, 500, "Conversion failed", "text/plain", 0, emptyMap())
             return
         }
+        transcoder.onAudioFailed = { warnSoundLost(item) }
         transcoder.hub.subscribe(queue)
         try {
             transcoder.start()
@@ -1132,6 +1135,7 @@ class MediaCastSession(
 
         var options = plan(item)
         if (onlyFrom != null) options = options.dropWhile { it != onlyFrom }.ifEmpty { plan(item) }
+        if (item.uri in remuxRefused) options = options.filter { it != Delivery.CONVERT }.ifEmpty { options }
         if (guestLink) options = listOf(Delivery.PROXY) // never straight to the TV, never converted from the link
         // Dolby Digital sound on a Chromecast: most only pass it on over HDMI, so convert it to AAC first.
         // Web links too (a link to an MKV); not a server's file (Plex/Jellyfin are asked for AAC), not live or HLS.
@@ -1320,6 +1324,11 @@ class MediaCastSession(
         item.title, problem.describe(),
     )
 
+    /** 4.10.1: the sound conversion broke off mid-way, the picture goes on without it: say so once per file. */
+    private fun warnSoundLost(item: MediaItem) {
+        if (noSoundWarned.add(item.uri)) CastController.message(Txt.s(R.string.convert_audio_failed))
+    }
+
     /** The converted video has no sound: say so once per file. */
     private fun warnNoSound(item: MediaItem, mime: String) {
         if (noSoundWarned.add(item.uri)) CastController.message(Txt.s(R.string.convert_no_sound, ConvertChecks.codecName(mime)))
@@ -1420,22 +1429,41 @@ class MediaCastSession(
 
     fun seekTo(positionMs: Long) {
         if (current.live) return
-        val target = positionMs.coerceAtLeast(0)
+        val duration = (CastController.state.value as? CastState.Active)?.durationMs ?: 0L
+        val target = positionMs.coerceAtLeast(0).let { if (duration > 1000) it.coerceAtMost(duration - 1000) else it }
         jumpTimeline((CastController.state.value as? CastState.Active)?.paused != true, target)
         update { it.copy(positionMs = target, positionAt = SystemClock.elapsedRealtime()) }
         if (delivery == Delivery.CONVERT) {
             // A converted stream can't seek on the TV: convert again from the new position.
-            scope.launch { playIndex(index, target, onlyFrom = Delivery.CONVERT) }
+            reloadSoon(target)
         } else {
             control { it.seek(target) }
+        }
+    }
+
+    /** Hold-to-scrub sends many seeks: the converted stream is started again once, after a short quiet time. */
+    private val seekCoalescer = SeekCoalescer()
+    @Volatile private var seekReload: Job? = null
+
+    private fun reloadSoon(target: Long) {
+        seekCoalescer.request(target, SystemClock.elapsedRealtime())
+        if (seekReload?.isActive == true) return
+        seekReload = scope.launch {
+            while (true) {
+                val wait = seekCoalescer.waitMs(SystemClock.elapsedRealtime())
+                if (wait > 0) { delay(wait); continue }
+                val t = seekCoalescer.take() ?: break
+                playIndex(index, t, onlyFrom = Delivery.CONVERT)
+                if (seekCoalescer.pending() == null) break
+            }
         }
     }
 
     fun seekBy(deltaMs: Long) {
         if (current.live) return
         val s = CastController.state.value as? CastState.Active ?: return
-        val now = s.positionNow(SystemClock.elapsedRealtime())
-        val target = (now + deltaMs).let { if (s.durationMs > 0) it.coerceAtMost(s.durationMs - 1000) else it }
+        val now = seekCoalescer.pending() ?: s.positionNow(SystemClock.elapsedRealtime())
+        val target = SeekCoalescer.add(now, deltaMs).let { if (s.durationMs > 0) it.coerceAtMost(s.durationMs - 1000) else it }
         seekTo(target)
     }
 
@@ -2160,6 +2188,12 @@ class MediaCastSession(
         val position = s?.positionNow(SystemClock.elapsedRealtime()) ?: 0
         if (current.type == MediaType.VIDEO && !current.isHls && delivery != Delivery.CONVERT && settings.convert != ConvertMode.OFF) {
             playIndex(index, position, onlyFrom = Delivery.CONVERT)
+        } else if (delivery == Delivery.CONVERT && current.type == MediaType.VIDEO && PlaybackChecks.castRemuxFirst(current, device) &&
+            current.uri !in remuxRefused && !PlaybackChecks.retryWithoutCopy(delivery, pictureCopied(current), current.uri in copyRefused)
+        ) {
+            // The conversion chosen first for this container broke off: try the file as it is from here, once.
+            remuxRefused.add(current.uri)
+            playIndex(index, position)
         } else if (PlaybackChecks.retryWithoutCopy(delivery, pictureCopied(current), current.uri in copyRefused)) {
             // The copied picture broke off on the TV: convert it in full from there.
             refuseCopy(current)

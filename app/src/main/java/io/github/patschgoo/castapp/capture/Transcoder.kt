@@ -71,6 +71,9 @@ class Transcoder(
     @Volatile var droppedAudioMime: String? = null
         private set
 
+    /** 4.10.1: called once when the sound conversion broke off and the rest of the video plays without sound. */
+    @Volatile var onAudioFailed: (() -> Unit)? = null
+
     /** The picture is copied as it is, not converted (false again if the copy couldn't start). */
     @Volatile var copying = false
         private set
@@ -383,7 +386,7 @@ class Transcoder(
                 seekTo(startUs)
             }
             val rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-            val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            val channels = if (format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) format.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else 2
             val asc = format.bytes("csd-0") ?: throw IOException("AAC without its configuration")
             hub.setAudioConfig(AudioConfig(rate, channels, asc, format.intOrNull(MediaFormat.KEY_BIT_RATE)?.takeIf { it > 0 } ?: 128_000))
             var buffer = ByteBuffer.allocate(16 * 1024)
@@ -444,8 +447,8 @@ class Transcoder(
             val ffmpeg = ff ?: if (dec == null) openFfmpeg(format) ?: throw IOException("No decoder for $mime") else null
             ffAudio = ffmpeg
 
-            var rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-            var channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            var rate = if (format.containsKey(MediaFormat.KEY_SAMPLE_RATE)) format.getInteger(MediaFormat.KEY_SAMPLE_RATE) else 48_000
+            var channels = if (format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) format.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else 2
             var floatPcm = false
             var outRate = 0
             var enc: MediaCodec? = null
@@ -602,6 +605,7 @@ class Transcoder(
         } catch (e: InterruptedException) {
         } catch (e: Exception) {
             Log.w(TAG, "Audio conversion failed", e)
+            try { onAudioFailed?.invoke() } catch (_: Exception) {}
         } finally {
             queue.endTrack(FragmentedMp4.AUDIO_TRACK_ID)
             try { decoder?.stop() } catch (_: Exception) {}

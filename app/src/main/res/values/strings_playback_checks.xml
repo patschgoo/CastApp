@@ -17,6 +17,7 @@
          (%1$s: title, %2$s: one of the convert_reason_* texts) -->
     <string name="convert_cant_played_original">Playing \"%1$s\" as it is: this phone can\'t convert it (%2$s)</string>
     <!-- %1$s: a sound codec such as DTS -->
+    <string name="convert_audio_failed">The sound stopped working during conversion: the rest plays without sound</string>
     <string name="convert_no_sound">No sound: this phone can\'t decode %1$s audio</string>
 
     <!-- A Chromecast would play a DTS / TrueHD sound track (%1$s: TV name, %2$s: codec) -->

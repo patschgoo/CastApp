@@ -10,6 +10,7 @@
     <string name="convert_reason_decoder">kein Decoder für Videos im Format %1$s</string>
     <string name="convert_codec_10bit">10-Bit</string>
     <string name="convert_cant_played_original">„%1$s“ läuft unverändert: Dieses Handy kann es nicht umwandeln (%2$s)</string>
+    <string name="convert_audio_failed">Der Ton ist bei der Umwandlung ausgefallen: der Rest läuft ohne Ton</string>
     <string name="convert_no_sound">Kein Ton: Dieses Handy kann %1$s-Ton nicht dekodieren</string>
 
     <string name="cast_sound_pick_other">%1$s kann keinen %2$s-Ton abspielen: Wähle eine andere Tonspur</string>

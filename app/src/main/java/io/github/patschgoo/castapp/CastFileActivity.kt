@@ -138,7 +138,13 @@ class CastFileActivity : ComponentActivity() {
             .any { path.endsWith(it) }
     }
 
-    private fun sharedUris(intent: Intent): List<Uri> = when (intent.action) {
+    /** Shared files; never file:// (not readable anyway) nor CastApp's own content providers (its private files). */
+    private fun sharedUris(intent: Intent): List<Uri> = rawSharedUris(intent).filter { uri ->
+        val scheme = uri.scheme?.lowercase()
+        scheme != "file" && !(scheme == "content" && uri.authority?.startsWith(packageName, ignoreCase = true) == true)
+    }
+
+    private fun rawSharedUris(intent: Intent): List<Uri> = when (intent.action) {
         Intent.ACTION_SEND -> listOfNotNull(
             if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
             else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM),

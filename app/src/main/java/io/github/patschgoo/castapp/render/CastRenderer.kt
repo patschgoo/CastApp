@@ -62,7 +62,7 @@ class CastRenderer(override val device: CastDevice) : MediaRenderer {
             throw CastException(Txt.s(R.string.err_cant_reach, device.name, device.host))
         }
         rejoinSession?.let { wanted ->
-            val running = try { c.getReceiverStatus() } catch (_: Exception) { null }
+            val running = try { c.getReceiverStatus() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
             if (running != null && !CastRejoin.stillRunning(running, wanted)) {
                 c.close()
                 throw TvSessionGoneException()
