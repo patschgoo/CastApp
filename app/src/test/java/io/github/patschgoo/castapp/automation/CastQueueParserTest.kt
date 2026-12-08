@@ -327,7 +327,8 @@ class CastQueueParserTest {
     @Test
     fun theRecordedReferrerOnlyCountsFromAndroid11() {
         // Before Android 11, Android did not check the package an app claimed when starting an activity.
-        val r = refused(episodes, reportTo(), caller = CallerEvidence(referrer = app, sdk = 29))
+        // 4.11.0: the direct path always carries the right secret now, so this is checked on the sheet path
+        val r = (confirm(reportTo(), caller = CallerEvidence(referrer = app, sdk = 29)) as ParsedRequest.Rejected).result
         assertEquals(AutomationResult.CODE_UNAUTHORIZED, r.code)
         assertTrue(r.message.contains("startActivityForResult"))
     }
@@ -335,8 +336,7 @@ class CastQueueParserTest {
     @Test
     fun reportToAnotherAppIsRefused() {
         val caller = CallerEvidence(callingActivity = "com.example.other", referrer = "com.example.other", sdk = 34)
-        assertEquals(AutomationResult.CODE_UNAUTHORIZED, refused(episodes, reportTo(), caller = caller).code)
-        // ...and so on the sheet path.
+        // (4.11.0: the direct path needs the secret, which vouches for report_to; the sheet path checks the caller.)
         assertEquals(AutomationResult.CODE_UNAUTHORIZED, (confirm(reportTo(), caller = caller) as ParsedRequest.Rejected).result.code)
     }
 
@@ -344,7 +344,7 @@ class CastQueueParserTest {
     fun aBroadcastNeedsTheSecretForReportTo() {
         // A broadcast tells nothing about its sender (unless it shares its identity on Android 14+).
         val broadcast = CallerEvidence(sdk = 33)
-        assertEquals(AutomationResult.CODE_UNAUTHORIZED, refused(episodes, reportTo(), caller = broadcast).code)
+        assertEquals(AutomationResult.CODE_UNAUTHORIZED, refused(episodes, reportTo() + (Api.EXTRA_SECRET to "wrong"), config = locked, caller = broadcast).code)
         assertEquals(app, queue(episodes, reportTo() + (Api.EXTRA_SECRET to "s3cret"), config = locked, caller = broadcast).queue.reportTo)
         assertEquals(app, queue(episodes, reportTo(), caller = CallerEvidence(sharedIdentity = app, sdk = 34)).queue.reportTo)
     }
