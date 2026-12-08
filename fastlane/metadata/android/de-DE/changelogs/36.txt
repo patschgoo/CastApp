@@ -1,0 +1,3 @@
+CastApp 4.11.1
+• Chromecast: Videos, die CastApp vorher umwandelt (wie .ts-TV-Aufnahmen), behalten ihren Ton, wenn er langsam startet (bis zu 15 s statt 2,5 s Wartezeit).
+• Ein umgewandeltes Video zu beenden schließt CastApp nicht mehr.

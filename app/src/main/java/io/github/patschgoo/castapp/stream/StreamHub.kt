@@ -37,6 +37,8 @@ class StreamHub {
     @Volatile private var audioExpected = false
     @Volatile private var initSegment: ByteArray? = null
     @Volatile private var initHasAudio = false
+    /** The sound side ended (finished, failed or stopped): no point waiting for its configuration any more. */
+    @Volatile private var audioGone = false
     @Volatile var keyFrameRequester: (() -> Unit)? = null
     /** Mirroring counts its frames for the Connection panel ([LiveStats]). */
     @Volatile var countFrames = false
@@ -70,6 +72,15 @@ class StreamHub {
     /** Audio sample rate of the published init segment, or null when it is video-only. */
     val publishedAudioRate: Int?
         get() = if (initHasAudio) audioConfig?.sampleRate else null
+
+    /** Whether the published init segment has a sound track (false = the stream plays without sound). */
+    val initWithSound: Boolean get() = initHasAudio
+
+    /** Called when the sound side ends; a stream still waiting for its configuration then starts without it. */
+    fun audioEnded() {
+        audioGone = true
+        initLock.withLock { initReady.signalAll() }
+    }
 
     fun expectAudio(expected: Boolean) {
         audioExpected = expected
@@ -114,8 +125,11 @@ class StreamHub {
 
     /**
      * Waits for the init segment. If audio was expected but never showed up,
-     * the stream falls back to video-only after [audioGraceMs]. [failed]: the source gave up
-     * (the converter's decoder broke), so there's no point waiting out [timeoutMs].
+     * the stream falls back to video-only after [audioGraceMs], or at once when the sound side has
+     * ended ([audioEnded]). [failed]: the source gave up (the converter's decoder broke), so there's
+     * no point waiting out [timeoutMs]. Converting a file needs a long [audioGraceMs] (see
+     * [FILE_AUDIO_GRACE_MS]): its sound is read, decoded and encoded on its own thread and can be
+     * seconds behind a copied picture over a slow share; a short grace published a silent stream.
      */
     fun awaitInitSegment(timeoutMs: Long, audioGraceMs: Long = 2500, failed: () -> Boolean = { false }): ByteArray? {
         val start = System.nanoTime()
@@ -123,7 +137,7 @@ class StreamHub {
             while (initSegment == null) {
                 val elapsedMs = (System.nanoTime() - start) / 1_000_000
                 if (elapsedMs >= timeoutMs || failed()) return null
-                if (elapsedMs >= audioGraceMs && videoConfig != null) {
+                if (videoConfig != null && (elapsedMs >= audioGraceMs || (audioGone && audioConfig == null))) {
                     maybeBuildInit(forceWithoutAudio = true)
                     continue
                 }
@@ -209,6 +223,9 @@ class StreamHub {
 
     companion object {
         const val AAC_FRAME_SAMPLES = 1024
+
+        /** How long a file conversion waits for its sound before the stream starts without it. */
+        const val FILE_AUDIO_GRACE_MS = 15_000L
     }
 }
 

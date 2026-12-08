@@ -53,9 +53,11 @@ import io.github.patschgoo.castapp.stream.InterleavingQueue
 import io.github.patschgoo.castapp.stream.MediaServer
 import io.github.patschgoo.castapp.stream.MediaSource
 import io.github.patschgoo.castapp.stream.Mp4FragmentSerializer
+import io.github.patschgoo.castapp.stream.StreamHub
 import io.github.patschgoo.castapp.stream.Subtitles
 import io.github.patschgoo.castapp.stream.TokenHttpServer
 import io.github.patschgoo.castapp.stream.WebProxy
+import io.github.patschgoo.castapp.support.CastJournal
 import io.github.patschgoo.castapp.subtitles.Cue
 import io.github.patschgoo.castapp.subtitles.CueBuilder
 import io.github.patschgoo.castapp.subtitles.SpeechEngines
@@ -563,7 +565,18 @@ class MediaCastSession(
         try {
             server.stream("video/mp4") { body ->
                 // A decoder that breaks right away ends the stream at once, not after the full wait.
-                val init = transcoder.hub.awaitInitSegment(20_000, failed = { transcoder.error != null || ended.get() }) ?: return@stream
+                // 4.11.1: the sound gets up to 15 s (it was 2.5 s: over a slow share the copied picture was ready long
+                // before the freshly encoded sound, and the stream started without a sound track at all)
+                val waitFrom = System.currentTimeMillis()
+                val init = transcoder.hub.awaitInitSegment(
+                    25_000, audioGraceMs = StreamHub.FILE_AUDIO_GRACE_MS, failed = { transcoder.error != null || ended.get() },
+                ) ?: return@stream
+                val waited = System.currentTimeMillis() - waitFrom
+                CastJournal.event(
+                    "Converted stream ready after $waited ms, picture ${if (transcoder.copying) "copied" else "converted"}, " +
+                        if (transcoder.hub.initWithSound) "with sound" else "WITHOUT sound (${transcoder.audioError?.javaClass?.simpleName ?: transcoder.droppedAudioMime ?: "no sound in time"})",
+                )
+                if (!transcoder.hub.initWithSound && transcoder.droppedAudioMime == null) warnSoundLost(item)
                 body.write(init)
                 val serializer = Mp4FragmentSerializer(transcoder.hub.publishedAudioRate)
                 var unflushed = 0

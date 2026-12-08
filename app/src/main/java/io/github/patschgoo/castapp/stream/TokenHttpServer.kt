@@ -126,6 +126,10 @@ abstract class TokenHttpServer(private val preferredPort: Int, threadName: Strin
             out.flush()
         } catch (_: IOException) {
         } catch (_: RuntimeException) {
+        } catch (_: InterruptedException) {
+            // stop() ends the request threads with shutdownNow(): a converted stream waiting for its next
+            // sample was interrupted, and the uncaught exception closed the whole app (AniBox 0.80.0 crash)
+            Thread.currentThread().interrupt()
         } finally {
             closeQuietly(socket)
         }

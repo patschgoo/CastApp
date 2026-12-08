@@ -1,0 +1,3 @@
+CastApp 4.11.1
+• Chromecast: videos CastApp converts first (like .ts TV recordings) keep their sound when it is slow to start (it waits up to 15 s instead of 2.5 s).
+• Stopping a converted video no longer closes CastApp.

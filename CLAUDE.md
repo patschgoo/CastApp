@@ -78,7 +78,9 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.11.0)
+## State (version 4.11.1)
+
+4.11.1 (2026-12-08): the user's Digimon .ts files were still silent on a Chromecast (through CastApp and through AniBox), but had sound when CastApp mirrored the screen. Cause: `StreamHub.awaitInitSegment` started a converted stream without a sound track when the sound's AAC configuration came > 2.5 s after the (copied) picture's; with `freshSound` over a slow share that's normal. Now file conversions wait `StreamHub.FILE_AUDIO_GRACE_MS` (15 s; `MediaCastSession` and `HlsTranscode`), `hub.audioEnded()` (Transcoder audio threads' finally) starts at once when the sound gave up, `Transcoder.audioError`, a cast diary line per converted stream ("with sound" / "WITHOUT sound (reason)"). `TokenHttpServer.serve` catches InterruptedException (`stop()`'s shutdownNow crashed AniBox's copy of this code). Not tried on a device.
 
 4.11.0 (2026-12-08): risk check R7 + R9 (thread for the 8 Dec open tasks; user: "Thats fine" to the plan). R7: `PartyRules.KNOWN_VIDEO_SITES`/`knownVideoSite`; a guest link from another site goes to `Party.asks` (max 5, one per guest phone) and the casting card's `PartyLinkAsk` dialog asks Allow/Decline; Allow adds it and every later link of that site this party (`allowedSites`); the page says "Sent to the host". R9: `AutomationParser.parse` refuses an empty secret (`secretMatches("", x)` = false), `AutomationSettings` makes a secret when switched on, on load and instead of an empty one (Remove is gone); `TvReceiver.guard` defaults to ASK on TVs too (a saved Anyone stays). Not tried on a device.
 

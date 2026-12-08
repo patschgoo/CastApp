@@ -5,6 +5,7 @@ import android.util.Log
 import io.github.patschgoo.castapp.stream.FragmentedMp4
 import io.github.patschgoo.castapp.stream.HlsConversion
 import io.github.patschgoo.castapp.stream.InterleavingQueue
+import io.github.patschgoo.castapp.stream.StreamHub
 import io.github.patschgoo.castapp.stream.VodSegmenter
 
 /**
@@ -32,7 +33,7 @@ fun startHlsTranscode(
     val store = conversion.store
     val pump = Thread({
         try {
-            val init = transcoder.hub.awaitInitSegment(30_000, failed = { transcoder.error != null })
+            val init = transcoder.hub.awaitInitSegment(30_000, audioGraceMs = StreamHub.FILE_AUDIO_GRACE_MS, failed = { transcoder.error != null })
             if (init == null) {
                 store.finish(error = true)
                 return@Thread

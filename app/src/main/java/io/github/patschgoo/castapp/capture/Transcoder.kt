@@ -69,6 +69,9 @@ class Transcoder(
 
     /** The sound track has no decoder on this phone, so the converted video has no sound: its codec MIME. */
     @Volatile var droppedAudioMime: String? = null
+
+    /** Why the sound conversion broke off (null while it runs or when it ended normally). */
+    @Volatile var audioError: Throwable? = null
         private set
 
     /** 4.10.1: called once when the sound conversion broke off and the rest of the video plays without sound. */
@@ -413,8 +416,10 @@ class Transcoder(
         } catch (e: InterruptedIOException) {
         } catch (e: Exception) {
             Log.w(TAG, "Copying the sound failed", e)
+            audioError = e
         } finally {
             queue.endTrack(FragmentedMp4.AUDIO_TRACK_ID)
+            hub.audioEnded()
             reader?.release()
         }
     }
@@ -605,9 +610,11 @@ class Transcoder(
         } catch (e: InterruptedException) {
         } catch (e: Exception) {
             Log.w(TAG, "Audio conversion failed", e)
+            audioError = e
             try { onAudioFailed?.invoke() } catch (_: Exception) {}
         } finally {
             queue.endTrack(FragmentedMp4.AUDIO_TRACK_ID)
+            hub.audioEnded()
             try { decoder?.stop() } catch (_: Exception) {}
             try { decoder?.release() } catch (_: Exception) {}
             try { encoder?.stop() } catch (_: Exception) {}
