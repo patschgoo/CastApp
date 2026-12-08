@@ -92,11 +92,14 @@ Any device you've cast to once is **remembered**. If its IP address changes, Cas
 - **Queue editing**: reorder, remove, add, shuffle and repeat.
 - **Sleep timer**, also "end of video".
 - **Audio track choice**. Tracks the TV can't play are converted on the phone.
-- **Built-in subtitle tracks** of a file (text ones; picture subtitles such as PGS and VobSub are not supported).
+- **Built-in subtitle tracks** of a file. On a Chromecast, styled (ASS/SSA) and picture subtitles (PGS, VobSub, DVB) are burned into the converted picture (Settings → Subtitle look); CastApp TV shows them itself.
 - **One subtitle picker**: Off, the file's own, built-in, written by the phone, or found online.
 - **Subtitle look** (size, colour, background) on Google Cast and CastApp TV, and **timing** in steps of 0.5 s.
 - **Subtitles written ahead** for the next files in the queue.
 - Apple TV and Roku get converted files as HLS.
+- **Dolby sound** (AC-3, E-AC-3) and TV recordings (.ts, .avi, .mpg, .flv, .wmv) are converted for Chromecasts first, with fresh AAC sound; the file as it is stays the fallback.
+- **Skip intro** (chapters, Plex and Jellyfin markers), **Next plays by itself** (only your own play list), **Even loudness**, a **second subtitle language** at the top, **seek previews**, a **slideshow with music** and a **heat guard** that lowers the quality before the phone gets too hot.
+- **Party queue**: friends on the same Wi-Fi scan a QR code and add links or videos from their phone's browser, no app needed; links from sites CastApp doesn't know wait for your OK. Guests may use a shared remote, and a friend with CastApp can take the TV over with **My turn**.
 
 **Audio mode** (switch at the top):
 
@@ -207,8 +210,8 @@ While you mirror your phone to a CastApp TV, tap **Swap: TV → phone**. The TV 
 
 | Setting | Meaning | Default |
 |---|---|---|
-| Anyone on the network | Every device on the Wi-Fi can cast | TVs |
-| Ask first | You confirm each new sender | Phones |
+| Anyone on the network | Every device on the Wi-Fi can cast | (kept if you picked it before 4.11) |
+| Ask first | You confirm each new sender | TVs and phones |
 | Only paired phones | A phone enters a 4-digit code once | |
 
 ## Several screens, joining and handing over
@@ -367,7 +370,7 @@ If the player doesn't start, CastApp falls back to Google's standard player auto
 
 ## Automation and Wear OS
 
-**Automation (Tasker, MacroDroid, Home Assistant).** Under **Settings → Automation** you can let other apps control CastApp (off by default, with an optional secret). They can mirror to a TV, cast a link, a file or a whole play list (with subtitles and a start position), stop, play/pause, skip, set the volume and quality, switch "Receive on this phone" and open the remote, with a result code coming back. Apps such as media libraries can also offer "Play on TV" without the switch: CastApp then shows its "Cast to TV" sheet and casts only when you tap a TV. An app that sends a play list can ask to hear how it plays (started, progress, finished ...); CastApp tells only that app. [AUTOMATION.md](AUTOMATION.md) lists every intent and has examples for Tasker, MacroDroid, Home Assistant, `adb shell am` and app developers.
+**Automation (Tasker, MacroDroid, Home Assistant).** Under **Settings → Automation** you can let other apps control CastApp (off by default; since 4.11 every call needs the secret CastApp makes when you switch it on). They can mirror to a TV, cast a link, a file or a whole play list (with subtitles and a start position), stop, play/pause, skip, set the volume and quality, switch "Receive on this phone" and open the remote, with a result code coming back. Apps such as media libraries can also offer "Play on TV" without the switch: CastApp then shows its "Cast to TV" sheet and casts only when you tap a TV. An app that sends a play list can ask to hear how it plays (started, progress, finished ...); CastApp tells only that app, and that app may also pause, jump, skip and stop its own play list without the secret. [AUTOMATION.md](AUTOMATION.md) lists every intent and has examples for Tasker, MacroDroid, Home Assistant, `adb shell am` and app developers.
 
 **Wear OS remote.** The **CastApp-wear.apk** build artifact is a small Wear OS 3+ app that shows what your phone is casting and has play/pause, previous/next, volume, stop and a "Mirror to (your last TV)" button; turning the bezel or crown (Galaxy Watch Classic bezel, Pixel Watch or TicWatch crown) changes the TV volume (the phone then shows a notification to confirm Android's capture prompt). It talks to the phone through the Wear Data Layer, so it needs Google Play services on the phone and the watch, and the same CastApp build on both (same signing key). Install it with `adb install CastApp-wear.apk` over the watch's Wi-Fi or Bluetooth debugging. A phone without Google Play services, or without a watch, works exactly as before.
 

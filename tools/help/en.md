@@ -87,6 +87,7 @@ see: anibox, several, notfound
 1. Install CastApp on the TV (on the Shield with Downloader: the address of CastApp.apk).
 2. Open CastApp on the TV once. It says "Ready to cast" and stays ready, also after a restart.
 3. On the phone it shows up with a **CastApp TV** label.
+- The first cast from a phone or app it doesn't know asks on the TV first (**Ask first**); paired phones cast straight away. You can change it to **Anyone on the network** or **Only paired phones (code)**.
 - It plays MKV, HEVC and styled subtitles itself, so Plex or the phone don't have to convert.
 - Other apps can cast to it too (it is a standard DLNA TV).
 - **Receive on this phone** makes a phone a receiver as well; **Swap: TV → phone** turns mirroring around.
@@ -113,6 +114,7 @@ see: several, extras
 5. A friend with CastApp open on their phone taps **My turn** on the page to take the TV over. With the remote allowed they just say yes in their CastApp; otherwise you're asked first.
 - Works with every TV CastApp casts to, also without CastApp on the TV.
 - YouTube links and links to devices at home (router, TV, NAS) can't go in the list; cast those from your phone.
+- A link from a site CastApp doesn't know waits for you: **Allow** (also takes later links from that site for this party) or **Decline**. The guest's page says "Sent to the host".
 - Friends' links play through your phone (never straight from the TV), so your phone needs to stay on the Wi-Fi while they play.
 - Each friend's phone sends one file at a time and can add up to 50 videos.
 - Videos sent by guests are deleted from your phone when the cast ends.
@@ -166,9 +168,9 @@ see: cast
 ## anibox | Using CastApp with AniBox
 group: tv
 see: castapptv, subs
-> AniBox keeps your library; CastApp TV on the Shield plays what AniBox sends.
+> AniBox keeps your library; CastApp TV on the Shield plays what AniBox sends. AniBox doesn't need CastApp on the phone.
 1. AniBox on the PC: **Play on TV** and pick CastApp TV.
-2. AniBox on the phone: **On TV** on a show sends the episodes to CastApp, which asks which TV.
+2. AniBox on the phone casts by itself (**On TV** on a show). With CastApp installed, **Through CastApp** is one more choice; then AniBox's Playing on TV bar can still pause, jump, skip and stop it.
 3. What you watch counts in AniBox; it marks episodes watched by itself.
 - AniBox picks the sound and subtitle track for CastApp TV, and converts sound the TV can't play.
 - AniBox has its own help, in its Help tab.

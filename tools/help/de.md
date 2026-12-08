@@ -92,6 +92,7 @@ see: anibox, several, notfound
 - **Auf diesem Handy empfangen** macht auch ein Handy zum Empfänger; **Tauschen: Fernseher → Handy** dreht das Spiegeln um.
 - **Bildrate an das Video anpassen** (auf dem Startbildschirm des Fernsehers, aus ab Werk) schaltet den Fernseher für Anime und Filme auf 24 Hz, damit Kameraschwenks nicht ruckeln.
 - **Nach Updates suchen** auf dem Startbildschirm des Fernsehers installiert ein neues CastApp mit der Fernbedienung.
+- Der erste Stream von einem unbekannten Handy oder einer App fragt zuerst am Fernseher (**Erst fragen**); gekoppelte Handys streamen sofort. Du kannst es auf **Jeder im Netzwerk** oder **Nur gekoppelte Handys (Code)** ändern.
 
 ## several | Mehrere Bildschirme, zuschauen und übergeben
 group: tv
@@ -113,6 +114,7 @@ see: several, extras
 5. Wer CastApp auf dem Handy offen hat, tippt auf der Seite auf **My turn** und übernimmt den Fernseher. Ist die Fernbedienung erlaubt, sagt er nur in seiner CastApp ja; sonst wirst du zuerst gefragt.
 - Klappt mit jedem Fernseher, auf den CastApp streamt, auch ohne CastApp auf dem Fernseher.
 - YouTube-Links und Links zu Geräten zu Hause (Router, Fernseher, NAS) passen nicht in die Liste; streame sie von deinem Handy.
+- Ein Link von einer Seite, die CastApp nicht kennt, wartet auf dich: **Erlauben** (gilt dann auch für spätere Links dieser Seite in dieser Party) oder **Ablehnen**. Auf der Seite des Gasts steht „Sent to the host“.
 - Links von Freunden laufen über dein Handy (nie direkt vom Fernseher), also bleib mit dem Handy im WLAN, solange sie laufen.
 - Jedes Handy eines Freundes schickt eine Datei nach der anderen und kann bis zu 50 Videos hinzufügen.
 - Von Gästen geschickte Videos werden vom Handy gelöscht, wenn das Streamen endet.
@@ -166,9 +168,9 @@ see: cast
 ## anibox | CastApp mit AniBox nutzen
 group: tv
 see: castapptv, subs
-> AniBox führt deine Bibliothek; CastApp TV auf der Shield spielt, was AniBox schickt.
+> AniBox führt deine Bibliothek; CastApp TV auf der Shield spielt, was AniBox schickt. AniBox braucht CastApp auf dem Handy nicht.
 1. AniBox am PC: **Play on TV** und CastApp TV wählen.
-2. AniBox auf dem Handy: **Am TV** bei einer Serie schickt die Folgen an CastApp, das nach dem Fernseher fragt.
+2. AniBox auf dem Handy streamt selbst (**Am TV** bei einer Serie). Ist CastApp installiert, gibt es zusätzlich **Über CastApp**; dann kann die TV-Leiste von AniBox weiter pausieren, springen, weiterschalten und stoppen.
 3. Was du schaust, zählt in AniBox; es markiert Folgen selbst als gesehen.
 - AniBox wählt Ton- und Untertitelspur für CastApp TV und wandelt Ton um, den der Fernseher nicht kann.
 - AniBox hat seine eigene Hilfe, im Reiter Hilfe.

@@ -11,6 +11,7 @@ CastApp casts to a Chromecast, NVIDIA Shield, Google TV, Google and Nest speaker
 • Receive a cast on the phone itself, and swap the direction
 • Resume where you stopped, edit the queue, set a sleep timer, pick audio and subtitle tracks
 • Send YouTube links to the YouTube app on the TV
+• Party queue: friends on your Wi-Fi add videos from their phone's browser, no app needed
 
 <b>Help when something doesn't work</b>
 Settings → Help &amp; support has a network check ("Why can't I find my TV?"), a "Test this phone" self-test, battery tips for your phone brand and a debug log you can send, only when you choose to.

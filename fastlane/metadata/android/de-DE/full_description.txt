@@ -11,6 +11,7 @@ CastApp überträgt auf Chromecast, NVIDIA Shield, Google TV, Google- und Nest-L
 • Auf dem Handy selbst empfangen und die Richtung tauschen
 • Dort weiterschauen, wo du aufgehört hast, Warteschlange bearbeiten, Einschlaftimer, Ton- und Untertitelspur wählen
 • YouTube-Links an die YouTube-App auf dem Fernseher schicken
+• Party-Warteschlange: Freunde in deinem WLAN fügen Videos aus dem Browser ihres Handys hinzu, ohne App
 
 <b>Hilfe, wenn etwas nicht klappt</b>
 Unter Einstellungen → Hilfe &amp; Support gibt es eine Netzwerkprüfung („Warum finde ich meinen Fernseher nicht?“), den Selbsttest „Dieses Handy testen“, Akku-Tipps für deine Handymarke und ein Fehlerprotokoll, das du nur sendest, wenn du es willst.
