@@ -1,0 +1,3 @@
+CastApp 4.13.1
+• Das Update-Fenster zeigt seine Knöpfe untereinander in voller Breite, so bricht kein Wort mehr in zwei Zeilen um (Installieren, Diese Version überspringen, Später).
+• Die Versionshinweise erscheinen als normaler Text, ohne **-Zeichen und ohne den „Full Changelog“-Link (auch auf CastApp TV).

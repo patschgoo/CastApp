@@ -32,6 +32,28 @@ data class ReleaseInfo(
             return names.indexOfFirst { it.equals(APK_NAME, ignoreCase = true) }
         }
 
+        private val COMPARE_LINE = Regex("""(?im)^\s*\**\s*full changelog\s*\**\s*:.*$""")
+        private val HEADING = Regex("""(?m)^[ \t]{0,3}#{1,6}[ \t]+""")
+        private val BULLET = Regex("""(?m)^([ \t]*)[-*+][ \t]+""")
+        private val LINK = Regex("""\[([^\]]+)]\((https?://[^)\s]+)\)""")
+
+        /**
+         * Release notes as plain text for a dialog: GitHub's "**Full Changelog**: …compare…" line goes,
+         * markdown marks (`**`, `__`, `#`, `` ` ``, links) are taken off, bullets become "•", and runs of
+         * empty lines shrink to one.
+         */
+        fun plainNotes(body: String): String {
+            var t = body.replace("\r\n", "\n").replace('\r', '\n')
+            t = COMPARE_LINE.replace(t, "")
+            t = LINK.replace(t) { it.groupValues[1] }
+            t = HEADING.replace(t, "")
+            t = BULLET.replace(t) { it.groupValues[1] + "• " }
+            t = t.replace("**", "").replace("__", "").replace("`", "")
+            t = t.lines().joinToString("\n") { it.trimEnd() }
+            t = Regex("""\n{3,}""").replace(t, "\n\n")
+            return t.trim()
+        }
+
         /** Parses the answer of `GET /repos/{owner}/{repo}/releases/latest`; null if it is not a release. */
         fun parse(json: String): ReleaseInfo? = try {
             val o = JSONObject(json)
@@ -50,7 +72,7 @@ data class ReleaseInfo(
             ReleaseInfo(
                 tag = tag,
                 name = o.optString("name").ifEmpty { tag },
-                notes = o.optString("body").trim(),
+                notes = plainNotes(o.optString("body")),
                 pageUrl = o.optString("html_url").ifEmpty { Updates.RELEASES_PAGE },
                 apkUrl = apk,
                 apkSize = size,

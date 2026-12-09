@@ -50,7 +50,7 @@ class ReleaseParsingTest {
         assertEquals("v3.2.0", r.tag)
         assertEquals("3.2.0", r.version)
         assertEquals("Version 3.2", r.name)
-        assertTrue(r.notes.startsWith("- new things"))
+        assertEquals("• new things\n• fixes", r.notes)
         assertEquals("https://github.com/patschgoo/CastApp/releases/download/v3.2.0/CastApp.apk", r.apkUrl)
         assertEquals(12345L, r.apkSize)
     }

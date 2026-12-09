@@ -1,0 +1,3 @@
+CastApp 4.13.1
+• The update window shows its buttons one under the other, full width, so no word breaks over two lines (Install, Skip this version, Later).
+• Release notes show as plain text, without ** marks and without the "Full Changelog" link (also on CastApp TV).
