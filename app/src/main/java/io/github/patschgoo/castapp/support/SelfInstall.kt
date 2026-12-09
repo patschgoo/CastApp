@@ -24,7 +24,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /** Log lines of the updater (logcat, so they are in the debug report). */
-private object DebugLog {
+private object UpdateLog {
     fun i(tag: String, msg: String) { android.util.Log.i("CastApp-$tag", msg) }
     fun w(tag: String, msg: String, e: Throwable? = null) { android.util.Log.w("CastApp-$tag", msg, e) }
 }
@@ -72,7 +72,7 @@ object SelfInstall {
                 )
                 session.commit(status.intentSender)
             }
-            DebugLog.i("update", "Handed ${apk.length() / 1024} KB to Android's installer (session $id, ${if (silentPossible()) "no question asked for" else "Android asks once"})")
+            UpdateLog.i("update", "Handed ${apk.length() / 1024} KB to Android's installer (session $id, ${if (silentPossible()) "no question asked for" else "Android asks once"})")
         } catch (e: Exception) {
             runCatching { installer.abandonSession(id) }
             throw e
@@ -87,7 +87,7 @@ object SelfInstall {
         try {
             activity.startActivity(confirm)
         } catch (e: Exception) {
-            DebugLog.w("update", "Couldn't show Android's install screen", e)
+            UpdateLog.w("update", "Couldn't show Android's install screen", e)
         }
     }
 
@@ -108,7 +108,7 @@ object SelfInstall {
         try {
             nm.notify(id, n)
         } catch (e: SecurityException) { // notifications are off for CastApp
-            DebugLog.i("update", "No notification allowed: $title")
+            UpdateLog.i("update", "No notification allowed: $title")
         }
     }
 
@@ -138,23 +138,23 @@ class SelfInstallReceiver : BroadcastReceiver() {
                 val confirm = (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
                 else intent.getParcelableExtra(Intent.EXTRA_INTENT)) ?: return
                 confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                DebugLog.i("update", "Android wants one tap to install this update (first update this way, or Android ${Build.VERSION.RELEASE})")
+                UpdateLog.i("update", "Android wants one tap to install this update (first update this way, or Android ${Build.VERSION.RELEASE})")
                 if (InUse.onScreen) {
                     try {
                         context.startActivity(confirm)
                         return
                     } catch (e: Exception) {
-                        DebugLog.w("update", "Couldn't show Android's install screen", e)
+                        UpdateLog.w("update", "Couldn't show Android's install screen", e)
                     }
                 }
                 // In the background Android doesn't let an app open a screen: kept for the next start, and a notification
                 SelfInstall.pendingConfirm = confirm
                 SelfInstall.noteConfirm(context, confirm)
             }
-            PackageInstaller.STATUS_SUCCESS -> DebugLog.i("update", "Installed")
+            PackageInstaller.STATUS_SUCCESS -> UpdateLog.i("update", "Installed")
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
-                DebugLog.w("update", "Android didn't install the update: status $status $msg")
+                UpdateLog.w("update", "Android didn't install the update: status $status $msg")
                 Updates.installFailed(context, msg)
             }
         }
@@ -167,7 +167,7 @@ class UpdatedReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val prefs = SupportPrefs.of(context)
         val auto = prefs.getString(SupportPrefs.AUTO_PENDING, "").orEmpty()
-        DebugLog.i("update", "Updated to ${BuildConfig.VERSION_NAME}${if (auto == BuildConfig.VERSION_NAME) " by itself" else ""}")
+        UpdateLog.i("update", "Updated to ${BuildConfig.VERSION_NAME}${if (auto == BuildConfig.VERSION_NAME) " by itself" else ""}")
         if (auto.isNotEmpty() && auto == BuildConfig.VERSION_NAME) {
             prefs.edit().putString(SupportPrefs.AUTO_DONE, auto).apply()
             SelfInstall.noteDone(context, auto)
@@ -244,7 +244,7 @@ class UpdateJob : JobService() {
                 .setPersisted(true)
                 .apply { if (Build.VERSION.SDK_INT >= 26) setRequiresBatteryNotLow(true) }
                 .build()
-            runCatching { js.schedule(job) }.onFailure { DebugLog.w("update", "Couldn't plan the update checks", it) }
+            runCatching { js.schedule(job) }.onFailure { UpdateLog.w("update", "Couldn't plan the update checks", it) }
         }
     }
 }
