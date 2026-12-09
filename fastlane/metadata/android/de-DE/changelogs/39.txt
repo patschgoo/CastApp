@@ -1,0 +1,4 @@
+CastApp 4.13.0
+• Updates von selbst: Alle paar Stunden lädt CastApp im WLAN oder per Kabel eine neue Version und installiert sie, während du es nicht benutzt (Einstellungen → Hilfe & Support, standardmäßig an; auf CastApp TV unter Nach Updates suchen).
+• Ab Android 12 installiert Android sie ohne Nachfrage; das erste Update danach kann noch einmal fragen. Shield und Fire TV (Android 11 und älter) fragen beim nächsten Öffnen von CastApp einmal mit Installieren.
+• Installieren überspringt jetzt auch Androids zusätzliche Seite; eine Benachrichtigung sagt, wenn sich CastApp selbst aktualisiert hat.

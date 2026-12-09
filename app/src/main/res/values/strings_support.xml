@@ -12,7 +12,7 @@
     <string name="check_updates_title">Check for updates</string>
     <string name="check_updates_summary">CastApp is installed from GitHub, so it checks there. Only github.com is contacted and nothing about you is sent.</string>
     <string name="auto_update_title">Check for updates automatically</string>
-    <string name="auto_update_summary">Looks once a day when the app starts</string>
+    <string name="auto_update_summary">Looks once a day when the app starts, and every few hours in the background while updates install by themselves</string>
     <string name="battery_title">Battery &amp; background</string>
     <string name="battery_summary_exempt">CastApp is allowed to run in the background. Tap for phone-specific tips.</string>
     <string name="battery_summary_limited">Needed so casting a file keeps playing with the screen off</string>

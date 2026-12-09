@@ -14,6 +14,14 @@ object SupportPrefs {
     const val DND_SAVED_FILTER = "dnd_saved_filter"
     const val DND_SET_FILTER = "dnd_set_filter"
     const val BATTERY_ASKED = "battery_asked"
+    /** 4.13.0: download and install updates by themselves (needs AUTO_UPDATE_CHECK too). */
+    const val AUTO_INSTALL = "auto_update_install"
+    /** 4.13.0: the version handed to Android by the automatic update, and the one that then went in. */
+    const val AUTO_PENDING = "auto_update_pending"
+    const val AUTO_DONE = "auto_update_done"
+    /** 4.13.0, Android 11 and older: when a downloaded update was last offered with Android's Install button. */
+    const val ASKED_AT = "auto_update_asked_at"
+    const val ASKED_FOR = "auto_update_asked_for"
 
     fun of(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences("support", Context.MODE_PRIVATE)

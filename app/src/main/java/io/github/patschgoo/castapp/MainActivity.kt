@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         CastApp.get(this).devices.startDiscovery()
+        io.github.patschgoo.castapp.support.Updates.onAppOpened(this) // 4.13.0: an update waiting for Android's one tap
         io.github.patschgoo.castapp.multi.Peers.acquire(this, "ui")
     }
 

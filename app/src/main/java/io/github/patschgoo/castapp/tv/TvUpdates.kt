@@ -10,6 +10,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
@@ -102,5 +105,20 @@ internal fun TvUpdatePanel(onClose: () -> Unit) {
                 }
             }
         }
+        // 4.13.0: updates by themselves (on by default); Android 11 TVs still ask once when CastApp TV opens
+        var auto by remember { mutableStateOf(Updates.autoInstallOn(context)) }
+        TvButton(
+            stringResource(R.string.tv_auto_install) + ": " + stringResource(if (auto) R.string.tv_auto_install_on else R.string.tv_auto_install_off),
+            modifier = Modifier.padding(top = 12.dp),
+        ) {
+            auto = !auto
+            if (auto) io.github.patschgoo.castapp.support.SupportPrefs.of(context).edit()
+                .putBoolean(io.github.patschgoo.castapp.support.SupportPrefs.AUTO_UPDATE_CHECK, true).apply()
+            Updates.setAutoInstall(context, auto)
+        }
+        Text(
+            stringResource(if (io.github.patschgoo.castapp.support.SelfInstall.silentPossible()) R.string.auto_install_summary else R.string.auto_install_summary_old),
+            style = tvText(TvSize.small), color = muted,
+        )
     }
 }
