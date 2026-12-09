@@ -3,8 +3,26 @@ package io.github.patschgoo.castapp.ui
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -56,7 +74,12 @@ class WholeWordsAutoSize(private val min: TextUnit = 9.sp, private val max: Text
     override fun hashCode() = (min.hashCode() * 31 + max.hashCode()) * 31 + step.hashCode()
 }
 
-/** Text that breaks only between words and shrinks (down to [min]) when one word is still too wide. */
+/**
+ * Text that breaks only between words and gets smaller (down to [min]) when a word is still too
+ * wide. It lays itself out with [rememberTextMeasurer] in exactly the style it draws (the same
+ * font, size and weight), for every width it is offered, also when a row asks for its intrinsic
+ * height first (Material's segmented buttons do), so the size it picks is the size it draws.
+ */
 @Composable
 fun WholeWordsFitText(
     text: String,
@@ -67,9 +90,50 @@ fun WholeWordsFitText(
     min: TextUnit = 9.sp,
     textAlign: TextAlign? = null,
 ) {
-    val max = LocalTextStyle.current.merge(style).fontSize.let { if (it.isUnspecified) 14.sp else it }
-    Text(
-        text, modifier, color = color, style = style, maxLines = maxLines, textAlign = textAlign,
-        autoSize = WholeWordsAutoSize(min = min, max = max),
+    val merged = LocalTextStyle.current.merge(style).let { if (textAlign != null) it.copy(textAlign = textAlign) else it }
+    val max = merged.fontSize.let { if (it.isUnspecified) 14.sp else it }
+    val ink = color.takeOrElse { merged.color.takeOrElse { LocalContentColor.current } }
+    val measurer = rememberTextMeasurer()
+    val drawn = remember { mutableStateOf<TextLayoutResult?>(null) }
+    fun fit(width: Int): TextLayoutResult {
+        var size = max.value
+        var last: TextLayoutResult? = null
+        while (true) {
+            val r = measurer.measure(
+                text, merged.copy(fontSize = size.sp), maxLines = maxLines, softWrap = true,
+                constraints = Constraints(maxWidth = width.coerceAtLeast(0)),
+            )
+            last = r
+            if (!r.didOverflowWidth && !r.multiParagraph.didExceedMaxLines && !r.splitsAWord()) return r
+            if (size - 0.5f < min.value) return last
+            size -= 0.5f
+        }
+    }
+    val policy = remember(text, merged, maxLines, min) {
+        object : MeasurePolicy {
+            override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+                val width = if (constraints.hasBoundedWidth) constraints.maxWidth
+                else measurer.measure(text, merged, maxLines = 1, softWrap = false).size.width
+                val r = fit(width)
+                drawn.value = r
+                val w = if (textAlign != null && constraints.hasBoundedWidth) constraints.maxWidth else r.size.width
+                return layout(constraints.constrainWidth(w), constraints.constrainHeight(r.size.height)) {}
+            }
+            override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = fit(width).size.height
+            override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = fit(width).size.height
+            override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) =
+                measurer.measure(text, merged, maxLines = 1, softWrap = false).size.width
+            override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) =
+                text.split(Regex("\\s+")).maxOfOrNull { measurer.measure(it, merged.copy(fontSize = min), maxLines = 1, softWrap = false).size.width } ?: 0
+        }
+    }
+    Layout(
+        modifier
+            .semantics { this.text = AnnotatedString(text) }
+            .drawBehind {
+                val r = drawn.value ?: return@drawBehind
+                drawText(r, color = ink, topLeft = androidx.compose.ui.geometry.Offset(0f, (size.height - r.size.height) / 2f))
+            },
+        policy,
     )
 }
