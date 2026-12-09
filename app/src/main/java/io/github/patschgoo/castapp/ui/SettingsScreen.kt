@@ -371,7 +371,13 @@ fun SettingsScreen(
                 // Tapping the version checks for a newer one, where people look for it.
                 ListItem(
                     modifier = Modifier.clickable { io.github.patschgoo.castapp.support.Updates.checkNow(context) },
-                    supportingContent = { Text(stringResource(R.string.set_about_text)) },
+                    supportingContent = {
+                        Column {
+                            // 4.12.1: the credit, light purple (the theme's violet)
+                            Text(stringResource(R.string.made_by), color = MaterialTheme.colorScheme.primary)
+                            Text(stringResource(R.string.set_about_text))
+                        }
+                    },
                     headlineContent = { Text(stringResource(R.string.set_about_version, BuildConfig.VERSION_NAME)) },
                 )
                 anchor(SettingsSearch.RESET) {

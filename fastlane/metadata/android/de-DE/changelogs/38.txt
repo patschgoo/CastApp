@@ -1,0 +1,2 @@
+CastApp 4.12.1
+• Einstellungen → Über die App und der Startbildschirm von CastApp TV zeigen jetzt „Erstellt von patschgo“, in Hellviolett unter der Version.

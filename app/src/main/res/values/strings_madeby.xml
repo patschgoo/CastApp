@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 4.12.1: the credit under the version (phone Settings → About, CastApp TV home) -->
+    <string name="made_by">Made by patschgo</string>
+</resources>

@@ -170,6 +170,7 @@ internal fun TvHome(capabilities: Map<String, Any>? = null) {
                     style = tvText(TvSize.small),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Text(stringResource(R.string.made_by), style = tvText(TvSize.small), color = MaterialTheme.colorScheme.primary) // 4.12.1
             }
 
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {

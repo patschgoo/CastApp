@@ -78,7 +78,9 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.12.0)
+## State (version 4.12.1)
+
+4.12.1 (2026-12-09): the user's credit (thread "Add Made by patschgo to all apps"; user picked the spots from a preview, light purple, German "Erstellt von patschgo"): `R.string.made_by` (`strings_madeby.xml`) under the version in Settings → About and under the address/version on CastApp TV's home, `colorScheme.primary`. Same line in AniBox PC 1.109.0 and AniBox for Android 0.82.0.
 
 4.12.0 (2026-12-08): skip times from another app's play list (thread "Add skip buttons for dubs and TV casting"; the user's Digimon .ts files had no Skip buttons anywhere: CastApp only knew openings from MKV chapters or Plex/Jellyfin). CAST_QUEUE items take `skip` (≤ 8 `{kind, start_ms, end_ms}`, kinds opening/ending/recap/preview, `QueueRequest.skips`, strict like the other fields) → `MediaItem.skipParts` (kept in the queue JSON as `skips`) → `MediaCastSession.loadIntro` uses them before Plex/Jellyfin/chapters; `Intro` has a `kind`, `PlaybackHub.tracks.skips` is a list, the casting card shows Skip intro/ending/recap/preview (`SkipIntro.partAt`, `skipTo`: a part that runs to the end jumps to the last second). AniBox for Android 0.81.0 sends them (it finds openings/endings by sound itself). AUTOMATION.md row `skip`. Not tried on a device.
 

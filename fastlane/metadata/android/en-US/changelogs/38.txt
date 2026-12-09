@@ -1,0 +1,2 @@
+CastApp 4.12.1
+• Settings → About and the CastApp TV home screen now say "Made by patschgo", in light purple under the version.
