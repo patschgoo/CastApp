@@ -172,12 +172,30 @@ private fun UpdateItems() {
         modifier = Modifier.toggleable(value = auto, role = Role.Switch) { on ->
             auto = on
             SupportPrefs.of(context).edit { putBoolean(SupportPrefs.AUTO_UPDATE_CHECK, on) }
+            UpdateJob.schedule(context.applicationContext, Updates.autoInstallOn(context))
         },
         trailingContent = {
             Switch(checked = auto, onCheckedChange = null)
         },
         supportingContent = { Text(stringResource(R.string.auto_update_summary)) },
         headlineContent = { Text(stringResource(R.string.auto_update_title)) },
+    )
+    // 4.13.0: download and install by themselves while CastApp isn't in use
+    var install by remember { mutableStateOf(SupportPrefs.of(context).getBoolean(SupportPrefs.AUTO_INSTALL, true)) }
+    val done = remember { Updates.autoDone(context) }
+    ListItem(
+        modifier = Modifier.toggleable(value = install && auto, enabled = auto, role = Role.Switch) { on ->
+            install = on
+            Updates.setAutoInstall(context, on)
+        },
+        trailingContent = { Switch(checked = install && auto, onCheckedChange = null, enabled = auto) },
+        supportingContent = {
+            Column {
+                Text(stringResource(if (SelfInstall.silentPossible()) R.string.auto_install_summary else R.string.auto_install_summary_old))
+                if (done != null) Text(stringResource(R.string.auto_install_done, done), color = MaterialTheme.colorScheme.primary)
+            }
+        },
+        headlineContent = { Text(stringResource(R.string.auto_install_title)) },
     )
 }
 

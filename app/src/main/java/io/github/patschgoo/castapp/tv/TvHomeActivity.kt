@@ -81,6 +81,7 @@ class TvHomeActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         TvReceiverService.start(this)
+        io.github.patschgoo.castapp.support.Updates.onAppOpened(this) // 4.13.0: an update waiting for Android's one tap
     }
 }
 

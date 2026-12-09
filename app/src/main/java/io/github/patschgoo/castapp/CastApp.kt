@@ -28,6 +28,9 @@ class CastApp : Application() {
         iptv = IptvRepository(this)
         io.github.patschgoo.castapp.subtitles.VoskModels.refresh(this)
         CastService.createChannel(this)
+        // 4.13.0: updates by themselves while CastApp isn't in use (Settings → Help & support)
+        io.github.patschgoo.castapp.support.InUse.register(this)
+        io.github.patschgoo.castapp.support.UpdateJob.schedule(this, io.github.patschgoo.castapp.support.Updates.autoInstallOn(this))
     }
 
     companion object {

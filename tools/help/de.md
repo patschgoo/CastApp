@@ -91,7 +91,7 @@ see: anibox, several, notfound
 - Andere Apps können auch dorthin streamen (es ist ein normaler DLNA-Fernseher).
 - **Auf diesem Handy empfangen** macht auch ein Handy zum Empfänger; **Tauschen: Fernseher → Handy** dreht das Spiegeln um.
 - **Bildrate an das Video anpassen** (auf dem Startbildschirm des Fernsehers, aus ab Werk) schaltet den Fernseher für Anime und Filme auf 24 Hz, damit Kameraschwenks nicht ruckeln.
-- **Nach Updates suchen** auf dem Startbildschirm des Fernsehers installiert ein neues CastApp mit der Fernbedienung.
+- **Nach Updates suchen** auf dem Startbildschirm des Fernsehers installiert ein neues CastApp mit der Fernbedienung. **Updates von selbst** (standardmäßig an) lädt neue Versionen im Hintergrund; Android auf der Shield und dem Fire TV fragt beim nächsten Öffnen von CastApp TV einmal mit **Installieren**.
 - Der erste Stream von einem unbekannten Handy oder einer App fragt zuerst am Fernseher (**Erst fragen**); gekoppelte Handys streamen sofort. Du kannst es auf **Jeder im Netzwerk** oder **Nur gekoppelte Handys (Code)** ändern.
 
 ## several | Mehrere Bildschirme, zuschauen und übergeben
@@ -204,3 +204,4 @@ see: notfound, noplay
 1. **Einstellungen → Hilfe & Support → Dieses Handy testen**: prüft Encoder, Aufnahme, Benachrichtigungen, Netz und mehr, in einfachen Worten.
 2. **Fehlerprotokoll senden**: **Teilen …**, **Als Datei speichern …** oder **Kurzfassung kopieren**.
 - **Nach Updates suchen** (ganz oben unter Hilfe & Support, oder auf die Version unter Über die App tippen) sucht eine neue Version. Ein gefundenes Update bleibt auf dem Startbildschirm, bis es installiert ist.
+- **Updates von selbst installieren** (standardmäßig an): Alle paar Stunden lädt CastApp im WLAN oder per Kabel eine neue Version und installiert sie, während du es nicht benutzt. Ab Android 12 fragt Android nichts (nur einmal beim ersten Update nach der Umstellung); ältere Android-Versionen fragen einmal beim nächsten Öffnen von CastApp.

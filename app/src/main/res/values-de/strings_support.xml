@@ -12,7 +12,7 @@
     <string name="check_updates_title">Nach Updates suchen</string>
     <string name="check_updates_summary">CastApp wird von GitHub installiert, deshalb wird dort nachgesehen. Es wird nur github.com kontaktiert und nichts über dich gesendet.</string>
     <string name="auto_update_title">Automatisch nach Updates suchen</string>
-    <string name="auto_update_summary">Sucht einmal am Tag beim Start der App</string>
+    <string name="auto_update_summary">Sucht einmal am Tag beim Start der App und alle paar Stunden im Hintergrund, wenn Updates von selbst installiert werden</string>
     <string name="battery_title">Akku &amp; Hintergrund</string>
     <string name="battery_summary_exempt">CastApp darf im Hintergrund laufen. Tippe für handyspezifische Tipps.</string>
     <string name="battery_summary_limited">Nötig, damit beim Streamen einer Datei die Wiedergabe mit ausgeschaltetem Bildschirm weiterläuft</string>

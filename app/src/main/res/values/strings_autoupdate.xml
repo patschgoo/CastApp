@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4.13.0: updates by themselves (support/SelfInstall.kt, Updates.autoRound) -->
+<resources>
+    <string name="auto_install_title">Install updates by themselves</string>
+    <string name="auto_install_summary">Every few hours on Wi-Fi or cable CastApp downloads a new version and installs it while you aren\'t using it. Android asks nothing, except once for the first update after this switch.</string>
+    <string name="auto_install_summary_old">Every few hours on Wi-Fi or cable CastApp downloads a new version. This Android version always asks once: the next time you open CastApp, press Install.</string>
+    <string name="auto_install_done">Updated to %1$s by itself.</string>
+    <string name="tv_auto_install">Updates by themselves</string>
+    <string name="tv_auto_install_on">On</string>
+    <string name="tv_auto_install_off">Off</string>
+    <string name="err_update_install">Android didn\'t install the update (%1$s). Try again to use Android\'s install screen.</string>
+    <string name="update_channel">App updates</string>
+    <string name="update_note_confirm_title">Finish the CastApp update</string>
+    <string name="update_note_confirm_text">Android wants one tap to install the new CastApp. Later updates go in without asking.</string>
+    <string name="update_note_done_title">CastApp was updated to %1$s</string>
+    <string name="update_note_done_text">It updated itself while you weren\'t using it. Tap to open it.</string>
+</resources>

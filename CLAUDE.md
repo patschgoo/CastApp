@@ -78,7 +78,9 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.12.1)
+## State (version 4.13.0)
+
+4.13.0 (2026-12-09): updates by themselves (thread "Add silent automatic updates to all apps"; user: silent updates and automatic silent updates in every app). `support/SelfInstall.kt`: PackageInstaller session with `USER_ACTION_NOT_REQUIRED` (Android 12+, permission UPDATE_PACKAGES_WITHOUT_USER_ACTION), `SelfInstallReceiver` (Android's confirm screen when on screen, else kept + notification), `UpdatedReceiver` (MY_PACKAGE_REPLACED note), `InUse` (started activities + own foreground services except TvReceiverService), `UpdateJob` (JobScheduler 7400, 6 h, unmetered). `Updates.autoRound` (quiet download, install while not in use), `onAppOpened` (MainActivity.onStart, TvHomeActivity.onResume: Android 11 and older get Android's Install once a day per version), `handOver` (Install button; ACTION_VIEW after a failure). Prefs `auto_update_install` (on), `auto_update_pending/done`. Settings → Help & support switch, CastApp TV update panel button. AniBox for Android 0.83.0 has the same code. Not tried on a device.
 
 4.12.1 (2026-12-09): the user's credit (thread "Add Made by patschgo to all apps"; user picked the spots from a preview, light purple, German "Erstellt von patschgo"): `R.string.made_by` (`strings_madeby.xml`) under the version in Settings → About and under the address/version on CastApp TV's home, `colorScheme.primary`. Same line in AniBox PC 1.109.0 and AniBox for Android 0.82.0.
 

@@ -148,6 +148,90 @@ object Updates {
         }
     }
 
+    /** 4.13.0: Settings → Install updates by themselves (on by default; needs the automatic check). */
+    fun autoInstallOn(context: Context): Boolean {
+        val prefs = SupportPrefs.of(context)
+        return prefs.getBoolean(SupportPrefs.AUTO_UPDATE_CHECK, true) && prefs.getBoolean(SupportPrefs.AUTO_INSTALL, true)
+    }
+
+    fun setAutoInstall(context: Context, on: Boolean) {
+        SupportPrefs.of(context).edit().putBoolean(SupportPrefs.AUTO_INSTALL, on).apply()
+        UpdateJob.schedule(context.applicationContext, autoInstallOn(context))
+    }
+
+    /** The version that went in by itself and runs now, or null (shown once in Settings). */
+    fun autoDone(context: Context): String? =
+        SupportPrefs.of(context).getString(SupportPrefs.AUTO_DONE, null)?.takeIf { it == BuildConfig.VERSION_NAME }
+
+    @Volatile private var viewNext = false
+
+    /** Android didn't install the update ([SelfInstallReceiver]): said, and the next try opens Android's installer screen. */
+    fun installFailed(context: Context, message: String) {
+        viewNext = true
+        SupportPrefs.of(context).edit().putString(SupportPrefs.AUTO_PENDING, "").apply()
+        _ui.value = UpdateUi.Failed(Txt.s(R.string.err_update_install, message.ifBlank { "?" }))
+    }
+
+    /**
+     * 4.13.0: one round of the automatic update ([UpdateJob], every few hours on Wi-Fi or cable): ask GitHub,
+     * download a newer CastApp, and hand it to Android while CastApp isn't in use. Android 12+ installs it without a
+     * question; older Android (Shield, Fire TV) shows its Install button the next time CastApp opens ([onAppOpened]).
+     */
+    fun autoRound(context: Context, done: () -> Unit) {
+        val app = context.applicationContext
+        scope.launch {
+            try {
+                if (!autoInstallOn(app) || _ui.value is UpdateUi.Downloading) return@launch
+                SupportPrefs.of(app).edit().putLong(SupportPrefs.LAST_UPDATE_CHECK, System.currentTimeMillis()).apply()
+                val r = fetchLatest()
+                keepFound(app, r)
+                val release = (r as? CheckResult.Newer)?.release ?: return@launch
+                val url = release.apkUrl ?: return@launch
+                val file = readyFile(app, release) ?: download(app, url, release, quiet = true)
+                val busy = InUse.busyReason(app)
+                if (busy.isNotEmpty()) {
+                    android.util.Log.i("CastApp-update", "Automatic update: ${release.version} is ready, waiting ($busy)")
+                    return@launch
+                }
+                if (Build.VERSION.SDK_INT >= 26 && !app.packageManager.canRequestPackageInstalls()) return@launch
+                if (!SelfInstall.silentPossible()) return@launch // Android 11 and older: asked when CastApp opens
+                SupportPrefs.of(app).edit().putString(SupportPrefs.AUTO_PENDING, release.version).commit()
+                SelfInstall.install(app, file)
+            } catch (e: Exception) {
+                android.util.Log.w("CastApp-update", "Automatic update failed", e)
+            } finally {
+                done()
+            }
+        }
+    }
+
+    /**
+     * 4.13.0: a CastApp screen opened. A waiting install question is shown; on Android 11 and older a downloaded update
+     * is offered with Android's Install button, at most once a day per version.
+     */
+    fun onAppOpened(activity: android.app.Activity) {
+        SelfInstall.showPending(activity)
+        val app = activity.applicationContext
+        if (!autoInstallOn(app) || SelfInstall.silentPossible()) return
+        val prefs = SupportPrefs.of(app)
+        val dir = File(app.cacheDir, "support/updates")
+        val file = File(dir, ReleaseInfo.APK_NAME)
+        val tag = runCatching { File(dir, READY_MARK).readText().trim() }.getOrNull() ?: return
+        val version = tag.removePrefix("v").removePrefix("V")
+        if (!file.isFile || !Versions.isNewer(version, BuildConfig.VERSION_NAME)) return
+        if (prefs.getString(SupportPrefs.ASKED_FOR, null) == version && System.currentTimeMillis() - prefs.getLong(SupportPrefs.ASKED_AT, 0) < DAY_MS) return
+        if (Build.VERSION.SDK_INT >= 26 && !app.packageManager.canRequestPackageInstalls()) return
+        prefs.edit().putString(SupportPrefs.ASKED_FOR, version).putLong(SupportPrefs.ASKED_AT, System.currentTimeMillis())
+            .putString(SupportPrefs.AUTO_PENDING, version).apply()
+        scope.launch {
+            try {
+                SelfInstall.install(app, file)
+            } catch (e: Exception) {
+                android.util.Log.w("CastApp-update", "Couldn't offer the update", e)
+            }
+        }
+    }
+
     /** On app start: at most once a day, only if enabled, and only speaks up when there is a new version. */
     fun checkOnStart(context: Context) {
         val app = context.applicationContext
@@ -161,6 +245,8 @@ object Updates {
             keepFound(app, any)
             val r = any as? CheckResult.Newer ?: return@launch
             if (prefs.getString(SupportPrefs.SKIPPED_VERSION, null) == r.release.tag) return@launch
+            // 4.13.0: with Install updates by themselves on Android 12+, the update goes in by itself; the banner says it's coming
+            if (autoInstallOn(app) && SelfInstall.silentPossible()) return@launch
             if (_ui.value == null) _ui.value = UpdateUi.Available(r.release)
         }
     }
@@ -181,11 +267,28 @@ object Updates {
                 // and the user went elsewhere). Keep the offer up: back in CastApp, Update installs the file
                 // already downloaded, without fetching it again (4.9.10).
                 _ui.value = UpdateUi.Available(release)
-                app.startActivity(installIntent(app, file))
+                handOver(app, file)
             } catch (e: Exception) {
                 _ui.value = UpdateUi.Failed(Txt.s(R.string.err_update_failed, e.message ?: e.javaClass.simpleName))
             }
         }
+    }
+
+    /**
+     * 4.13.0: straight to Android's PackageInstaller (Android 12+ asks nothing once CastApp installed itself); after a
+     * failure, Android's installer screen as before.
+     */
+    private fun handOver(context: Context, file: File) {
+        if (!viewNext) {
+            try {
+                SelfInstall.install(context, file)
+                return
+            } catch (e: Exception) {
+                android.util.Log.w("CastApp-update", "PackageInstaller didn't take the update; opening the installer screen", e)
+            }
+        }
+        viewNext = false
+        context.startActivity(installIntent(context, file))
     }
 
     /** Opens the system page where the user allows CastApp to install apps (Android 8+). */
@@ -205,7 +308,7 @@ object Updates {
         return false
     }
 
-    private fun download(context: Context, url: String, release: ReleaseInfo): File {
+    private fun download(context: Context, url: String, release: ReleaseInfo, quiet: Boolean = false): File {
         val dir = File(context.cacheDir, "support/updates").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val file = File(dir, ReleaseInfo.APK_NAME)
@@ -227,7 +330,7 @@ object Updates {
                         if (n < 0) break
                         out.write(buf, 0, n)
                         done += n
-                        if (done - lastReport > 256 * 1024) {
+                        if (!quiet && done - lastReport > 256 * 1024) {
                             lastReport = done
                             _ui.value = UpdateUi.Downloading(release, done, total)
                         }
