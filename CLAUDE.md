@@ -78,7 +78,9 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.13.0)
+## State (version 4.13.1)
+
+4.13.1 (2026-12-09): the user's screenshot of the German update window: "Herunterladen und installieren" filled a row and "Später" broke over two lines beside "Diese Version überspringen", and the notes ended in raw "**Full Changelog**: …compare…". `UpdateDialog`'s Available case now puts Install (Button), Skip this version (OutlinedButton) and Later (TextButton) in a full-width Column in `confirmButton` (no `dismissButton`); `ReleaseInfo.plainNotes` (used by `parse`) drops the Full Changelog line and markdown marks, bullets become "•" (also on CastApp TV's panel). AniBox for Android has no update dialog (one button), unchanged.
 
 4.13.0 (2026-12-09): updates by themselves (thread "Add silent automatic updates to all apps"; user: silent updates and automatic silent updates in every app). `support/SelfInstall.kt`: PackageInstaller session with `USER_ACTION_NOT_REQUIRED` (Android 12+, permission UPDATE_PACKAGES_WITHOUT_USER_ACTION), `SelfInstallReceiver` (Android's confirm screen when on screen, else kept + notification), `UpdatedReceiver` (MY_PACKAGE_REPLACED note), `InUse` (started activities + own foreground services except TvReceiverService), `UpdateJob` (JobScheduler 7400, 6 h, unmetered). `Updates.autoRound` (quiet download, install while not in use), `onAppOpened` (MainActivity.onStart, TvHomeActivity.onResume: Android 11 and older get Android's Install once a day per version), `handOver` (Install button; ACTION_VIEW after a failure). Prefs `auto_update_install` (on), `auto_update_pending/done`. Settings → Help & support switch, CastApp TV update panel button. AniBox for Android 0.83.0 has the same code. Not tried on a device.
 

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Power
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -59,6 +60,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.core.net.toUri
@@ -361,17 +363,25 @@ internal fun UpdateDialog() {
                     }
                 }
             },
+            // One full-width button per row: German labels ("Herunterladen und installieren", "Diese Version
+            // überspringen") don't fit side by side and broke "Später" over two lines.
             confirmButton = {
-                if (state.release.apkUrl != null) {
-                    TextButton(onClick = { Updates.downloadAndInstall(context, state.release) }) { Text(stringResource(R.string.update_install)) }
-                } else {
-                    TextButton(onClick = { Updates.dismiss(); openReleases(state.release.pageUrl) }) { Text(stringResource(R.string.update_open_releases)) }
-                }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { Updates.dismiss(skipVersion = true, context = context) }) { Text(stringResource(R.string.update_skip)) }
-                    TextButton(onClick = { Updates.dismiss() }) { Text(stringResource(R.string.update_later)) }
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (state.release.apkUrl != null) {
+                        Button(onClick = { Updates.downloadAndInstall(context, state.release) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.update_install), textAlign = TextAlign.Center)
+                        }
+                    } else {
+                        Button(onClick = { Updates.dismiss(); openReleases(state.release.pageUrl) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.update_open_releases), textAlign = TextAlign.Center)
+                        }
+                    }
+                    OutlinedButton(onClick = { Updates.dismiss(skipVersion = true, context = context) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.update_skip), textAlign = TextAlign.Center)
+                    }
+                    TextButton(onClick = { Updates.dismiss() }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.update_later), textAlign = TextAlign.Center)
+                    }
                 }
             },
         )
