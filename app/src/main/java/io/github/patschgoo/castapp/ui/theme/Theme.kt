@@ -157,6 +157,17 @@ private val AppTypography = Typography().run {
     )
 }
 
+private val HyphenatedTypography = AppTypography.run {
+    fun androidx.compose.ui.text.TextStyle.h() = copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto)
+    copy(
+        displayLarge = displayLarge.h(), displayMedium = displayMedium.h(), displaySmall = displaySmall.h(),
+        headlineLarge = headlineLarge.h(), headlineMedium = headlineMedium.h(), headlineSmall = headlineSmall.h(),
+        titleLarge = titleLarge.h(), titleMedium = titleMedium.h(), titleSmall = titleSmall.h(),
+        bodyLarge = bodyLarge.h(), bodyMedium = bodyMedium.h(), bodySmall = bodySmall.h(),
+        labelLarge = labelLarge.h(), labelMedium = labelMedium.h(), labelSmall = labelSmall.h(),
+    )
+}
+
 /** Whether the app should be dark for [mode] right now. */
 @Composable
 fun isAppInDarkTheme(mode: ThemeMode): Boolean = when (mode) {
@@ -173,6 +184,8 @@ fun isAppInDarkTheme(mode: ThemeMode): Boolean = when (mode) {
 fun CastAppTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
     val dark = isAppInDarkTheme(mode)
     CompositionLocalProvider(LocalCastColors provides if (dark) DarkCast else LightCast) {
-        MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, typography = AppTypography, content = content)
+        // 4.14.0: in German a word too long for its line splits at a syllable with a hyphen, never anywhere.
+        val german = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language == "de"
+        MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, typography = if (german) HyphenatedTypography else AppTypography, content = content)
     }
 }

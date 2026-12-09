@@ -112,7 +112,9 @@ internal fun RecordingsScreen(onBack: () -> Unit) {
                     stringResource(R.string.iptvx_tab_recordings, recordings.size),
                     stringResource(R.string.iptvx_tab_reminders, reminderList.size),
                 ).forEachIndexed { i, label ->
-                    SegmentedButton(selected = tab == i, onClick = { tab = i }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
+                    SegmentedButton(selected = tab == i, onClick = { tab = i }, shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}) {
+                        io.github.patschgoo.castapp.ui.WholeWordsFitText(label, textAlign = androidx.compose.ui.text.style.TextAlign.Center) // 4.14.0: words never split
+                    }
                 }
             }
             if (tab == 0) {

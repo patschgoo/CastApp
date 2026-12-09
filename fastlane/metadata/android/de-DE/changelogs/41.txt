@@ -1,0 +1,4 @@
+CastApp 4.14.0
+• Keine mitten im Wort getrennten Wörter mehr mit großer Schrift oder auf Deutsch: Tabs (Wiedergabeliste hinzufügen, Aufnahmen, Netzwerkquelle) trennen nur zwischen Wörtern und werden bei Bedarf etwas kleiner.
+• Startseite von CastApp TV: ein langer TV-Name wird kleiner, bis er passt, statt getrennt zu werden.
+• Ein deutsches Wort, das zu lang für seine Zeile ist, wird an einer Silbe mit Bindestrich getrennt.

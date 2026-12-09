@@ -916,7 +916,9 @@ private fun AddPlaylistDialog(onDismiss: () -> Unit, onAdd: suspend (name: Strin
                             selected = kind == i,
                             onClick = { kind = i; error = null },
                             shape = SegmentedButtonDefaults.itemShape(i, 3),
-                        ) { Text(label) }
+                            // 4.14.0: no tick (the colour shows the choice), words never split ("Anm|eldun|g")
+                            icon = {},
+                        ) { io.github.patschgoo.castapp.ui.WholeWordsFitText(label, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                     }
                 }
                 when (kind) {

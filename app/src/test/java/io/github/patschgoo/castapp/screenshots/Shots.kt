@@ -21,6 +21,9 @@ enum class Device(val size: String, val uiMode: String?, val density: String) {
     /** The phone the layouts are checked on: 411 x 891 dp. */
     PHONE("w411dp-h891dp-port", null, "hdpi"),
 
+    /** The same phone with Android's largest display size (about 1.3x): 316 x 685 dp. */
+    PHONE_MAX("w316dp-h685dp-port", null, "xxhdpi"),
+
     /** Tablet in landscape (1280 x 800 dp): two panes. */
     TABLET("w1280dp-h800dp-land", null, "hdpi"),
 
@@ -59,6 +62,8 @@ data class Variant(val device: Device, val dark: Boolean, val lang: String, val 
             Variant(Device.PHONE, dark = false, lang = "de"),
             Variant(Device.PHONE, dark = false, lang = "en", fontScale = 2f),
             Variant(Device.PHONE, dark = true, lang = "de", fontScale = 2f),
+            // Largest font and largest display size together (4.14.0)
+            Variant(Device.PHONE_MAX, dark = true, lang = "de", fontScale = 2f),
             Variant(Device.TABLET, dark = false, lang = "en"),
             Variant(Device.TABLET, dark = true, lang = "de", fontScale = 2f),
         )

@@ -46,6 +46,9 @@ class TvScreenshots(private val variant: Variant) {
 
     @Test fun home() = compose.shootTvHome(variant, file("tv_home"), FakeData.of(variant))
 
+    /** 4.14.0: a long one-word name gets smaller instead of splitting ("Wohnzimmerfernseh|er"). */
+    @Test fun homeLongName() = compose.shootTvHome(variant, file("tv_home_longname"), FakeData.of(variant), name = "Wohnzimmerfernseher")
+
     /** The "Who can cast here" panel, opened from the home screen's first row. */
     @Test fun panel() = compose.shootTvHome(variant, file("tv_panel"), FakeData.of(variant)) {
         val title = ApplicationProvider.getApplicationContext<Application>().getString(R.string.protect_title)
@@ -113,9 +116,9 @@ class TvScreenshots(private val variant: Variant) {
         )
 
         /** The TV home, ready, named after [data]'s living room TV. */
-        fun ComposeTestRule.shootTvHome(variant: Variant, file: File, data: FakeData, interact: ComposeTestRule.() -> Unit = {}) {
+        fun ComposeTestRule.shootTvHome(variant: Variant, file: File, data: FakeData, name: String = data.livingRoom.name, interact: ComposeTestRule.() -> Unit = {}) {
             prepare(variant)
-            TvReceiver.setDeviceName(ApplicationProvider.getApplicationContext<Application>(), data.livingRoom.name)
+            TvReceiver.setDeviceName(ApplicationProvider.getApplicationContext<Application>(), name)
             setFlow(TvReceiverService::class.java, "_running", null, true)
             setFlow(TvReceiverService::class.java, "_address", null, "192.168.1.31:8098")
             try {

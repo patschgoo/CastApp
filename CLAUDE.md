@@ -78,7 +78,9 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.13.1)
+## State (version 4.14.0)
+
+4.14.0 (2026-12-09): no words split in the middle (thread "Check apps for words breaking mid-word"; user picked C1-C4 + the German hyphenation from a before/after page). `ui/FitText.kt`: `WholeWordsAutoSize` (a `TextAutoSize` that lays the text out in its real style and takes the largest size without overflow and without a line ending between two letters), `WholeWordsFitText`. Used in the add-play-list tabs (Link/Datei/Anmeldung), Recordings/Reminders tabs and Windows/WebDAV tabs (all with `icon = {}`: no tick), and for CastApp TV's name (min 24 sp; the old letter count is gone). German locale: `HyphenatedTypography` (Hyphens.Auto) in `CastAppTheme`. Screenshots: variant `phone_max_dark_de_font2` (316 dp = largest display size), `FitScreenshots` (tab rows), `tv_home_longname`. Not tried on a device.
 
 4.13.1 (2026-12-09): the user's screenshot of the German update window: "Herunterladen und installieren" filled a row and "Später" broke over two lines beside "Diese Version überspringen", and the notes ended in raw "**Full Changelog**: …compare…". `UpdateDialog`'s Available case now puts Install (Button), Skip this version (OutlinedButton) and Later (TextButton) in a full-width Column in `confirmButton` (no `dismissButton`); `ReleaseInfo.plainNotes` (used by `parse`) drops the Full Changelog line and markdown marks, bullets become "•" (also on CastApp TV's panel). AniBox for Android has no update dialog (one button), unchanged.
 

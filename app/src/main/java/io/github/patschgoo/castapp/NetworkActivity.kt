@@ -534,12 +534,14 @@ private fun AddSourceDialog(network: NetworkSources, onDismiss: () -> Unit) {
                             selected = kind == SourceKind.SMB,
                             onClick = { kind = SourceKind.SMB; error = null },
                             shape = SegmentedButtonDefaults.itemShape(0, 2),
-                        ) { Text(stringResource(R.string.net_kind_smb)) }
+                            icon = {}, // 4.14.0: no tick, words never split ("Wind|ows")
+                        ) { io.github.patschgoo.castapp.ui.WholeWordsFitText(stringResource(R.string.net_kind_smb), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                         SegmentedButton(
                             selected = kind == SourceKind.WEBDAV,
                             onClick = { kind = SourceKind.WEBDAV; error = null },
                             shape = SegmentedButtonDefaults.itemShape(1, 2),
-                        ) { Text(stringResource(R.string.net_kind_webdav)) }
+                            icon = {},
+                        ) { io.github.patschgoo.castapp.ui.WholeWordsFitText(stringResource(R.string.net_kind_webdav), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                     }
                 }
                 item {

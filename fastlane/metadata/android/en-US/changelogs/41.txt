@@ -1,0 +1,4 @@
+CastApp 4.14.0
+• No more words split in the middle with a large font or in German: tabs (add a play list, recordings, network source) break only between words and get a little smaller when needed.
+• CastApp TV's home: a long TV name gets smaller until it fits instead of splitting.
+• In German a word too long for its line splits at a syllable with a hyphen.

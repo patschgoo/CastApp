@@ -52,6 +52,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -156,13 +157,14 @@ internal fun TvHome(capabilities: Map<String, Any>? = null) {
                             style = tvText(22.sp, FontWeight.SemiBold),
                         )
                     }
-                    // A long name ("Wohnzimmer Fire TV Stick 4K") gets the smaller size instead of three lines.
-                    val nameSize = if (name.length > 18) 40.sp else TvSize.name
+                    // 4.14.0: the name is laid out in its real font and gets smaller until it fits in two lines
+                    // without splitting a word (a letter count let "Wohnzimmerfernseher" split as "…fernseh|er").
                     Text(
                         name,
-                        style = tvText(nameSize, FontWeight.Bold).copy(lineHeight = nameSize * 1.1f),
+                        style = tvText(TvSize.name, FontWeight.Bold).copy(lineHeight = 1.1.em),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
+                        autoSize = io.github.patschgoo.castapp.ui.WholeWordsAutoSize(min = 24.sp, max = TvSize.name),
                     )
                     Text(stringResource(R.string.tv_hint_pick), style = tvText(TvSize.label), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
