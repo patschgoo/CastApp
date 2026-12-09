@@ -93,6 +93,9 @@ fun WholeWordsFitText(
     val merged = LocalTextStyle.current.merge(style).let { if (textAlign != null) it.copy(textAlign = textAlign) else it }
     val max = merged.fontSize.let { if (it.isUnspecified) 14.sp else it }
     val ink = color.takeOrElse { merged.color.takeOrElse { LocalContentColor.current } }
+    // [min] is the smallest size as it looks at the normal font size: with a larger font a label may
+    // go down to the same size on screen, so one long word still fits ("Anmeldung" at 200 %).
+    val floor = (min.value / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)).sp
     val measurer = rememberTextMeasurer()
     val drawn = remember { mutableStateOf<TextLayoutResult?>(null) }
     fun fit(width: Int): TextLayoutResult {
@@ -105,11 +108,11 @@ fun WholeWordsFitText(
             )
             last = r
             if (!r.didOverflowWidth && !r.multiParagraph.didExceedMaxLines && !r.splitsAWord()) return r
-            if (size - 0.5f < min.value) return last
+            if (size - 0.5f < floor.value) return last
             size -= 0.5f
         }
     }
-    val policy = remember(text, merged, maxLines, min) {
+    val policy = remember(text, merged, maxLines, floor) {
         object : MeasurePolicy {
             override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
                 val width = if (constraints.hasBoundedWidth) constraints.maxWidth
@@ -124,7 +127,7 @@ fun WholeWordsFitText(
             override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) =
                 measurer.measure(text, merged, maxLines = 1, softWrap = false).size.width
             override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) =
-                text.split(Regex("\\s+")).maxOfOrNull { measurer.measure(it, merged.copy(fontSize = min), maxLines = 1, softWrap = false).size.width } ?: 0
+                text.split(Regex("\\s+")).maxOfOrNull { measurer.measure(it, merged.copy(fontSize = floor), maxLines = 1, softWrap = false).size.width } ?: 0
         }
     }
     Layout(
