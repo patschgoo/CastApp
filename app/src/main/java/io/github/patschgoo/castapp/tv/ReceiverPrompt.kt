@@ -1,5 +1,6 @@
 package io.github.patschgoo.castapp.tv
 
+import io.github.patschgoo.castapp.ui.AllowAlwaysBlockButtons
 import io.github.patschgoo.castapp.ui.focusRing
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -15,7 +16,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +24,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -188,13 +187,12 @@ class ReceiverPromptActivity : ComponentActivity() {
                             }
                         },
                         confirmButton = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = { guard.answer(first.id, Decision.BLOCK) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.protect_block)) }
-                                TextButton(onClick = { guard.answer(first.id, Decision.ALLOW_ALWAYS) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.protect_allow_always)) }
-                                Button(onClick = { guard.answer(first.id, Decision.ALLOW_ONCE) }, modifier = Modifier.focusRequester(focus).focusRing()) {
-                                    Text(stringResource(R.string.protect_allow))
-                                }
-                            }
+                            AllowAlwaysBlockButtons(
+                                focus,
+                                onAllow = { guard.answer(first.id, Decision.ALLOW_ONCE) },
+                                onAllowAlways = { guard.answer(first.id, Decision.ALLOW_ALWAYS) },
+                                onBlock = { guard.answer(first.id, Decision.BLOCK) },
+                            )
                         },
                     )
                 } else if (notice != null && tv) {

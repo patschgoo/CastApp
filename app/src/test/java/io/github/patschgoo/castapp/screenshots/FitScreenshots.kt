@@ -4,17 +4,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.patschgoo.castapp.R
+import io.github.patschgoo.castapp.ui.AllowAlwaysBlockButtons
 import io.github.patschgoo.castapp.ui.WholeWordsFitText
 import org.junit.Rule
 import org.junit.Test
@@ -44,6 +49,17 @@ class FitScreenshots(private val variant: Variant) {
                 Tabs(listOf(stringResource(R.string.net_kind_smb), stringResource(R.string.net_kind_webdav)), 0)
             }
         }
+    }
+
+    /** The phone's "may this device cast here?" question (ReceiverPrompt, MultiPrompt): stacked buttons. */
+    @Test fun askDialog() = compose.shoot(variant, File(Shots.outDir, "fit_ask/${variant.name}.png")) {
+        val focus = remember { FocusRequester() }
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.protect_prompt_title, "Pixel 9 Pro XL")) },
+            text = { Text(stringResource(R.string.protect_prompt_text_phone, "192.0.2.24"), style = MaterialTheme.typography.bodyLarge) },
+            confirmButton = { AllowAlwaysBlockButtons(focus, onAllow = {}, onAllowAlways = {}, onBlock = {}) },
+        )
     }
 
     @androidx.compose.runtime.Composable

@@ -1,5 +1,6 @@
 package io.github.patschgoo.castapp.multi
 
+import io.github.patschgoo.castapp.ui.AllowAlwaysBlockButtons
 import io.github.patschgoo.castapp.ui.focusRing
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -229,13 +230,12 @@ class MultiPromptActivity : ComponentActivity() {
                             }
                         },
                         confirmButton = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = { hub.joinGuard.answer(join.id, Decision.BLOCK) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.protect_block)) }
-                                TextButton(onClick = { hub.joinGuard.answer(join.id, Decision.ALLOW_ALWAYS) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.protect_allow_always)) }
-                                Button(onClick = { hub.joinGuard.answer(join.id, Decision.ALLOW_ONCE) }, modifier = Modifier.focusRequester(focus).focusRing()) {
-                                    Text(stringResource(R.string.protect_allow))
-                                }
-                            }
+                            AllowAlwaysBlockButtons(
+                                focus,
+                                onAllow = { hub.joinGuard.answer(join.id, Decision.ALLOW_ONCE) },
+                                onAllowAlways = { hub.joinGuard.answer(join.id, Decision.ALLOW_ALWAYS) },
+                                onBlock = { hub.joinGuard.answer(join.id, Decision.BLOCK) },
+                            )
                         },
                     )
                 }
