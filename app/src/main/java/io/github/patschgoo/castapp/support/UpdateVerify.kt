@@ -18,7 +18,7 @@ object UpdateVerify {
     fun checksumIn(text: String, file: String): String? {
         var lone: String? = null
         for (raw in text.lineSequence()) {
-            val line = raw.trim().trimStart('﻿')
+            val line = raw.trim().trimStart('\uFEFF')
             if (line.isEmpty()) continue
             val parts = line.split(SPACES, 2)
             val sum = parts[0].lowercase()
