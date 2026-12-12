@@ -80,6 +80,7 @@ internal fun TvUpdatePanel(onClose: () -> Unit) {
                         TvButton(stringResource(R.string.update_later)) { close() }
                     }
                     Text(stringResource(R.string.tv_update_keeps_running), style = tvText(TvSize.small), color = muted)
+                    Text(stringResource(R.string.update_checks_line), style = tvText(TvSize.small), color = muted)
                 } else {
                     Text(stringResource(R.string.tv_update_no_apk), style = body, color = MaterialTheme.colorScheme.error)
                 }

@@ -12,7 +12,10 @@ import androidx.core.net.toUri
 import io.github.patschgoo.castapp.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +56,8 @@ object Updates {
     const val RELEASES_PAGE = "https://github.com/$OWNER/$REPO/releases"
     private const val DAY_MS = 24L * 60 * 60 * 1000
     private const val READY_MARK = "ready.txt"
+    /** The checked SHA-256 of the downloaded file (SEC-006), next to [READY_MARK]. */
+    private const val READY_SUM = "ready.sha256"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _ui = MutableStateFlow<UpdateUi?>(null)
@@ -177,9 +182,9 @@ object Updates {
      * download a newer CastApp, and hand it to Android while CastApp isn't in use. Android 12+ installs it without a
      * question; older Android (Shield, Fire TV) shows its Install button the next time CastApp opens ([onAppOpened]).
      */
-    fun autoRound(context: Context, done: () -> Unit) {
+    fun autoRound(context: Context, done: () -> Unit): Job {
         val app = context.applicationContext
-        scope.launch {
+        return scope.launch {
             try {
                 if (!autoInstallOn(app) || _ui.value is UpdateUi.Downloading) return@launch
                 SupportPrefs.of(app).edit().putLong(SupportPrefs.LAST_UPDATE_CHECK, System.currentTimeMillis()).apply()
@@ -187,7 +192,9 @@ object Updates {
                 keepFound(app, r)
                 val release = (r as? CheckResult.Newer)?.release ?: return@launch
                 val url = release.apkUrl ?: return@launch
-                val file = readyFile(app, release) ?: download(app, url, release, quiet = true)
+                // onStopJob (Wi-Fi gone, battery low) cancels this round: the download stops at the next read
+                val file = readyFile(app, release) ?: download(app, url, release, quiet = true, stop = { !isActive })
+                ensureActive()
                 val busy = InUse.busyReason(app)
                 if (busy.isNotEmpty()) {
                     android.util.Log.i("CastApp-update", "Automatic update: ${release.version} is ready, waiting ($busy)")
@@ -196,7 +203,11 @@ object Updates {
                 if (Build.VERSION.SDK_INT >= 26 && !app.packageManager.canRequestPackageInstalls()) return@launch
                 if (!SelfInstall.silentPossible()) return@launch // Android 11 and older: asked when CastApp opens
                 SupportPrefs.of(app).edit().putString(SupportPrefs.AUTO_PENDING, release.version).commit()
+                ensureActive()
                 SelfInstall.install(app, file)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                android.util.Log.i("CastApp-update", "Automatic update stopped by Android; it goes on next time")
+                throw e
             } catch (e: Exception) {
                 android.util.Log.w("CastApp-update", "Automatic update failed", e)
             } finally {
@@ -225,6 +236,12 @@ object Updates {
             .putString(SupportPrefs.AUTO_PENDING, version).apply()
         scope.launch {
             try {
+                // SEC-006: only a file that passed the checks when it was downloaded, and still has the same SHA-256
+                if (!checkedBefore(app, dir, file)) {
+                    android.util.Log.w("CastApp-update", "The waiting update didn't pass the checks; not offered")
+                    dir.listFiles()?.forEach { it.delete() }
+                    return@launch
+                }
                 SelfInstall.install(app, file)
             } catch (e: Exception) {
                 android.util.Log.w("CastApp-update", "Couldn't offer the update", e)
@@ -308,10 +325,16 @@ object Updates {
         return false
     }
 
-    private fun download(context: Context, url: String, release: ReleaseInfo, quiet: Boolean = false): File {
+    private fun download(
+        context: Context, url: String, release: ReleaseInfo, quiet: Boolean = false, stop: () -> Boolean = { false },
+    ): File {
         val dir = File(context.cacheDir, "support/updates").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val file = File(dir, ReleaseInfo.APK_NAME)
+        // SEC-006: the release's checksum first; a release without one is never installed
+        val published = release.sha256Url?.let { fetchText(it) }?.let { UpdateVerify.checksumIn(it, release.apkName) }
+            ?: error(Txt.s(R.string.err_update_unchecked))
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 15_000
         conn.readTimeout = 30_000
@@ -325,10 +348,13 @@ object Updates {
             conn.inputStream.use { input ->
                 file.outputStream().use { out ->
                     val buf = ByteArray(32 * 1024)
+                    var reads = 0
                     while (true) {
+                        if (++reads % 16 == 0 && stop()) throw kotlinx.coroutines.CancellationException("update round stopped")
                         val n = input.read(buf)
                         if (n < 0) break
                         out.write(buf, 0, n)
+                        digest.update(buf, 0, n)
                         done += n
                         if (!quiet && done - lastReport > 256 * 1024) {
                             lastReport = done
@@ -340,11 +366,100 @@ object Updates {
             if (done == 0L) error(Txt.s(R.string.err_update_empty))
             // A connection closed early ends like a finished one: never hand a cut-off APK to the installer.
             if (total > 0 && done != total) error(Txt.s(R.string.err_update_failed, "$done of $total bytes"))
+        } catch (e: Throwable) {
+            file.delete()
+            throw e
         } finally {
             conn.disconnect()
         }
-        File(file.parentFile, READY_MARK).writeText(release.tag)
+        val actual = UpdateVerify.hex(digest.digest())
+        if (!UpdateVerify.matches(published, actual)) {
+            file.delete()
+            android.util.Log.w("CastApp-update", "SHA-256 $actual, the release says $published: refused")
+            error(Txt.s(R.string.err_update_checksum))
+        }
+        if (signerOf(context, file) == UpdateVerify.Key.OTHER) {
+            file.delete()
+            error(Txt.s(R.string.err_update_key))
+        }
+        File(dir, READY_SUM).writeText(actual)
+        File(dir, READY_MARK).writeText(release.tag)
         return file
+    }
+
+    /** A small text file (the release's .sha256), or null. */
+    private fun fetchText(url: String): String? = try {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 15_000
+        c.readTimeout = 30_000
+        c.instanceFollowRedirects = true
+        c.setRequestProperty("User-Agent", "CastApp-update-check")
+        try {
+            if (c.responseCode !in 200..299) null
+            else c.inputStream.use { input -> String(input.readNBytesCompat(64 * 1024), Charsets.UTF_8) }
+        } finally {
+            c.disconnect()
+        }
+    } catch (e: Exception) {
+        android.util.Log.w("CastApp-update", "Couldn't read the checksum file", e)
+        null
+    }
+
+    private fun java.io.InputStream.readNBytesCompat(max: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8 * 1024)
+        while (out.size() < max) {
+            val n = read(buf, 0, minOf(buf.size, max - out.size()))
+            if (n < 0) break
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
+    }
+
+    private fun sha256Of(file: File): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                digest.update(buf, 0, n)
+            }
+        }
+        return UpdateVerify.hex(digest.digest())
+    }
+
+    /** A file checked at download time: its SHA-256 is still the checked one and its key isn't another one. */
+    private fun checkedBefore(context: Context, dir: File, file: File): Boolean {
+        val kept = runCatching { File(dir, READY_SUM).readText().trim() }.getOrNull() ?: return false
+        if (!file.isFile || !UpdateVerify.matches(kept, sha256Of(file))) return false
+        return signerOf(context, file) != UpdateVerify.Key.OTHER
+    }
+
+    @Suppress("DEPRECATION")
+    private fun certs(info: android.content.pm.PackageInfo?): Set<String> {
+        if (info == null) return emptySet()
+        val signatures = (if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.let { s ->
+            if (s.hasMultipleSigners()) s.apkContentsSigners else s.signingCertificateHistory
+        } else null) ?: info.signatures
+        return signatures.orEmpty().filterNotNull().mapTo(HashSet()) { UpdateVerify.sha256(it.toByteArray()) }
+    }
+
+    /** The key of the downloaded [apk] against the installed CastApp's (as AniBox for Android's AppUpdate.key). */
+    @Suppress("DEPRECATION")
+    private fun signerOf(context: Context, apk: File): UpdateVerify.Key = try {
+        val pm = context.packageManager
+        val flag = if (Build.VERSION.SDK_INT >= 28) android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+        else android.content.pm.PackageManager.GET_SIGNATURES
+        val mine = certs(pm.getPackageInfo(context.packageName, flag))
+        var theirs = if (Build.VERSION.SDK_INT >= 28) certs(pm.getPackageArchiveInfo(apk.path, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES)) else emptySet()
+        if (theirs.isEmpty()) theirs = certs(pm.getPackageArchiveInfo(apk.path, android.content.pm.PackageManager.GET_SIGNATURES))
+        UpdateVerify.key(mine, theirs).also {
+            android.util.Log.i("CastApp-update", "Update signed with ${theirs.joinToString { c -> c.take(8) }.ifEmpty { "?" }}, this app with ${mine.joinToString { c -> c.take(8) }.ifEmpty { "?" }}: $it")
+        }
+    } catch (e: Exception) {
+        android.util.Log.w("CastApp-update", "Couldn't compare the update's key", e)
+        UpdateVerify.Key.UNKNOWN
     }
 
     /** The APK of [release] downloaded earlier and complete, or null. */
@@ -354,6 +469,8 @@ object Updates {
         val tag = try { File(dir, READY_MARK).readText() } catch (_: Exception) { return null }
         if (tag != release.tag || !file.isFile || file.length() <= 0) return null
         if (release.apkSize > 0 && file.length() != release.apkSize) return null
+        // SEC-006: kept only when it passed the checks then and its SHA-256 is still the same
+        if (!checkedBefore(context, dir, file)) return null
         return file
     }
 

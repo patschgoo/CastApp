@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SEC-006: what CastApp checks on an update before Android installs it -->
+    <string name="update_checks_line">Before installing, CastApp checks the file\'s SHA-256 and that it is signed with the same key as this CastApp.</string>
+    <string name="err_update_unchecked">this release has no checksum file, so CastApp didn\'t install it</string>
+    <string name="err_update_checksum">the file\'s SHA-256 doesn\'t match the release, so CastApp deleted it</string>
+    <string name="err_update_key">the file is signed with another key than this CastApp, so CastApp deleted it</string>
+</resources>

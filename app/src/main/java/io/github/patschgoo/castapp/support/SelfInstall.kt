@@ -220,12 +220,25 @@ object InUse {
  * CastApp isn't in use ([Updates.autoRound]). Switch: Settings → Help & support → Install updates by themselves.
  */
 class UpdateJob : JobService() {
+    @Volatile private var round: kotlinx.coroutines.Job? = null
+    @Volatile private var stopped = false
+
     override fun onStartJob(params: JobParameters): Boolean {
-        Updates.autoRound(this) { jobFinished(params, false) }
+        stopped = false
+        round = Updates.autoRound(this) { if (!stopped) jobFinished(params, false) }
         return true
     }
 
-    override fun onStopJob(params: JobParameters): Boolean = true
+    /**
+     * CODE-006: Android ends the job (Wi-Fi gone, battery low, time's up). The running round is
+     * cancelled, so no download goes on over mobile data; returning true asks Android to run it again later.
+     */
+    override fun onStopJob(params: JobParameters): Boolean {
+        stopped = true
+        round?.cancel()
+        round = null
+        return true
+    }
 
     companion object {
         const val ID = 7400

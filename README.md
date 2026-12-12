@@ -385,6 +385,12 @@ In **Settings → Help & support**:
 - **Check for updates** looks at the GitHub releases. For a private repository it only shows a message.
   A newer version a check found stays as a banner on the home screen and in Settings until it's installed; on
   CastApp TV the home list has its own **Check for updates** row.
+- **Install updates by themselves** (Settings → Help & support, on by default): every few hours on Wi-Fi or cable
+  CastApp looks for a new release, downloads it and installs it while you're not using CastApp. Android 12 and newer
+  install it without asking; older Android (Shield, Fire TV) shows Android's **Install** button the next time CastApp
+  opens. Turn the switch off to only get the banner and install by hand. Before installing, CastApp checks the
+  file's SHA-256 against the release's `.sha256` file and that it is signed with the same key as the installed CastApp;
+  a file that fails either check is deleted, not installed.
 - **Do Not Disturb while mirroring** and **Wake-on-LAN** for remembered TVs (the Samsung MAC address is filled in automatically).
 
 ## How it works
@@ -591,7 +597,7 @@ Environment variables with the same names work too. Never commit a real key.
 3. Tag and push: `git tag v<versionName> && git push origin v<versionName>`. For `versionName = "4.0.0"` the tag is `v4.0.0`.
    Without pushing a tag (for example from a session that can't push tags): **Actions → Build APK → Run workflow** on `main` with **release** ticked. It creates the tag `v<versionName>` on that commit and the release, with the notes from `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, and refuses a version that already exists.
 
-On a `v*` tag the workflow first checks that the tag matches `versionName` (and fails if it doesn't), runs the tests, builds the release APK and publishes a GitHub release with generated release notes and the APKs attached: `CastApp-<version>.apk` and `CastApp-wear-<version>.apk`, plus the same files as `CastApp.apk` and `CastApp-wear.apk` (for the fixed `releases/latest/download/CastApp.apk` link and the update check of CastApp 4.8.0 and older). The app's **Check for updates** reads exactly these releases.
+On a `v*` tag the workflow first checks that the tag matches `versionName` (and fails if it doesn't), runs the tests, builds the release APK and publishes a GitHub release with generated release notes and the APKs attached: `CastApp-<version>.apk` and `CastApp-wear-<version>.apk`, plus the same files as `CastApp.apk` and `CastApp-wear.apk` (for the fixed `releases/latest/download/CastApp.apk` link and the update check of CastApp 4.8.0 and older), and a `<name>.sha256` file for each APK (the update check refuses an APK without a matching one). The app's **Check for updates** reads exactly these releases.
 
 ## Testing
 

@@ -11,6 +11,10 @@ data class ReleaseInfo(
     val apkUrl: String?,
     val apkSize: Long,
     val prerelease: Boolean,
+    /** 4.14.1 (SEC-006): the release's "<apk name>.sha256" file, or null when it has none (then nothing is installed). */
+    val sha256Url: String? = null,
+    /** The APK asset's name, the name the .sha256 file lists. */
+    val apkName: String = APK_NAME,
 ) {
     /** The version without a leading "v". */
     val version: String get() = tag.removePrefix("v").removePrefix("V")
@@ -60,6 +64,8 @@ data class ReleaseInfo(
             val tag = o.optString("tag_name").ifEmpty { return null }
             var apk: String? = null
             var size = 0L
+            var sumUrl: String? = null
+            var apkName = APK_NAME
             val assets = o.optJSONArray("assets")
             if (assets != null) {
                 val list = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
@@ -67,6 +73,9 @@ data class ReleaseInfo(
                 if (i >= 0) {
                     apk = list[i].optString("browser_download_url").ifEmpty { null }
                     size = list[i].optLong("size", 0L)
+                    apkName = list[i].optString("name").ifEmpty { APK_NAME }
+                    sumUrl = list.firstOrNull { it.optString("name").equals("$apkName.sha256", ignoreCase = true) }
+                        ?.optString("browser_download_url")?.ifEmpty { null }
                 }
             }
             ReleaseInfo(
@@ -77,6 +86,8 @@ data class ReleaseInfo(
                 apkUrl = apk,
                 apkSize = size,
                 prerelease = o.optBoolean("prerelease", false),
+                sha256Url = sumUrl,
+                apkName = apkName,
             )
         } catch (_: Exception) {
             null

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_checks_line">Vor dem Installieren prüft CastApp die SHA-256 der Datei und ob sie mit demselben Schlüssel signiert ist wie dieses CastApp.</string>
+    <string name="err_update_unchecked">diese Version hat keine Prüfsummen-Datei, deshalb hat CastApp sie nicht installiert</string>
+    <string name="err_update_checksum">die SHA-256 der Datei passt nicht zur Version, deshalb hat CastApp sie gelöscht</string>
+    <string name="err_update_key">die Datei ist mit einem anderen Schlüssel signiert als dieses CastApp, deshalb hat CastApp sie gelöscht</string>
+</resources>

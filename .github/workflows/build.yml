@@ -157,6 +157,10 @@ jobs:
           cp wear/build/outputs/apk/release/wear-release.apk "CastApp-wear-${version}.apk"
           cp "CastApp-${version}.apk" CastApp.apk
           cp "CastApp-wear-${version}.apk" CastApp-wear.apk
+          # Checksums (SEC-006): CastApp checks the update's SHA-256 against "<apk name>.sha256" before installing.
+          for f in "CastApp-${version}.apk" "CastApp-wear-${version}.apk" CastApp.apk CastApp-wear.apk; do
+            sha256sum "$f" > "$f.sha256"
+          done
           echo "APK_VERSION=${version}" >> "$GITHUB_ENV"
 
       # Releases only: the APKs must carry the user's certificate (SHA-256 starts 50c0d1fe) and never the
@@ -192,7 +196,7 @@ jobs:
           name: CastApp-wear-${{ env.APK_VERSION }}
           path: CastApp-wear-${{ env.APK_VERSION }}.apk
 
-      # The release is made as a draft, gets all four APKs, and is published last, so nobody sees a release
+      # The release is made as a draft, gets all four APKs and their .sha256 files, and is published last, so nobody sees a release
       # with missing files. A rerun fills in assets that are missing (existing ones are kept) and publishes.
       - name: Attach APK to release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -204,7 +208,8 @@ jobs:
             gh release create "$TAG" --draft --verify-tag --title "$TAG" --generate-notes
           fi
           have=$(gh release view "$TAG" --json assets --jq '.assets[].name')
-          for f in "CastApp-${APK_VERSION}.apk" "CastApp-wear-${APK_VERSION}.apk" CastApp.apk CastApp-wear.apk; do
+          for f in "CastApp-${APK_VERSION}.apk" "CastApp-wear-${APK_VERSION}.apk" CastApp.apk CastApp-wear.apk \
+                   "CastApp-${APK_VERSION}.apk.sha256" "CastApp-wear-${APK_VERSION}.apk.sha256" CastApp.apk.sha256 CastApp-wear.apk.sha256; do
             if echo "$have" | grep -qxF "$f"; then echo "$f is already attached."; else gh release upload "$TAG" "$f"; fi
           done
           gh release edit "$TAG" --draft=false
@@ -220,7 +225,8 @@ jobs:
               --notes-file "$RELEASE_NOTES" --generate-notes
           fi
           have=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')
-          for f in "CastApp-${APK_VERSION}.apk" "CastApp-wear-${APK_VERSION}.apk" CastApp.apk CastApp-wear.apk; do
+          for f in "CastApp-${APK_VERSION}.apk" "CastApp-wear-${APK_VERSION}.apk" CastApp.apk CastApp-wear.apk \
+                   "CastApp-${APK_VERSION}.apk.sha256" "CastApp-wear-${APK_VERSION}.apk.sha256" CastApp.apk.sha256 CastApp-wear.apk.sha256; do
             if echo "$have" | grep -qxF "$f"; then echo "$f is already attached."; else gh release upload "$RELEASE_TAG" "$f"; fi
           done
           gh release edit "$RELEASE_TAG" --draft=false

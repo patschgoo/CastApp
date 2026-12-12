@@ -360,6 +360,9 @@ internal fun UpdateDialog() {
                     if (state.release.apkUrl == null) {
                         Spacer(Modifier.height(8.dp))
                         Text(stringResource(R.string.update_no_apk), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                    } else {
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(R.string.update_checks_line), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             },
