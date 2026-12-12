@@ -1,0 +1,4 @@
+CastApp 4.15.0
+• Safer updates: before installing, CastApp checks the file's SHA-256 against the release and that it is signed with the same key as your CastApp. A file that fails is deleted.
+• An automatic update that Android stops (no Wi-Fi any more) stops its download too and installs nothing.
+• "Allow … to cast?" and the join question: Allow, Allow always and Block are stacked at full width, so they fit on a phone.

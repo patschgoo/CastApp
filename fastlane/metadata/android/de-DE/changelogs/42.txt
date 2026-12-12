@@ -1,0 +1,4 @@
+CastApp 4.15.0
+• Sicherere Updates: Vor dem Installieren prüft CastApp die SHA-256 der Datei gegen das Release und ob sie mit demselben Schlüssel signiert ist wie dein CastApp. Fällt sie durch, wird sie gelöscht.
+• Ein automatisches Update, das Android stoppt (kein WLAN mehr), bricht auch den Download ab und installiert nichts.
+• „… das Streamen erlauben?“ und die Frage zum Beitreten: Erlauben, Immer erlauben und Blockieren stehen in voller Breite untereinander und passen aufs Handy.
