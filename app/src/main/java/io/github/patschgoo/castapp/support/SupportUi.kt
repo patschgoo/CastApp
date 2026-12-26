@@ -199,6 +199,15 @@ private fun UpdateItems() {
         },
         headlineContent = { Text(stringResource(R.string.auto_install_title)) },
     )
+    // 4.16.0: without Android's "Install unknown apps" the new version never goes in by itself, so it's said here
+    var mayInstall by remember { mutableStateOf(Updates.mayInstall(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { mayInstall = Updates.mayInstall(context) }
+    if (install && auto && !mayInstall) {
+        ListItem(
+            onClick = { Updates.openInstallPermission(context) },
+            supportingContent = { Text(stringResource(R.string.auto_install_blocked), color = MaterialTheme.colorScheme.error) },
+        ) { Text(stringResource(R.string.auto_install_allow)) }
+    }
 }
 
 @Composable

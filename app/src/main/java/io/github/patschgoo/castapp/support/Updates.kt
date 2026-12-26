@@ -200,7 +200,7 @@ object Updates {
                     android.util.Log.i("CastApp-update", "Automatic update: ${release.version} is ready, waiting ($busy)")
                     return@launch
                 }
-                if (Build.VERSION.SDK_INT >= 26 && !app.packageManager.canRequestPackageInstalls()) return@launch
+                if (!mayInstall(app)) return@launch // Settings says so under the switch (4.16.0)
                 if (!SelfInstall.silentPossible()) return@launch // Android 11 and older: asked when CastApp opens
                 SupportPrefs.of(app).edit().putString(SupportPrefs.AUTO_PENDING, release.version).commit()
                 ensureActive()
@@ -231,7 +231,7 @@ object Updates {
         val version = tag.removePrefix("v").removePrefix("V")
         if (!file.isFile || !Versions.isNewer(version, BuildConfig.VERSION_NAME)) return
         if (prefs.getString(SupportPrefs.ASKED_FOR, null) == version && System.currentTimeMillis() - prefs.getLong(SupportPrefs.ASKED_AT, 0) < DAY_MS) return
-        if (Build.VERSION.SDK_INT >= 26 && !app.packageManager.canRequestPackageInstalls()) return
+        if (!mayInstall(app)) return
         prefs.edit().putString(SupportPrefs.ASKED_FOR, version).putLong(SupportPrefs.ASKED_AT, System.currentTimeMillis())
             .putString(SupportPrefs.AUTO_PENDING, version).apply()
         scope.launch {
@@ -272,7 +272,7 @@ object Updates {
     fun downloadAndInstall(context: Context, release: ReleaseInfo) {
         val app = context.applicationContext
         val url = release.apkUrl ?: return
-        if (Build.VERSION.SDK_INT >= 26 && !app.packageManager.canRequestPackageInstalls()) {
+        if (!mayInstall(app)) {
             _ui.value = UpdateUi.NeedsInstallPermission(release)
             return
         }
@@ -307,6 +307,10 @@ object Updates {
         viewNext = false
         context.startActivity(installIntent(context, file))
     }
+
+    /** Android lets CastApp install apps ("Install unknown apps"); without it no update goes in by itself. */
+    fun mayInstall(context: Context): Boolean =
+        Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
 
     /** Opens the system page where the user allows CastApp to install apps (Android 8+). */
     fun openInstallPermission(context: Context): Boolean {

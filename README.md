@@ -388,7 +388,8 @@ In **Settings → Help & support**:
 - **Install updates by themselves** (Settings → Help & support, on by default): every few hours on Wi-Fi or cable
   CastApp looks for a new release, downloads it and installs it while you're not using CastApp. Android 12 and newer
   install it without asking; older Android (Shield, Fire TV) shows Android's **Install** button the next time CastApp
-  opens. Turn the switch off to only get the banner and install by hand. Before installing, CastApp checks the
+  opens. If Android doesn't let CastApp install apps yet, a line under the switch says so with a button to allow it.
+  Turn the switch off to only get the banner and install by hand. Before installing, CastApp checks the
   file's SHA-256 against the release's `.sha256` file and that it is signed with the same key as the installed CastApp;
   a file that fails either check is deleted, not installed.
 - **Do Not Disturb while mirroring** and **Wake-on-LAN** for remembered TVs (the Samsung MAC address is filled in automatically).

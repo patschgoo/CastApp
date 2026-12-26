@@ -18,6 +18,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.patschgoo.castapp.BuildConfig
 import io.github.patschgoo.castapp.R
@@ -121,5 +123,16 @@ internal fun TvUpdatePanel(onClose: () -> Unit) {
             stringResource(if (io.github.patschgoo.castapp.support.SelfInstall.silentPossible()) R.string.auto_install_summary else R.string.auto_install_summary_old),
             style = tvText(TvSize.small), color = muted,
         )
+        // 4.16.0: Android doesn't let CastApp install apps yet: said here instead of an update that never comes
+        var mayInstall by remember { mutableStateOf(Updates.mayInstall(context)) }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { mayInstall = Updates.mayInstall(context) }
+        if (auto && !mayInstall && state !is UpdateUi.NeedsInstallPermission) {
+            Text(stringResource(R.string.auto_install_blocked), style = tvText(TvSize.small), color = MaterialTheme.colorScheme.error)
+            TvButton(stringResource(R.string.auto_install_allow)) {
+                if (!Updates.openInstallPermission(context)) {
+                    Toast.makeText(context, R.string.tv_update_permission, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 }

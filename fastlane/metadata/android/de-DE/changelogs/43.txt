@@ -1,0 +1,2 @@
+CastApp 4.16.0
+• Updates von selbst: Erlaubt Android CastApp noch nicht, Apps zu installieren, steht das jetzt unter dem Schalter, mit einem Knopf zum Erlauben. Bisher kamen Updates dann einfach nie. Bei CastApp TV steht es unter „Nach Updates suchen“.

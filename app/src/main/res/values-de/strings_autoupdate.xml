@@ -14,4 +14,7 @@
     <string name="update_note_confirm_text">Android möchte einen Tipp, um das neue CastApp zu installieren. Spätere Updates gehen ohne Nachfrage.</string>
     <string name="update_note_done_title">CastApp wurde auf %1$s aktualisiert</string>
     <string name="update_note_done_text">Es hat sich selbst aktualisiert, während du es nicht benutzt hast. Tipp zum Öffnen.</string>
+    <!-- 4.16.0: "Install unknown apps" isn't allowed for CastApp -->
+    <string name="auto_install_blocked">Android erlaubt CastApp noch nicht, Apps zu installieren. Updates kommen deshalb nicht von selbst.</string>
+    <string name="auto_install_allow">Installieren von Updates erlauben</string>
 </resources>

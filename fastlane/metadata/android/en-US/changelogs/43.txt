@@ -1,0 +1,2 @@
+CastApp 4.16.0
+• Updates by themselves: when Android doesn't let CastApp install apps yet, a line under the switch now says so, with a button to allow it. Before, updates just never came. On CastApp TV it's under Check for updates.

@@ -78,9 +78,9 @@ Wear OS remote.
 feature is added, changed, released or dropped, update that file (status, IDs, links, the "Last updated" line
 with the commit) and republish it to the same link. AniBox has its own map (linked from its CastApp section).
 
-## State (version 4.15.0)
+## State (version 4.16.0)
 
-Current: **CastApp 4.15.0** (2026-12-12, update files checked by SHA-256 and signing key). What every version did, and
+Current: **CastApp 4.16.0** (2026-12-26, a line with a button when Android doesn't let CastApp install updates). What every version did, and
 why, is in [docs/build-history.md](docs/build-history.md), newest first: grep it for a file's name before changing it.
 AniBox for Android's castkit copies CastApp's cast code at a pinned commit (`CASTAPP_SOURCE.txt` there), so a fix in
 shared castkit files goes into both repos.
