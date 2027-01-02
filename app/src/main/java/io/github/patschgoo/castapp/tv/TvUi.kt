@@ -26,11 +26,13 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -198,7 +200,8 @@ internal fun TvPanel(
         val first = remember { FocusRequester() }
         // A panel without anything to select (plain text) has nothing to focus.
         LaunchedEffect(Unit) { try { first.requestFocus() } catch (_: Exception) {} }
-        Box(Modifier.fillMaxSize()) {
+        // A dialog has no Surface of its own: without this, text with no colour given is black on the dark panel.
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { Box(Modifier.fillMaxSize()) {
             Column(
                 Modifier
                     .align(Alignment.CenterEnd)
@@ -218,7 +221,7 @@ internal fun TvPanel(
                     modifier = Modifier.padding(top = 12.dp),
                 )
             }
-        }
+        } }
     }
 }
 
@@ -228,7 +231,7 @@ internal fun TvPanel(
  */
 @Composable
 internal fun TvQuestion(title: String, text: String?, content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
         Column(
             Modifier
                 .widthIn(max = TvSize.questionWidth)
@@ -243,5 +246,5 @@ internal fun TvQuestion(title: String, text: String?, content: @Composable Colum
             if (text != null) Text(text, style = tvText(TvSize.body), color = MaterialTheme.colorScheme.onSurfaceVariant)
             content()
         }
-    }
+    } }
 }

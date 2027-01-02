@@ -1,0 +1,2 @@
+CastApp 4.16.1
+• CastApp TV: Die Überschriften in den Feldern rechts (Name, Was dieser TV abspielt, So geht's, Updates) sind wieder lesbar. Sie waren schwarz auf dunklem Grund.

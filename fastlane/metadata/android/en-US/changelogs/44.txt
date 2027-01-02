@@ -1,0 +1,2 @@
+CastApp 4.16.1
+• CastApp TV: the titles in the panels on the right (Name, What this TV plays, How to cast, updates) are readable again. They were black on a dark background.
